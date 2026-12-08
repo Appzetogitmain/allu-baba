@@ -22,20 +22,23 @@ export function signedMediaUrl(id) {
 export const signatureValid = (id, exp, sig) => Number(exp) > Date.now() && safeEqual(signature(id, exp), sig ?? '')
 
 const IMAGE = new Set(['image/jpeg', 'image/png', 'image/webp'])
+// Pictures from the admin panel may also be GIFs, and keep their animation (for stickers).
+const ADMIN_IMAGE = new Set([...IMAGE, 'image/gif'])
 
 /** Checks the real file content, not its name or the declared type, then stores a cleaned copy. */
 export async function saveUpload(ownerId, purpose, buffer) {
   const type = await fileTypeFromBuffer(buffer)
   let output = buffer, kind, mime, ext, width = null, height = null
-  if (type && IMAGE.has(type.mime)) {
+  const animated = purpose === 'catalogue'
+  if (type && (animated ? ADMIN_IMAGE : IMAGE).has(type.mime)) {
     if (buffer.length > config.MAX_IMAGE_MB * 1024 * 1024) throw badRequest(`Images can be up to ${config.MAX_IMAGE_MB} MB.`, 'FILE_TOO_LARGE')
     try {
       // Re-encoding removes location data and anything hidden in the file. The pixel limit stops decompression bombs.
       const size = purpose === 'avatar' ? 512 : 1600
-      const result = await sharp(buffer, { limitInputPixels: 40_000_000 }).rotate()
+      const result = await sharp(buffer, { limitInputPixels: 40_000_000, animated }).rotate()
         .resize({ width: size, height: size, fit: purpose === 'avatar' ? 'cover' : 'inside', withoutEnlargement: true })
         .webp({ quality: 82 }).toBuffer({ resolveWithObject: true })
-      output = result.data; width = result.info.width; height = result.info.height
+      output = result.data; width = result.info.width; height = result.info.pageHeight ?? result.info.height
     } catch {
       throw badRequest('This image could not be read.', 'INVALID_FILE')
     }

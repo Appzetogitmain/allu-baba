@@ -1,5 +1,5 @@
 import { Alert } from '@app/lib/alert'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import PagedList from '../components/PagedList'
@@ -9,6 +9,7 @@ import { Verified } from '../components/brand'
 import { Avatar, Button, Choices, Field, IconButton, Loading, Page, Press, Problem, Row, Status, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
 import { useAction, useDelayed, useFormat, useGet, useGoBack, useMemberOnly, usePaged } from '../hooks'
+import { shrinkPhoto } from '../utils'
 
 const renderPost = (post) => <PostCard post={post} />
 
@@ -72,7 +73,10 @@ function Comment({ comment, postId, onReply, isReply }) {
           <Txt kind="small">
             <span className="bold">{comment.author.display_name}</span>{comment.author.verified && <> <Verified size={14} label={t('post.verified')} /></>}{'  '}<span className="muted">{ago(comment.created_at)}</span>
           </Txt>
-          <Txt>{comment.body}</Txt>
+          {comment.body ? <Txt>{comment.body}</Txt> : null}
+          {comment.image ? <img src={comment.image.url} alt={t('comment.photo')} className="comment-image" loading="lazy"
+            style={{ aspectRatio: comment.image.width && comment.image.height ? `${comment.image.width} / ${comment.image.height}` : '1' }} /> : null}
+          {comment.sticker ? <img src={comment.sticker.url} alt={comment.sticker.name} className="comment-sticker" loading="lazy" /> : null}
           {comment.status === 'pending' && <Status value="pending" />}
         </div>
         <IconButton icon={comment.is_mine ? 'trash-2' : 'flag'} size={17} color="muted" label={t(comment.is_mine ? 'comment.delete' : 'report.title')} onClick={menu} />
@@ -106,16 +110,36 @@ export function PostPage() {
   const comments = usePaged(`/posts/${id}/comments`, {}, { enabled: Boolean(post.data) })
   const [text, setText] = useState('')
   const [replyTo, setReplyTo] = useState(null)
+  // A photo to send with the comment: { uri } while uploading, then { uri, id }.
+  const [photo, setPhoto] = useState(null)
+  const [tray, setTray] = useState(false)
+  const stickers = useGet('/stickers', { enabled: tray }).data?.items ?? []
+  const fileInput = useRef(null)
 
-  const send = useAction(() => api.post(`/posts/${id}/comments`, { body: text.trim(), ...(replyTo && { parent_id: replyTo.id }) }), {
+  const send = useAction((stickerId) => api.post(`/posts/${id}/comments`, {
+    body: stickerId ? '' : text.trim(),
+    ...(replyTo && { parent_id: replyTo.id }),
+    ...(stickerId ? { sticker_id: stickerId } : photo?.id && { media_id: photo.id }),
+  }), {
     refresh: [`/posts/${id}`],
-    onSuccess: (result) => {
-      setText('')
+    onSuccess: (result, stickerId) => {
+      if (!stickerId) { setText(''); setPhoto(null) }
+      setTray(false)
       setReplyTo(null)
       if (result.status === 'pending') Alert.alert(t('post.inReview'))
     },
   })
-  const canSend = text.trim() && !send.isPending
+  const upload = useAction(async (file) => api.upload(await shrinkPhoto(file), 'post'), {
+    onSuccess: (media) => setPhoto((current) => current && { ...current, id: media.id }),
+    onError: () => setPhoto(null),
+  })
+  const choosePhoto = (file) => {
+    if (!file) return
+    setTray(false)
+    setPhoto({ uri: URL.createObjectURL(file) })
+    upload.mutate(file)
+  }
+  const canSend = (text.trim() || photo?.id) && !upload.isPending && !send.isPending
 
   if (post.isPending) return <Loading />
   if (post.error) return <Problem error={post.error} onRetry={post.refetch} />
@@ -131,7 +155,28 @@ export function PostPage() {
               <IconButton icon="x" size={18} label={t('common.cancel')} onClick={() => setReplyTo(null)} />
             </Row>
           )}
+          {photo && (
+            <Row className="comment-photo-preview">
+              <img src={photo.uri} alt="" />
+              {!photo.id && <Txt kind="small" color="muted">{t('post.uploading')}</Txt>}
+              <IconButton icon="x" size={16} label={t('common.remove')} onClick={() => setPhoto(null)} />
+            </Row>
+          )}
+          {tray && (
+            <div className="sticker-tray">
+              {stickers.length === 0 ? <Txt kind="small" color="muted">{t('comment.noStickers')}</Txt> : stickers.map((sticker) => (
+                <Press key={sticker.id} label={t('comment.sendSticker', { name: sticker.name })} disabled={send.isPending}
+                  onClick={() => memberOnly(() => send.mutate(sticker.id))} className="sticker-choice">
+                  <img src={sticker.url} alt="" />
+                </Press>
+              ))}
+            </div>
+          )}
+          <input ref={fileInput} type="file" hidden accept="image/jpeg,image/png,image/webp"
+            onChange={(e) => { const [file] = e.target.files; e.target.value = ''; choosePhoto(file) }} />
           <Row>
+            <IconButton icon="image-plus" size={20} color="muted" label={t('comment.addPhoto')} onClick={() => memberOnly(() => fileInput.current.click())} />
+            <IconButton icon="sticker" size={20} color={tray ? 'accent' : 'muted'} label={t('comment.stickers')} onClick={() => memberOnly(() => setTray(!tray))} />
             <textarea className="comment-input" rows={1} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('comment.write')} aria-label={t('comment.write')} maxLength={1000} />
             <IconButton type="submit" icon="send" color={canSend ? 'accent' : 'muted'} label={t('comment.send')} />
           </Row>

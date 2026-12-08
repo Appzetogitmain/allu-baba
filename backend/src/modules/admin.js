@@ -6,6 +6,7 @@ import { can, EDITOR_SCOPES } from '../lib/permissions.js'
 import { VISIBLE_ACCOUNT } from '../lib/people.js'
 import { addEntry, balanceOf, rewardReferral } from '../lib/points.js'
 import { api } from '../lib/route.js'
+import { lastTmdbSync, syncTmdb, tmdbEnabled } from '../lib/tmdb.js'
 import { audit, badRequest, byId, conflict, forbidden, id, idParams, like, notFound, pageQuery, paginate, paginatePipeline, randomCode, reasonBody, text, where } from '../lib/util.js'
 import { revokeSessions } from './auth.js'
 import { namesOf } from './moderation.js'
@@ -369,3 +370,16 @@ r.get('/admin/audit-logs', {
     return rows.map((x) => ({ ...x, actor: names.get(x.actor_id) ?? null }))
   },
 }))
+
+// ── Films from TMDB ──
+r.get('/admin/tmdb', { summary: 'Whether TMDB is set up, and when films were last imported', permission: 'movies' }, async () => ({
+  enabled: tmdbEnabled(), last: await lastTmdbSync(), imported: await db.count('movies', { tmdb_id: { $ne: null } }),
+}))
+r.post('/admin/tmdb/sync', {
+  summary: 'Import the latest Telugu and Hindi films from TMDB now, with posters, ratings, cast, trailers and reviews', permission: 'movies', limit: 'strict',
+}, async ({ req }) => {
+  if (!tmdbEnabled()) throw badRequest('TMDB is not set up yet. Add TMDB_API_KEY to the server settings.', 'TMDB_DISABLED')
+  const counts = await syncTmdb()
+  await audit(db, req, 'tmdb.sync', 'movies', null, '', counts)
+  return counts
+})

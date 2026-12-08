@@ -168,6 +168,13 @@ export const RESOURCES = {
     title: 'Rewards', one: 'reward', noDelete: true, description: 'Movie ticket vouchers are sent by hand by the team after a member asks for one.', columns: [c('name', 'Name'), c('cost', 'AB coins', 'number'), live],
     fields: [name, nameTe, { name: 'description', label: 'Description', type: 'textarea', max: 500 }, { name: 'cost', label: 'Cost in AB coins', type: 'number', min: 1, required: true }, { ...active, initial: false }],
   },
+  stickers: {
+    title: 'Stickers', one: 'sticker',
+    description: 'Stickers members can send in comments and replies. Upload a square PNG, WebP or GIF (animated GIFs keep moving), ideally with a see-through background. Turn one off to stop it being sent; old comments keep it.',
+    columns: [c('media_url', 'Sticker', 'image'), c('name', 'Name'), c('pack', 'Pack'), c('sort_order', 'Position', 'number'), live],
+    fields: [{ ...name, max: 60, hint: 'Read out to people using a screen reader, such as "Mass" or "Whistle".' }, { name: 'media_id', label: 'Picture', type: 'media', required: true },
+      { name: 'pack', label: 'Pack', max: 60, hint: 'Optional, to group stickers, such as "Celebrations".' }, order, active],
+  },
   banners: {
     title: 'Banners', one: 'banner', description: 'Home banners slide by at the top of Home. Login and Book Tickets slide through their pictures (two or more look best). Fan Clubs shows its pictures at the top of the Clubs tab. App logo replaces the ALLU BABA logo.',
     columns: [c('title', 'Title'), c('placement', 'Where', 'label'), c('starts_at', 'Starts', 'datetime'), c('ends_at', 'Ends', 'datetime'), c('sort_order', 'Position', 'number'), live],

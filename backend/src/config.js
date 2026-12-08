@@ -28,6 +28,8 @@ const schema = z.object({
   STORAGE_PROVIDER: z.enum(['local', 's3']).default('local'),
   STORAGE_DIR: z.string().default('./uploads'),
   S3_BUCKET: optional, S3_REGION: optional, S3_ENDPOINT: optional,
+  // themoviedb.org: the v3 API key or the v4 read access token. Without it, films are only added by hand.
+  TMDB_API_KEY: optional,
   FCM_PROJECT_ID: optional, FCM_CLIENT_EMAIL: optional, FCM_PRIVATE_KEY: optional,
   MAX_IMAGE_MB: z.coerce.number().default(8),
   MAX_VIDEO_MB: z.coerce.number().default(50),

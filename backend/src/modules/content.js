@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { db } from '../db/index.js'
 import { publicMediaUrl } from '../lib/media.js'
+import { tmdbImage } from '../lib/tmdb.js'
 import { api } from '../lib/route.js'
 import { byId, id, idParams, like, notFound, pageQuery, paginate, paginatePipeline, text, urlAllowed, where } from '../lib/util.js'
 
@@ -17,9 +18,12 @@ const named = (q, field, teField) => { const m = like(q); return m ? { $or: [{ [
 const c = api('catalogue')
 export const catalogueRouter = c.router
 const toCelebrity = (x, following) => ({ id: x.id, name: x.name, name_te: x.name_te, profession: x.profession, following, photo_url: publicMediaUrl(x.photo_media_id) })
+/** A film's poster: the one the team uploaded, or else TMDB's. */
+export const posterOf = (m, size = 'w500') => publicMediaUrl(m.poster_media_id) ?? tmdbImage(m.poster_path, size)
 const toMovie = (m, extra = {}) => ({
-  id: m.id, title: m.title, title_te: m.title_te, language: m.language, release_date: m.release_date ?? null, release_status: m.release_status,
-  ...extra, poster_url: publicMediaUrl(m.poster_media_id),
+  id: m.id, title: m.title, title_te: m.title_te, title_hi: m.title_hi ?? '', language: m.language, release_date: m.release_date ?? null,
+  release_status: m.release_status, rating: m.rating ?? null, rating_count: m.rating_count ?? 0,
+  ...extra, poster_url: posterOf(m), backdrop_url: tmdbImage(m.backdrop_path, 'w1280'),
 })
 /** Which of these the viewer follows. */
 async function followed(viewerId, type, ids) {
@@ -58,7 +62,7 @@ c.get('/celebrities/:id', { summary: 'Celebrity details, films and follower coun
   ])
   return {
     ...toCelebrity(row, following.has(row.id)), bio: row.bio, followers,
-    movies: movies.map((m) => ({ id: m.id, title: m.title, title_te: m.title_te, release_date: m.release_date ?? null, poster_url: publicMediaUrl(m.poster_media_id) })),
+    movies: movies.map((m) => ({ id: m.id, title: m.title, title_te: m.title_te, release_date: m.release_date ?? null, poster_url: posterOf(m) })),
   }
 })
 
@@ -111,6 +115,11 @@ c.get('/movies/:id', { summary: 'Movie details, cast, genres, ticket links and O
     ott: ott.filter((o) => platformOf.has(o.platform_id)).map((o) => ({ id: o.id, platform: platformOf.get(o.platform_id).name, status: o.status }))
       .sort((a, b) => a.platform.localeCompare(b.platform)),
     ticket_links: await ticketLinks(m.id),
+    // From TMDB: cast photos, directors, the trailer, runtime and reviews, with a link to the film on TMDB.
+    tmdb_cast: m.tmdb_cast ?? [], directors: m.tmdb_directors ?? [], trailer_url: m.trailer_url ?? null, runtime: m.runtime ?? null,
+    tmdb_url: m.tmdb_id ? `https://www.themoviedb.org/movie/${m.tmdb_id}` : null,
+    reviews: (await db.find('movie_reviews', { movie_id: m.id }, { sort: { written_at: -1 }, limit: 10 }))
+      .map((r) => ({ id: r.id, author: r.author, rating: r.rating, content: r.content, url: r.url, written_at: r.written_at, source: r.source })),
   }
 })
 

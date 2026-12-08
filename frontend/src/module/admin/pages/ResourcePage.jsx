@@ -1,5 +1,6 @@
 import { api } from '../api/client'
 import ListPage from '../components/ListPage'
+import TmdbPanel from '../components/TmdbPanel'
 import { RESOURCES } from '../config/resources'
 import { useAuth } from '../hooks'
 
@@ -28,6 +29,8 @@ export default function ResourcePage({ name, permission }) {
   return (
     <ListPage title={r.title} description={r.description} path={path} columns={r.columns} search={`Search ${r.title.toLowerCase()}`}
       emptyText={`No ${r.title.toLowerCase()} yet.`} actions={mayEdit ? actions : undefined}
-      create={mayEdit ? () => ({ title: `Add ${r.one}`, fields: r.fields, submitLabel: 'Add', success: 'Added', onSubmit: (body) => api.post(path, body) }) : undefined} />
+      create={mayEdit ? () => ({ title: `Add ${r.one}`, fields: r.fields, submitLabel: 'Add', success: 'Added', onSubmit: (body) => api.post(path, body) }) : undefined}>
+      {name === 'movies' && <TmdbPanel />}
+    </ListPage>
   )
 }

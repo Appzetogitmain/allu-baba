@@ -20,6 +20,7 @@ function Cell({ column, row }) {
     case 'bool': return value ? 'Yes' : 'No'
     case 'label': return label(value)
     case 'list': return value?.length ? value.map(label).join(', ') : '–'
+    case 'image': return value ? <img src={value} alt='' className='cell-image' /> : '–'
     default: return value === null || value === undefined || value === '' ? '–' : String(value)
   }
 }

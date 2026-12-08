@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { signedMediaUrl } from '../lib/media.js'
 import { db, lock, transaction } from '../db/index.js'
 import { notify } from '../lib/notify.js'
 import { can } from '../lib/permissions.js'
@@ -29,7 +30,8 @@ async function resolveTarget(user, type, targetId) {
     const c = await db.one('comments', { id: targetId, status: 'published' })
     if (!c) return null
     await visiblePost(user, c.post_id)
-    return { subject: c.author_id, evidence: { text: c.body } }
+    // A photo or sticker in the comment is kept with the report, so moderators can see it.
+    return { subject: c.author_id, evidence: { text: c.body, ...(c.media_id && { image: signedMediaUrl(c.media_id) }), ...(c.sticker_id && { sticker_id: c.sticker_id }) } }
   }
   if (type === 'profile') {
     const account = await db.one('users', { id: targetId, status: VISIBLE_ACCOUNT.status })
@@ -213,7 +215,7 @@ a.get('/admin/content', {
     const names = await namesOf(rows.map((t) => t.author_id))
     return rows.map((t) => ({
       id: t.id, body: t.body, status: t.status, moderation_note: t.moderation_note ?? null, created_at: t.created_at, author_id: t.author_id,
-      author: names.get(t.author_id), type: query.type,
+      author: names.get(t.author_id), type: query.type, image: t.media_id ? signedMediaUrl(t.media_id) : null,
     }))
   },
 }))

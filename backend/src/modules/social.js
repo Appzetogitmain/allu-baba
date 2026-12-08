@@ -5,6 +5,7 @@ import { notify } from '../lib/notify.js'
 import { badgesOf, blockedIds, VISIBLE_ACCOUNT } from '../lib/people.js'
 import { award, qualifyReferral } from '../lib/points.js'
 import { api } from '../lib/route.js'
+import { posterOf } from './content.js'
 import { currentSubscription } from './payments.js'
 import { badRequest, byId, forbidden, httpsUrl, id, idParams, like, notFound, pageQuery, paginate, paginatePipeline, setting, text } from '../lib/util.js'
 
@@ -131,7 +132,7 @@ export async function hydratePosts(posts, viewerId, tx = db) {
       is_mine: p.author_id === viewerId,
       author: authors.has(p.author_id) ? { ...authors.get(p.author_id), follow_status: followOf.get(p.author_id) ?? null } : null,
       club: club ? { id: club.id, name: club.name } : null,
-      movie: movie ? { id: movie.id, title: movie.title, title_te: movie.title_te, poster: movie.poster_media_id ?? null, poster_url: publicMediaUrl(movie.poster_media_id) } : null,
+      movie: movie ? { id: movie.id, title: movie.title, title_te: movie.title_te, poster: movie.poster_media_id ?? null, poster_url: posterOf(movie) } : null,
       media: links.filter((l) => l.post_id === p.id).map((l) => media.get(l.media_id)).filter(Boolean)
         .map((m) => ({ id: m.id, kind: m.kind, width: m.width, height: m.height, url: signedMediaUrl(m.id) })),
       reaction_count: reactionsOf.get(p.id) ?? 0, comment_count: commentsOf.get(p.id) ?? 0, share_count: sharesOf.get(p.id) ?? 0,
@@ -425,8 +426,13 @@ c.get('/posts/:id/comments', { summary: 'Comments on a post, or the replies to o
       const counted = (list) => new Map(list.map((x) => [x._id, x.n]))
       const replyCount = counted(replies), reactionCount = counted(reactions)
       const myReaction = new Map(mine.map((x) => [x.comment_id, x.type]))
+      const [images, stickers] = await Promise.all([
+        byId('media_assets', rows.map((x) => x.media_id)), byId('stickers', rows.map((x) => x.sticker_id)),
+      ])
       return rows.map((x) => ({
         id: x.id, parent_id: x.parent_id, body: x.body, status: x.status, created_at: x.created_at, is_mine: x.author_id === viewerId,
+        image: images.has(x.media_id) ? { url: signedMediaUrl(x.media_id), width: images.get(x.media_id).width, height: images.get(x.media_id).height } : null,
+        sticker: stickers.has(x.sticker_id) ? { id: x.sticker_id, name: stickers.get(x.sticker_id).name, url: publicMediaUrl(stickers.get(x.sticker_id).media_id) } : null,
         author: authors.get(x.author_id) ?? null, reply_count: replyCount.get(x.id) ?? 0, reaction_count: reactionCount.get(x.id) ?? 0,
         my_reaction: myReaction.get(x.id) ?? null,
       }))
@@ -435,7 +441,10 @@ c.get('/posts/:id/comments', { summary: 'Comments on a post, or the replies to o
 })
 
 c.post('/posts/:id/comments', {
-  summary: 'Add a comment or reply', auth: 'contributor', status: 201, params: idParams, body: z.object({ body: text(1000), parent_id: id.optional() }),
+  summary: 'Add a comment or reply: text, a photo, a sticker, or text with a photo or sticker', auth: 'contributor', status: 201, params: idParams,
+  body: z.object({ body: text(1000, 0).default(''), parent_id: id.optional(), media_id: id.optional(), sticker_id: id.optional() })
+    .refine((b) => b.body.trim() || b.media_id || b.sticker_id, 'Write something, or add a photo or sticker')
+    .refine((b) => !(b.media_id && b.sticker_id), 'Add a photo or a sticker, not both'),
 }, ({ user, params, body }) => transaction(async (tx) => {
   const post = await visiblePost(user, params.id, tx)
   if (post.status !== 'published') throw badRequest('This post is still being reviewed.')
@@ -445,10 +454,14 @@ c.post('/posts/:id/comments', {
     if (!parent) throw notFound('Comment')
     if ((await blockedIds(user.id, tx)).includes(parent.author_id)) throw notFound('Comment')
   }
+  if (body.sticker_id && !(await tx.exists('stickers', { id: body.sticker_id, is_active: true }))) throw notFound('Sticker')
+  const media = await attachMedia(tx, user.id, body.media_id, 'post')
+  if (media && media.kind !== 'image') throw badRequest('Comments can have a photo, not a video.')
   const status = await initialStatus(tx, body.body)
   // Replies are one level deep, so a reply to a reply joins the same thread.
   const row = await tx.insert('comments', {
-    post_id: post.id, parent_id: parent ? parent.parent_id ?? parent.id : null, author_id: user.id, body: body.body, status, moderation_note: null,
+    post_id: post.id, parent_id: parent ? parent.parent_id ?? parent.id : null, author_id: user.id, body: body.body.trim(), status, moderation_note: null,
+    media_id: media?.id ?? null, sticker_id: body.sticker_id ?? null,
   })
   if (status === 'published') {
     const data = { name: await nameOf(tx, user.id), postId: post.id }
@@ -462,7 +475,13 @@ c.del('/comments/:id', { summary: 'Delete your own comment', auth: 'user', param
   const row = await db.change('comments', { id: params.id, author_id: user.id, status: { $in: ['published', 'pending'] } },
     { $set: { status: 'removed', moderation_note: 'Deleted by author' } })
   if (!row) throw notFound('Comment')
+  await releaseMedia(db, row.media_id)
 })
+
+c.get('/stickers', { summary: 'Stickers members can send in comments and replies' }, async () => ({
+  items: (await db.find('stickers', { is_active: true }, { sort: { sort_order: 1, name: 1 } }))
+    .map((s) => ({ id: s.id, name: s.name, pack: s.pack ?? '', url: publicMediaUrl(s.media_id) })),
+}))
 
 // ── Reactions ──
 const x = api('reactions')

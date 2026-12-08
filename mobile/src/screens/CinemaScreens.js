@@ -1,6 +1,6 @@
 import { useNavigation, useRoute } from '@react-navigation/native';
 import React, { useState } from 'react';
-import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import PagedList from '../components/PagedList';
 import PostCard from '../components/PostCard';
 import { BrandIcon } from '../components/brand';
@@ -395,6 +395,43 @@ function Discussion({ params, startPost }) {
   );
 }
 
+/** One TMDB review: the first lines, with Read more, and a link to the whole review on TMDB. */
+function Review({ review }) {
+  const { t } = useApp();
+  const { date } = useFormat();
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={s.review}>
+      <Row style={s.reviewHead}>
+        <Txt kind="label" style={s.flex} numberOfLines={1}>
+          {review.author}
+        </Txt>
+        {review.rating != null && (
+          <Txt kind="small" color={colors.accent} style={s.bold}>
+            ★ {review.rating}/10
+          </Txt>
+        )}
+      </Row>
+      {review.written_at ? (
+        <Txt kind="small" color={colors.muted}>
+          {date(review.written_at)}
+        </Txt>
+      ) : null}
+      <Txt numberOfLines={open ? undefined : 4}>{review.content}</Txt>
+      <Row style={s.reviewLinks}>
+        <Txt kind="small" color={colors.accent} accessibilityRole="button" onPress={() => setOpen(!open)} style={s.bold}>
+          {t(open ? 'movies.less' : 'movies.more')}
+        </Txt>
+        {review.url ? (
+          <Txt kind="small" color={colors.muted} accessibilityRole="link" onPress={() => openLink(review.url, t('error.link'))}>
+            {t('movies.readOnTmdb')}
+          </Txt>
+        ) : null}
+      </Row>
+    </View>
+  );
+}
+
 export function MovieScreen() {
   const { t, pick } = useApp();
   const { date } = useFormat();
@@ -410,7 +447,7 @@ export function MovieScreen() {
       {movie && (
         <>
           <Art
-            url={movie.poster_url}
+            url={movie.backdrop_url ?? movie.poster_url}
             title={pick(movie, 'title')}
             seed={movie.id}
             bare
@@ -440,11 +477,46 @@ export function MovieScreen() {
                 .join(' · ')}
             </Txt>
           </Row>
+          {movie.rating != null || movie.runtime || movie.directors?.length ? (
+            <Row style={s.wrap}>
+              {movie.rating != null && (
+                <View style={s.ratingChip}>
+                  <Txt kind="label" color={colors.onAccent}>
+                    ★ {movie.rating.toFixed(1)}
+                  </Txt>
+                  <Txt kind="small" color={colors.onAccent}>
+                    TMDB · {t('movies.votes', { n: movie.rating_count })}
+                  </Txt>
+                </View>
+              )}
+              <Txt kind="small" color={colors.muted} style={s.flex}>
+                {[
+                  movie.runtime ? t('movies.runtime', { h: Math.floor(movie.runtime / 60), m: movie.runtime % 60 }) : null,
+                  movie.directors?.length ? t('movies.directedBy', { names: movie.directors.join(', ') }) : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Txt>
+            </Row>
+          ) : null}
           <FollowButton
             type="movie"
             item={movie}
             refresh={['/movies', '/profiles', '/posts']}
           />
+          {youtubeId(movie.trailer_url) ? (
+            <Pressy
+              accessibilityRole="button"
+              onPress={() => navigation.navigate('Player', { id: youtubeId(movie.trailer_url), title: pick(movie, 'title') })}
+              style={s.trailer}
+            >
+              <BrandIcon name="youtube" size={28} />
+              <Txt kind="label" style={s.flex}>
+                {t('movies.trailer')}
+              </Txt>
+              <Icon name="play" size={18} color={colors.accent} />
+            </Pressy>
+          ) : null}
           {movie.synopsis ? <Txt>{movie.synopsis}</Txt> : null}
           {movie.ticket_links.length > 0 && (
             <Section title={t('discover.Tickets')}>
@@ -483,6 +555,40 @@ export function MovieScreen() {
               ))}
             </Section>
           )}
+          {movie.tmdb_cast?.length > 0 && movie.cast_members.length === 0 && (
+            <Section title={t('movies.cast')}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.castRow}>
+                {movie.tmdb_cast.map(person => (
+                  <View key={person.name} style={s.castCard}>
+                    <Avatar person={{ display_name: person.name, avatar_url: person.photo }} size={64} />
+                    <Txt kind="small" style={s.castName} numberOfLines={2}>
+                      {person.name}
+                    </Txt>
+                    {person.character ? (
+                      <Txt kind="small" color={colors.muted} style={s.castName} numberOfLines={1}>
+                        {person.character}
+                      </Txt>
+                    ) : null}
+                  </View>
+                ))}
+              </ScrollView>
+            </Section>
+          )}
+          {movie.reviews?.length > 0 && (
+            <Section title={t('movies.reviews')}>
+              {movie.reviews.map(review => (
+                <Review key={review.id} review={review} />
+              ))}
+            </Section>
+          )}
+          {movie.tmdb_url ? (
+            <Pressable accessibilityRole="link" onPress={() => openLink(movie.tmdb_url, t('error.link'))} style={s.tmdbNote}>
+              <Image source={require('../assets/brands/tmdb.png')} style={s.tmdbLogo} resizeMode="contain" accessibilityLabel="TMDB" />
+              <Txt kind="small" color={colors.muted} style={s.flex}>
+                {t('movies.tmdbNote')}
+              </Txt>
+            </Pressable>
+          ) : null}
           <Discussion params={{ movie_id: id }} startPost={{ movie: id }} />
         </>
       )}
@@ -1116,4 +1222,24 @@ const s = StyleSheet.create({
   videoThumb: { width: 200, height: 112, borderRadius: 12, backgroundColor: '#000' },
   videoPlay: { position: 'absolute', top: 36, left: 80 },
   videoTitle: { fontWeight: '600' },
+  ratingChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14, backgroundColor: colors.accent },
+  trailer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 52,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  castRow: { gap: 12 },
+  castCard: { width: 76, alignItems: 'center', gap: 4 },
+  castName: { textAlign: 'center' },
+  review: { gap: 4, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  reviewHead: { alignItems: 'center', gap: 8 },
+  reviewLinks: { gap: 16, marginTop: 2 },
+  tmdbNote: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
+  tmdbLogo: { width: 92, height: 12 },
 });

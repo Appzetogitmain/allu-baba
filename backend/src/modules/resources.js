@@ -261,6 +261,12 @@ const RESOURCES = {
       return rows.map((r) => ({ ...r, used: count.get(r.id) ?? 0 }))
     },
   },
+  // Stickers members can send in comments and replies (the client's request of 8 Dec 2026). Animated GIF and WebP work.
+  stickers: {
+    permission: 'settings', title: 'name', media: 'media_id',
+    schema: { name: text(60), media_id: id, pack: opt(60), is_active: bool, sort_order: order },
+    defaults: { pack: '', is_active: true, sort_order: 0 },
+  },
   'language-strings': { collection: 'language_strings', permission: 'settings', title: 'key', schema: { language, key: z.string().regex(/^[\w.]{1,80}$/), value: text(1000) } },
   'legal-pages': { collection: 'legal_pages', permission: 'settings', title: 'title', schema: { slug: z.string().regex(/^[a-z-]{2,40}$/), language, title: text(120), body: text(50_000) } },
 }

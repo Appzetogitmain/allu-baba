@@ -1,6 +1,7 @@
 import { posterColors } from '@app/theme'
 import { useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import tmdbLogo from '@app/assets/brands/tmdb.png'
 import { youtubeId, youtubeThumb } from '@app/lib/video'
 import { api } from '../api/client'
 import PagedList from '../components/PagedList'
@@ -180,19 +181,42 @@ function Discussion({ params, createLink }) {
   )
 }
 
+/** One TMDB review: the first lines, with Read more, and a link to the whole review on TMDB. */
+function Review({ review }) {
+  const { t } = useApp()
+  const { date } = useFormat()
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="review">
+      <Row className="review-head">
+        <Txt kind="label" className="flex" lines={1}>{review.author}</Txt>
+        {review.rating != null && <Txt kind="small" color="accent" className="bold">★ {review.rating}/10</Txt>}
+      </Row>
+      {review.written_at ? <Txt kind="small" color="muted">{date(review.written_at)}</Txt> : null}
+      <Txt lines={open ? undefined : 4} className="review-text">{review.content}</Txt>
+      <Row className="review-links">
+        <Press onClick={() => setOpen(!open)} className="inline-link"><Txt kind="small" color="accent" className="bold">{t(open ? 'movies.less' : 'movies.more')}</Txt></Press>
+        {review.url ? <Press href={review.url} className="inline-link"><Txt kind="small" color="muted">{t('movies.readOnTmdb')}</Txt></Press> : null}
+      </Row>
+    </div>
+  )
+}
+
 export function MoviePage() {
   const { t, pick } = useApp()
   const { date } = useFormat()
+  const navigate = useNavigate()
   const { id } = useParams()
   const result = useGet(`/movies/${id}`)
   const movie = result.data
   const other = movie && (pick(movie, 'title') === movie.title ? movie.title_te : movie.title)
+  const trailer = movie && youtubeId(movie.trailer_url)
   return (
     <Page result={result} className="split page-hero">
       {movie && (
         <>
           <div className="split-side">
-            <Art url={movie.poster_url} title={pick(movie, 'title')} seed={movie.id} bare fade drift className="hero">
+            <Art url={movie.backdrop_url ?? movie.poster_url} title={pick(movie, 'title')} seed={movie.id} bare fade drift className="hero">
               <span className="hero-text">
                 <Txt kind="display" as="h1">{pick(movie, 'title')}</Txt>
                 {other ? <Txt kind="heading" color="accent">{other}</Txt> : null}
@@ -202,7 +226,21 @@ export function MoviePage() {
               <Status value={movie.release_status} />
               <Txt color="muted">{[date(movie.release_date), ...movie.genres.map((g) => pick(g, 'name'))].filter(Boolean).join(' · ')}</Txt>
             </Row>
+            {movie.rating != null || movie.runtime || movie.directors?.length ? (
+              <Row className="wrap">
+                {movie.rating != null && <span className="rating-chip"><Txt kind="label" color="onAccent">★ {movie.rating.toFixed(1)}</Txt><Txt kind="small" color="onAccent">TMDB · {t('movies.votes', { n: movie.rating_count })}</Txt></span>}
+                <Txt kind="small" color="muted" className="flex">{[
+                  movie.runtime ? t('movies.runtime', { h: Math.floor(movie.runtime / 60), m: movie.runtime % 60 }) : null,
+                  movie.directors?.length ? t('movies.directedBy', { names: movie.directors.join(', ') }) : null,
+                ].filter(Boolean).join(' · ')}</Txt>
+              </Row>
+            ) : null}
             <FollowButton type="movie" item={movie} refresh={['/movies', '/profiles', '/posts']} />
+            {trailer ? (
+              <Press onClick={() => navigate(`/play/${trailer}`, { state: { title: pick(movie, 'title') } })} className="trailer">
+                <BrandIcon name="youtube" size={28} /><Txt kind="label" className="flex">{t('movies.trailer')}</Txt><Icon name="play" size={18} color="accent" />
+              </Press>
+            ) : null}
             {movie.synopsis ? <Txt>{movie.synopsis}</Txt> : null}
             {movie.ticket_links.length > 0 && (
               <Section title={t('discover.Tickets')}>
@@ -220,6 +258,30 @@ export function MoviePage() {
                 {movie.cast_members.map((person) => <MenuItem key={person.id} title={pick(person, 'name')} detail={t(`profession.${person.profession}`)} to={`/stars/${person.id}`} />)}
               </Section>
             )}
+            {movie.tmdb_cast?.length > 0 && movie.cast_members.length === 0 && (
+              <Section title={t('movies.cast')}>
+                <div className="cast-row">
+                  {movie.tmdb_cast.map((person) => (
+                    <div key={person.name} className="cast-card">
+                      <Avatar person={{ display_name: person.name, avatar_url: person.photo }} size={64} />
+                      <Txt kind="small" lines={2}>{person.name}</Txt>
+                      {person.character ? <Txt kind="small" color="muted" lines={1}>{person.character}</Txt> : null}
+                    </div>
+                  ))}
+                </div>
+              </Section>
+            )}
+            {movie.reviews?.length > 0 && (
+              <Section title={t('movies.reviews')}>
+                {movie.reviews.map((review) => <Review key={review.id} review={review} />)}
+              </Section>
+            )}
+            {movie.tmdb_url ? (
+              <Press href={movie.tmdb_url} className="tmdb-note">
+                <img src={tmdbLogo} alt="TMDB" width={92} height={12} />
+                <Txt kind="small" color="muted" className="flex">{t('movies.tmdbNote')}</Txt>
+              </Press>
+            ) : null}
           </div>
           <Discussion params={{ movie_id: id }} createLink={`/create?movie=${id}`} />
         </>

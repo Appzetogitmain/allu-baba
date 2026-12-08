@@ -59,7 +59,7 @@ function MediaInput({ id, value, preview, onChange, onBusy }) {
     <div className="media-input">
       {value && state.url && <img src={state.url} alt="Current" />}
       <div>
-        <input id={id} type="file" accept="image/jpeg,image/png,image/webp" onChange={choose} disabled={state.busy} />
+        <input id={id} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={choose} disabled={state.busy} />
         {state.busy && <p className="hint">Uploading…</p>}
         {state.error && <p className="field-error" role="alert">{state.error}</p>}
         {value && !state.busy && <button type="button" className="link" onClick={() => onChange('')}>Remove image</button>}

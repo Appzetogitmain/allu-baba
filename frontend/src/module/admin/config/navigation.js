@@ -74,6 +74,7 @@ export const SECTIONS = [
   { title: 'Announcements', icon: Bell, items: [
     { path: 'announcements', label: 'Send an announcement', permission: 'settings' },
     { path: 'banners', label: 'Banners', permission: 'settings', resource: true },
+    { path: 'stickers', label: 'Stickers', permission: 'settings', resource: true },
   ] },
   { title: 'Settings', icon: Settings, items: [
     { path: 'settings', label: 'Platform settings', permission: 'settings' },

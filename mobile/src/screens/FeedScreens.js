@@ -1,12 +1,15 @@
 import { useNavigation, useRoute } from '@react-navigation/native';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  Image,
   KeyboardAvoidingView,
   Pressable,
+  ScrollView,
   StyleSheet,
   TextInput,
   View,
 } from 'react-native';
+import { launchImageLibrary } from 'react-native-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PagedList from '../components/PagedList';
 import PostCard from '../components/PostCard';
@@ -146,6 +149,9 @@ export function SearchScreen() {
   );
 }
 
+/** Width over height of a picture, or square when it is not known. */
+const ratioOf = image => (image.width && image.height ? image.width / image.height : 1);
+
 function Comment({ comment, postId, onReply, isReply }) {
   const { t } = useApp();
   const { ago } = useFormat();
@@ -205,7 +211,18 @@ function Comment({ comment, postId, onReply, isReply }) {
               {ago(comment.created_at)}
             </Txt>
           </Row>
-          <Txt>{comment.body}</Txt>
+          {comment.body ? <Txt>{comment.body}</Txt> : null}
+          {comment.image ? (
+            <Image
+              source={{ uri: comment.image.url }}
+              accessibilityLabel={t('comment.photo')}
+              style={[s.commentImage, { aspectRatio: ratioOf(comment.image) }]}
+              resizeMode="cover"
+            />
+          ) : null}
+          {comment.sticker ? (
+            <Image source={{ uri: comment.sticker.url }} accessibilityLabel={comment.sticker.name} style={s.sticker} resizeMode="contain" />
+          ) : null}
           {comment.status === 'pending' && <Status value="pending" />}
         </View>
         <IconButton
@@ -293,22 +310,46 @@ export function PostScreen() {
   );
   const [text, setText] = useState('');
   const [replyTo, setReplyTo] = useState(null);
+  // A photo to send with the comment: { uri } while uploading, then { uri, id }.
+  const [photo, setPhoto] = useState(null);
+  const [tray, setTray] = useState(false);
+  const stickers = useGet('/stickers', { enabled: tray }).data?.items ?? [];
 
   const send = useAction(
-    () =>
+    stickerId =>
       api.post(`/posts/${id}/comments`, {
-        body: text.trim(),
+        body: stickerId ? '' : text.trim(),
         ...(replyTo && { parent_id: replyTo.id }),
+        ...(stickerId ? { sticker_id: stickerId } : photo?.id && { media_id: photo.id }),
       }),
     {
       refresh: [`/posts/${id}`],
-      onSuccess: result => {
-        setText('');
+      onSuccess: (result, stickerId) => {
+        if (!stickerId) {
+          setText('');
+          setPhoto(null);
+        }
+        setTray(false);
         setReplyTo(null);
         if (result.status === 'pending') Alert.alert(t('post.inReview'));
       },
     },
   );
+  const upload = useAction(asset => api.upload(asset, 'post'), {
+    onSuccess: media => setPhoto(current => current && { ...current, id: media.id }),
+    onError: () => setPhoto(null),
+  });
+  async function choosePhoto() {
+    const result = await launchImageLibrary({ mediaType: 'photo', maxWidth: 1600, maxHeight: 1600, quality: 0.85 });
+    if (result.didCancel) return;
+    if (result.errorCode) return Alert.alert(t('error.photos'));
+    const asset = result.assets?.[0];
+    if (!asset) return;
+    setTray(false);
+    setPhoto({ uri: asset.uri });
+    upload.mutate(asset);
+  }
+  const ready = (text.trim() || photo?.id) && !upload.isPending && !send.isPending;
   const renderComment = useCallback(
     ({ item }) => <Comment comment={item} postId={id} onReply={setReplyTo} />,
     [id],
@@ -344,7 +385,50 @@ export function PostScreen() {
               />
             </Row>
           )}
+          {photo && (
+            <View style={s.photoPreview}>
+              <Image source={{ uri: photo.uri }} style={s.photoThumb} />
+              {!photo.id && (
+                <Txt kind="small" color={colors.muted}>
+                  {t('post.uploading')}
+                </Txt>
+              )}
+              <IconButton icon="x" size={16} label={t('common.remove')} onPress={() => setPhoto(null)} />
+            </View>
+          )}
+          {tray && (
+            <View style={s.tray}>
+              {stickers.length === 0 ? (
+                <Txt kind="small" color={colors.muted}>
+                  {t('comment.noStickers')}
+                </Txt>
+              ) : (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.trayRow} keyboardShouldPersistTaps="handled">
+                  {stickers.map(sticker => (
+                    <Pressable
+                      key={sticker.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('comment.sendSticker', { name: sticker.name })}
+                      disabled={send.isPending}
+                      onPress={() => memberOnly(() => send.mutate(sticker.id))}
+                      style={({ pressed }) => [s.trayItem, pressed && s.pressed]}
+                    >
+                      <Image source={{ uri: sticker.url }} style={s.trayImage} resizeMode="contain" />
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              )}
+            </View>
+          )}
           <Row>
+            <IconButton icon="image-plus" size={20} color={colors.muted} label={t('comment.addPhoto')} onPress={() => memberOnly(choosePhoto)} />
+            <IconButton
+              icon="sticker"
+              size={20}
+              color={tray ? colors.accent : colors.muted}
+              label={t('comment.stickers')}
+              onPress={() => memberOnly(() => setTray(!tray))}
+            />
             <TextInput
               value={text}
               onChangeText={setText}
@@ -357,15 +441,9 @@ export function PostScreen() {
             />
             <IconButton
               icon="send"
-              color={
-                text.trim() && !send.isPending ? colors.accent : colors.muted
-              }
+              color={ready ? colors.accent : colors.muted}
               label={t('comment.send')}
-              onPress={() =>
-                text.trim() &&
-                !send.isPending &&
-                memberOnly(() => send.mutate())
-              }
+              onPress={() => ready && memberOnly(() => send.mutate())}
             />
           </Row>
         </View>
@@ -502,4 +580,13 @@ const s = StyleSheet.create({
   file: { width: 96, alignItems: 'center' },
   thumb: { width: 96, height: 96, borderRadius: 8 },
   videoThumb: { backgroundColor: colors.raised },
+  commentImage: { width: 200, maxWidth: '100%', maxHeight: 260, marginTop: 6, borderRadius: 12, backgroundColor: colors.raised },
+  sticker: { width: 96, height: 96, marginTop: 4 },
+  photoPreview: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  photoThumb: { width: 56, height: 56, borderRadius: 10, backgroundColor: colors.raised },
+  tray: { minHeight: 76, justifyContent: 'center' },
+  trayRow: { gap: 8, paddingVertical: 4 },
+  trayItem: { width: 68, height: 68, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
+  trayImage: { width: 60, height: 60 },
+  pressed: { opacity: 0.6 },
 });

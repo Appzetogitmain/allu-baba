@@ -2,6 +2,7 @@ import { db, transaction } from './db/index.js'
 import { cleanMedia } from './lib/media.js'
 import { deliverPushes, notify } from './lib/notify.js'
 import { expirePoints } from './lib/points.js'
+import { tmdbTask } from './lib/tmdb.js'
 import { log, todayIST } from './lib/util.js'
 
 const DAY = 86_400_000
@@ -61,7 +62,7 @@ async function housekeeping() {
   await db.removeMany('user_sessions', { $or: [{ expires_at: { $lt: new Date(now - 30 * DAY) } }, { revoked_at: { $lt: new Date(now - 30 * DAY) } }] })
 }
 
-export const tasks = { fanOfTheDay, subscriptions, jobs, expirePoints, cleanMedia, housekeeping, deliverPushes }
+export const tasks = { fanOfTheDay, subscriptions, jobs, expirePoints, cleanMedia, housekeeping, deliverPushes, tmdb: tmdbTask }
 
 /** Every task is safe to repeat or run on two servers at once. Access never depends on this having run. */
 export async function runTasks() {

@@ -848,6 +848,20 @@
   /* Live TV, news and radio, and film news websites */
   .live-group { gap: 8px; h2 { margin: 0; } }
   .promo-row { align-items: flex-end; gap: 8px; }
+  .rating-chip { display: flex; flex-direction: row; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 14px; background: var(--accent); }
+  .trailer { flex-direction: row; align-items: center; gap: 10px; min-height: 52px; padding: 0 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); text-align: left; }
+  .cast-row { flex-direction: row; gap: 12px; overflow-x: auto; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+  .cast-card { flex: none; align-items: center; gap: 4px; width: 76px; text-align: center; }
+  .review { gap: 4px; padding: 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+  .review-head { align-items: center; gap: 8px; }
+  .review-text { white-space: pre-line; }
+  .review-links { gap: 16px; margin-top: 2px; }
+  .tmdb-note { flex-direction: row; align-items: center; gap: 10px; padding: 6px 0; text-align: left; img { flex: none; } }
+  .comment-image { display: block; width: 200px; max-width: 100%; max-height: 260px; margin-top: 6px; object-fit: cover; border-radius: 12px; background: var(--raised); }
+  .comment-sticker { display: block; width: 96px; height: 96px; margin-top: 4px; object-fit: contain; }
+  .comment-photo-preview { align-items: center; gap: 8px; img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; } }
+  .sticker-tray { display: flex; flex-direction: row; gap: 8px; min-height: 76px; align-items: center; overflow-x: auto; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+  .sticker-choice { flex: none; display: flex; align-items: center; justify-content: center; width: 68px; height: 68px; border-radius: 12px; background: var(--surface); img { width: 60px; height: 60px; object-fit: contain; } }
   .live-strip { flex-direction: row; gap: 10px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
   .live-tile { flex: none; align-items: center; gap: 6px; width: 108px; padding: 12px 6px; border: 1px solid rgba(245, 184, 58, .5); border-radius: 16px; background: var(--surface); }
   .live-name { min-height: 34px; font-size: 13px; line-height: 17px; font-weight: 700; text-align: center; }

@@ -305,8 +305,23 @@ async function seedUiNotes() {
   console.log('Demo pictures for login, Book Tickets and Fan Clubs added.')
 }
 
+/** Starter stickers for comments (8 Dec 2026). Admins add, change or switch these off in the admin panel. */
+async function seedStickers() {
+  const admin = await db.one('users', { phone: '+919000000001' })
+  if (!admin || await db.exists('stickers', {})) return
+  const names = [['mass', 'Mass'], ['blockbuster', 'Blockbuster'], ['whistle', 'Whistle'], ['clap', 'Claps'], ['goosebumps', 'Goosebumps'],
+    ['housefull', 'Housefull'], ['love', 'Loved it'], ['star', 'Superstar']]
+  for (const [i, [file, name]] of names.entries()) {
+    const media = await saveUpload(admin.id, 'catalogue', await readFile(new URL(`../../demo-art/stickers/${file}.png`, import.meta.url)))
+    await db.update('media_assets', { id: media.id }, { $set: { status: 'attached' } })
+    await db.insert('stickers', { name, media_id: media.id, pack: 'Celebrations', is_active: true, sort_order: i + 1 })
+  }
+  console.log('Starter stickers added.')
+}
+
 await seed()
 await seedRedesign()
 await seedUiNotes()
+await seedStickers()
 await close()
 process.exit(0)

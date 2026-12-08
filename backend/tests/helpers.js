@@ -76,7 +76,7 @@ export async function staff(role, scopes = []) {
   const user = await member(`Staff ${role}`)
   await db.insert('user_roles', { user_id: user.id, role, scopes, granted_by: null })
   const { body } = await signIn(user.phone, 'admin')
-  return { ...as(body.accessToken, 'admin'), id: user.id, user }
+  return { ...as(body.accessToken, 'admin'), id: user.id, user, token: body.accessToken }
 }
 
 export const set = (name, value) => db.update('app_settings', { key: name }, { $set: { value } })
