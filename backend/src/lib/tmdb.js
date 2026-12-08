@@ -56,7 +56,8 @@ async function saveMovie(tmdbId) {
   const fresh = {
     tmdb_id: d.id, release_date: release, release_status: statusOf(release), language: d.original_language,
     poster_path: d.poster_path ?? null, backdrop_path: d.backdrop_path ?? null,
-    rating: d.vote_count ? Math.round(d.vote_average * 10) / 10 : null, rating_count: d.vote_count ?? 0, runtime: d.runtime || null,
+    // A score from a handful of votes says little, so it is shown from 5 votes on.
+    rating: d.vote_count >= 5 ? Math.round(d.vote_average * 10) / 10 : null, rating_count: d.vote_count ?? 0, runtime: d.runtime || null,
     trailer_url: trailer ? `https://www.youtube.com/watch?v=${trailer.key}` : null,
     tmdb_cast: (d.credits?.cast ?? []).slice(0, 12).map((c) => ({ name: c.name, character: c.character ?? '', photo: tmdbImage(c.profile_path, 'w185') })),
     tmdb_directors: (d.credits?.crew ?? []).filter((c) => c.job === 'Director').map((c) => c.name).slice(0, 3),
