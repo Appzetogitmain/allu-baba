@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { db } from '../db/index.js'
 import { publicMediaUrl } from '../lib/media.js'
 import { tmdbImage } from '../lib/tmdb.js'
+import { cricketFeeds } from '../lib/cricket.js'
 import { api } from '../lib/route.js'
 import { byId, id, idParams, like, notFound, pageQuery, paginate, paginatePipeline, text, urlAllowed, where } from '../lib/util.js'
 
@@ -287,4 +288,24 @@ tv.get('/tv/programmes', { summary: 'TV programmes with official links', query: 
       }
     }),
   })
+})
+
+// ── Cricket ──
+const cr = api('cricket')
+export const cricketRouter = cr.router
+cr.get('/cricket', {
+  summary: 'Live cricket scores and news (ESPNcricinfo), ICC highlights, and the free live sports channel (DD Sports), for the Cricket section',
+}, async () => {
+  const [feeds, channels] = await Promise.all([
+    cricketFeeds(),
+    db.find('live_links', { is_active: true, group: 'Sports', stream_url: { $ne: null } }, { sort: { sort_order: 1, name: 1 } }),
+  ])
+  return {
+    ...feeds,
+    channels: channels.map((x) => ({
+      id: x.id, kind: x.kind, group: x.group, name: x.name, description: x.description ?? '', url: x.url ?? null,
+      stream_url: x.stream_url, stream_type: streamType(x.stream_url), logo_url: publicMediaUrl(x.logo_media_id),
+    })),
+    credit: { name: 'ESPNcricinfo', url: 'https://www.espncricinfo.com' },
+  }
 })

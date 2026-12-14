@@ -34,7 +34,7 @@ export function DiscoverPage() {
   const tiles = [
     ['tv', 'tv', 'LiveTv', '/live/tv', true], ['radio', 'radio', 'LiveRadio', '/live/fm', true], ['news', 'newspaper', 'LiveNews', '/live/news'],
     ['movienews', 'file-text', 'MovieNews', '/movie-news'], ['videos', 'clapperboard', 'MovieVideos', '/watch'], ['movies', 'film', 'Movies', '/movies'],
-    ['ott', 'tv-minimal-play', 'OttPlatforms', '/ott'], ['jobs', 'briefcase-business', 'Jobs', '/jobs'],
+    ['ott', 'tv-minimal-play', 'OttPlatforms', '/ott'], ['jobs', 'briefcase-business', 'Jobs', '/jobs'], ['cricket', 'trophy', 'Cricket', '/cricket', true],
     ['membership', 'crown', 'Membership', '/membership'], ['referral', 'gift', 'Referral', '/points'],
   ]
   return (

@@ -30,6 +30,7 @@ import * as Me from '../screens/MyProfile';
 import * as Profiles from '../screens/ProfileScreens';
 import { PlayerScreen } from '../screens/PlayerScreen';
 import { LivePlayerScreen } from '../screens/LivePlayerScreen';
+import { CricketScreen } from '../screens/CricketScreen';
 import { colors } from '../theme';
 
 const Stack = createNativeStackNavigator();
@@ -46,6 +47,7 @@ const SCREENS = [
   ['MyClubs', Clubs.ClubsScreen, 'club.mine'],
   ['ClubCategory', Explore.ClubCategoryScreen, 'screen.club'],
   ['Live', Explore.LiveScreen, 'discover.LiveTv'],
+  ['Cricket', CricketScreen, 'discover.Cricket'],
   ['MovieNews', Explore.MovieNewsScreen, 'discover.MovieNews'],
   ['AboutMe', Me.AboutMeScreen, 'me.about'],
   ['MyPosts', Me.MyPostsScreen, 'about.posts'],

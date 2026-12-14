@@ -13,7 +13,7 @@ import { errorHandler } from './middleware/error.js'
 import admin from './modules/admin.js'
 import auth from './modules/auth.js'
 import clubs, { clubsAdminRouter } from './modules/clubs.js'
-import { catalogueRouter, liveRouter, ottRouter, ticketsRouter, tvRouter, youtubeRouter } from './modules/content.js'
+import { catalogueRouter, cricketRouter, liveRouter, ottRouter, ticketsRouter, tvRouter, youtubeRouter } from './modules/content.js'
 import { appRouter, mediaRouter, notificationsRouter, pointsRouter, referralsRouter } from './modules/engagement.js'
 import moderation, { moderationAdminRouter } from './modules/moderation.js'
 import payments, { fotdRouter, paymentsAdminRouter, subscriptionsRouter, webhookRouter } from './modules/payments.js'
@@ -60,7 +60,7 @@ app.use('/api/v1', (req, res, next) => {
 })
 
 for (const router of [
-  auth, users, profilesRouter, posts, commentsRouter, reactionsRouter, followsRouter, clubs, catalogueRouter, ticketsRouter, ottRouter, youtubeRouter, tvRouter, liveRouter,
+  auth, users, profilesRouter, posts, commentsRouter, reactionsRouter, followsRouter, clubs, catalogueRouter, ticketsRouter, ottRouter, youtubeRouter, tvRouter, liveRouter, cricketRouter,
   jobsRouter, newsRouter, subscriptionsRouter, fotdRouter, payments, pointsRouter, referralsRouter, notificationsRouter, mediaRouter, appRouter, moderation,
   admin, clubsAdminRouter, publishingAdminRouter, moderationAdminRouter, paymentsAdminRouter, resources,
 ]) app.use('/api/v1', router)

@@ -419,6 +419,14 @@ const ONCE = [
     }
     await db.updateMany('live_links', { kind: 'fm', name: { $in: ['Demo FM 98.3', 'Demo FM 104', 'Radio Garden – Hyderabad'] } }, { $set: { is_active: false } })
   }],
+  ['2026-12-14-dd-sports', async () => {
+    // DD Sports, the free public sports channel, for the Cricket section and Live TV (14 Dec 2026).
+    await db.insertIfNew('live_links', { kind: 'tv', name: 'DD Sports' }, {
+      kind: 'tv', group: 'Sports', language: 'hi', name: 'DD Sports', description: 'Prasar Bharati sports channel, free to air',
+      url: 'https://freetv.studio/channel/DDSports.in', stream_url: 'https://mumbai-edge.smartplaytv.in/DDSportsHD/index.m3u8',
+      logo_media_id: null, is_active: true, sort_order: 1,
+    })
+  }],
   ['2026-12-07-old-designations', async () => {
     // Members with a title the client removed get the nearest new one, so their profile and Edit profile agree.
     const moves = { fan_area_president: 'hard_core_verified_fan', fan_club_president: 'hard_core_verified_fan', fan_club_leader: 'hard_core_verified_fan',

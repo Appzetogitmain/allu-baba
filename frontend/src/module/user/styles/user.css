@@ -869,6 +869,21 @@
   .radio-page { align-items: center; justify-content: center; gap: 14px; min-height: 70dvh; text-align: center; h1 { margin: 0; } }
   .radio-art { display: flex; padding: 6px; border: 3px solid var(--accent); border-radius: 100px; }
   .radio-play { display: flex; align-items: center; justify-content: center; width: 88px; height: 88px; margin-top: 8px; border: 0; border-radius: 44px; background: var(--accent); color: var(--onAccent); cursor: pointer; }
+  .tile-cricket { background: linear-gradient(135deg, #1971C2, #0B2E59); }
+  .cricket-page { gap: 18px; }
+  .cricket-row { flex-direction: row; gap: 10px; overflow-x: auto; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+  .cricket-match { flex: none; gap: 8px; width: 270px; padding: 12px; border: 1px solid rgba(245, 184, 58, .5); border-radius: 16px; background: #14213D; text-align: left; &.wide { width: 100%; } }
+  .cricket-match-head { display: flex; flex-direction: row; align-items: center; justify-content: space-between; min-height: 22px; }
+  .cricket-team { display: flex; flex-direction: row; align-items: center; gap: 8px; }
+  .cricket-flag { width: 26px; font-size: 22px; line-height: 28px; text-align: center; }
+  .cricket-batting { display: block; width: 7px; height: 7px; border-radius: 4px; background: var(--accent); }
+  .cricket-score { font-size: 17px; line-height: 22px; font-weight: 800; }
+  .cricket-match-foot { display: flex; flex-direction: row; align-items: center; gap: 4px; margin-top: 2px; }
+  .cricket-channel { flex-direction: row; align-items: center; gap: 12px; padding: 12px; }
+  .cricket-channel-link { display: block; text-align: left; }
+  .cricket-play { display: flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 22px; background: var(--accent); }
+  .cricket-news { flex-direction: row; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); text-align: left; img { flex: none; width: 96px; height: 64px; object-fit: cover; border-radius: 10px; background: var(--raised); } }
+  .home-cricket { padding: 0 16px; }
   .live-strip { flex-direction: row; gap: 10px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
   .live-tile { flex: none; align-items: center; gap: 6px; width: 108px; padding: 12px 6px; border: 1px solid rgba(245, 184, 58, .5); border-radius: 16px; background: var(--surface); }
   .live-name { min-height: 34px; font-size: 13px; line-height: 17px; font-weight: 700; text-align: center; }

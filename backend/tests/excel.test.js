@@ -105,7 +105,7 @@ describe('Fan of the Day', () => {
 describe('Discover, tickets and banners', () => {
   test("the client's channels and news websites are listed in groups with their free streams, even before every link is added", async () => {
     const tv = (await guest.get('/live-links?kind=tv', 200)).body.items
-    assert.deepEqual([...new Set(tv.map((x) => x.group))], ['Hindi entertainment', 'Telugu entertainment'])
+    assert.deepEqual([...new Set(tv.map((x) => x.group))], ['Hindi entertainment', 'Sports', 'Telugu entertainment'])
     assert.equal(tv.find((x) => x.name === 'ETV Telugu').url, 'https://freetv.studio/channel/ETVTelugu.in')
     assert.equal(tv.find((x) => x.name === 'Star Maa').url, 'https://freetv.studio/channel/StarMaa.in')
     // Sony Entertainment Television has no free stream yet, so it shows as coming soon.

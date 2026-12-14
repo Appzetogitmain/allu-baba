@@ -4,6 +4,7 @@ import { api } from '../api/client'
 import { GoldCard, Logo, Pill, Verified } from '../components/brand'
 import PagedList from '../components/PagedList'
 import PostCard from '../components/PostCard'
+import { MatchCard } from './CricketPage'
 import { Avatar, Icon, MenuItem, Press, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
 import { useAction, useGet, useMemberOnly, usePaged } from '../hooks'
@@ -129,6 +130,26 @@ function useAutoScroll(count, step) {
 }
 
 /** Every approved club, biggest first, with Join or Following under each. Moves along by itself. */
+/**
+ * The most important cricket match right now (India first), from the Cricket section, as in the client's reference.
+ * Hidden when there is no cricket today.
+ */
+function CricketCard() {
+  const { t } = useApp()
+  const match = useGet('/cricket', { refetchInterval: 120_000 }).data?.matches?.[0]
+  if (!match) return null
+  return (
+    <section className="home-section">
+      <div className="section-head">
+        <Icon name="trophy" size={19} color="cream" />
+        <Txt kind="label" color="cream" className="flex" as="h2">{t('discover.Cricket')}</Txt>
+        <Press to="/cricket" className="view-all"><Txt kind="small" color="cream" className="bold">{t('cricket.more')}</Txt><Icon name="arrow-right" size={16} color="cream" /></Press>
+      </div>
+      <div className="home-cricket"><MatchCard match={match} wide /></div>
+    </section>
+  )
+}
+
 function ClubStrip() {
   const { t, ready } = useApp()
   const memberOnly = useMemberOnly()
@@ -227,7 +248,7 @@ export function PremiumCard() {
 // In the order of the "Three Lines" menu in the client's Excel sheet (3 Dec 2026), then the extras. Matches MENU in the app's HomeScreen.js.
 const MENU = [
   ['user', 'me.title', '/me'], ['ticket', 'discover.Tickets', '/tickets'], ['tv', 'discover.LiveTv', '/live/tv'],
-  ['radio', 'discover.LiveRadio', '/live/fm'], ['file-text', 'discover.MovieNews', '/movie-news'], ['tv-minimal-play', 'discover.OttPlatforms', '/ott'],
+  ['radio', 'discover.LiveRadio', '/live/fm'], ['trophy', 'discover.Cricket', '/cricket'], ['file-text', 'discover.MovieNews', '/movie-news'], ['tv-minimal-play', 'discover.OttPlatforms', '/ott'],
   ['clapperboard', 'discover.MovieVideos', '/watch'], ['film', 'discover.Movies', '/movies'], ['briefcase-business', 'discover.Jobs', '/jobs'],
   ['users-round', 'tabs.Clubs', '/clubs'], ['trophy', 'discover.FanOfTheDay', '/fan-of-the-day'], ['crown', 'membership.title', '/membership'],
   ['coins', 'points.title', '/points'], ['bell', 'tabs.Alerts', '/alerts'], ['settings', 'settings.title', '/settings'],
@@ -291,6 +312,7 @@ export function HomePage() {
           <div className="home-header">
             <Hero onMenu={() => setMenu(true)} />
             <ClubStrip />
+            <CricketCard />
             <FeedTabs feed={feed} onChange={choose} />
             {feed === 'tags' && tags.length > 0 && (
               <div className="tag-strip">

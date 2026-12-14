@@ -14,6 +14,7 @@ import { GoldCard, Logo, Pill, Verified } from '../components/brand';
 import { FadeIn, Pressy, reduceMotion, Wiggle } from '../components/motion';
 import PagedList from '../components/PagedList';
 import PostCard from '../components/PostCard';
+import { MatchCard } from './CricketScreen';
 import { Avatar, Fade, GoldFill, Icon, MenuItem, Txt } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { useAction, useGet, useMemberOnly, usePaged } from '../hooks';
@@ -324,6 +325,36 @@ function ClubStrip() {
   );
 }
 
+/**
+ * The most important cricket match right now (India first), from the Cricket section, as in the client's reference.
+ * Hidden when there is no cricket today.
+ */
+function CricketCard() {
+  const { t } = useApp();
+  const navigation = useNavigation();
+  const match = useGet('/cricket', { refetchInterval: 120_000 }).data?.matches?.[0];
+  if (!match) return null;
+  return (
+    <View style={s.section}>
+      <View style={s.sectionHead}>
+        <Icon name="trophy" size={19} color={colors.cream} />
+        <Txt kind="label" color={colors.cream} style={s.flex}>
+          {t('discover.Cricket')}
+        </Txt>
+        <Pressy accessibilityRole="button" onPress={() => navigation.navigate('Cricket')} style={s.viewAll}>
+          <Txt kind="small" color={colors.cream} style={s.bold}>
+            {t('cricket.more')}
+          </Txt>
+          <Icon name="arrow-right" size={16} color={colors.cream} />
+        </Pressy>
+      </View>
+      <View style={s.cricket}>
+        <MatchCard match={match} wide />
+      </View>
+    </View>
+  );
+}
+
 /** Following, Latest, Popular, Trending and Tags. The chosen one is gold. */
 function FeedTabs({ feed, onChange }) {
   const { t } = useApp();
@@ -433,6 +464,7 @@ const MENU = [
   ['ticket', 'discover.Tickets', 'Tickets'],
   ['tv', 'discover.LiveTv', 'Live', false, { kind: 'tv' }],
   ['radio', 'discover.LiveRadio', 'Live', false, { kind: 'fm' }],
+  ['trophy', 'discover.Cricket', 'Cricket'],
   ['file-text', 'discover.MovieNews', 'MovieNews'],
   ['tv-minimal-play', 'discover.OttPlatforms', 'Ott'],
   ['clapperboard', 'discover.MovieVideos', 'Watch'],
@@ -529,6 +561,7 @@ export function HomeScreen() {
           <View style={s.header}>
             <Hero onMenu={() => setMenu(true)} />
             <ClubStrip />
+            <CricketCard />
             <FeedTabs feed={feed} onChange={choose} />
             {feed === 'tags' && tags.length > 0 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tags}>
@@ -666,4 +699,5 @@ const s = StyleSheet.create({
   menuWrap: { flex: 1, flexDirection: 'row', backgroundColor: colors.shade },
   menu: { width: '80%', maxWidth: 340, backgroundColor: colors.page, borderRightWidth: 1, borderRightColor: colors.border },
   menuMe: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderBottomWidth: 1, borderBottomColor: colors.line },
+  cricket: { paddingHorizontal: 16 },
 });

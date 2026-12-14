@@ -16,6 +16,7 @@ export const gradients = {
   ott: tile('#1E9FD6', '#0B4F7D'),
   jobs: tile('#18B5A5', '#0A5E56'),
   membership: tile('#E2A21B', '#7A4A06'),
+  cricket: tile('#1971C2', '#0B2E59'),
   referral: tile('#D6336C', '#6E0F33'),
 };
 

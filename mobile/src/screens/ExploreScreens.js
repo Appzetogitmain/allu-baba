@@ -75,6 +75,7 @@ export function DiscoverScreen() {
     ['movies', 'film', 'Movies', go('Movies')],
     ['ott', 'tv-minimal-play', 'OttPlatforms', go('Ott')],
     ['jobs', 'briefcase-business', 'Jobs', go('Jobs')],
+    ['cricket', 'trophy', 'Cricket', go('Cricket'), true],
     ['membership', 'crown', 'Membership', go('Membership')],
     ['referral', 'gift', 'Referral', go('Points')],
   ];
