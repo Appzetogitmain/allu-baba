@@ -32,6 +32,7 @@ import {
 } from '../hooks';
 import { api } from '../lib/api';
 import { openLink } from '../lib/links';
+import { useOpenLive } from '../lib/live';
 import { youtubeId, youtubeThumb } from '../lib/video';
 import { colors, posterColors } from '../theme';
 import { useDelayed } from './FeedScreens';
@@ -1042,6 +1043,7 @@ const LIVE = {
 /** YouTube shortcuts, then the free live TV, OTT and FM links the client supplies. Everything opens outside the app. */
 export function WatchScreen() {
   const { t, pick, language } = useApp();
+  const openLive = useOpenLive();
   const navigation = useNavigation();
   const shortcuts = useGet(`/youtube/shortcuts?language=${language}`);
   const videos = (useGet(`/youtube/videos?limit=10&language=${language === 'hi' ? 'hi' : 'te'}`).data?.items ?? []).filter(v => youtubeId(v.url));
@@ -1101,7 +1103,7 @@ export function WatchScreen() {
       )}
       {Object.entries(LIVE).map(([kind, [title, icon]]) => {
         // Only channels with a working link, each with its own logo.
-        const items = live.filter(item => item.kind === kind && item.url);
+        const items = live.filter(item => item.kind === kind && (item.url || item.stream_url));
         if (!items.length) return null;
         return (
           <Section key={kind} title={t(title)}>
@@ -1109,7 +1111,7 @@ export function WatchScreen() {
               <Pressy
                 key={item.id}
                 accessibilityRole="link"
-                onPress={() => openLink(item.url, t('error.link'))}
+                onPress={() => openLive(item)}
                 style={({ pressed }) => [s.watch, pressed && s.dim]}
               >
                 <View style={s.liveIcon}>

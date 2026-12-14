@@ -1,4 +1,5 @@
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
+import { LivePlayerPage } from '../pages/LivePlayerPage'
 import { Button, Empty } from '../components/ui'
 import { useApp } from '../context/appContext'
 import UserLayout from '../layouts/UserLayout'
@@ -37,6 +38,7 @@ const ROUTES = [
   ['/club-categories/:id', <Explore.ClubCategoryPage />, 'screen.club', feed],
   ['/discover', <Explore.DiscoverPage />, 'tabs.Discover', { tab: true, ...grid }],
   ['/live/:kind', <Explore.LivePage />, ({ kind }) => ({ tv: 'discover.LiveTv', news: 'discover.LiveNews', fm: 'discover.LiveRadio' })[kind] ?? 'discover.LiveTv'],
+  ['/live/:kind/:id', <LivePlayerPage />, 'discover.LiveTv'],
   ['/movie-news', <Explore.MovieNewsPage />, 'discover.MovieNews'],
   ['/alerts', <Account.NotificationsPage />, 'tabs.Alerts', feed],
   ['/me', <Profiles.MePage />, 'me.title', feed],

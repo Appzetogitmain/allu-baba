@@ -123,3 +123,6 @@ export function compact(n = 0) {
 export function shareProfile(t, profile) {
   return shareText(t('me.shareText', { name: profile.display_name, link: `${window.location.origin}/u/${profile.username}` })).catch(() => false)
 }
+
+/** Where a live channel goes: the site's own player when it has a stream, otherwise the channel's website. */
+export const liveTarget = (item) => (item.stream_url ? { to: `/live/${item.kind}/${item.id}` } : { href: item.url ?? undefined })

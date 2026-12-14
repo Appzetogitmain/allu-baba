@@ -8,6 +8,7 @@ import PagedList from '../components/PagedList'
 import PostCard from '../components/PostCard'
 import { BrandIcon } from '../components/brand'
 import { LinkButton } from '../components/shared'
+import { liveTarget } from '../utils'
 import { Avatar, Art, Button, Choices, Field, Icon, MenuItem, Notice, Page, Poster, Press, Row, Section, Status, Ticket, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
 import { useAction, useDelayed, useFormat, useGet, useLanguages, useMemberOnly, usePaged } from '../hooks'
@@ -543,13 +544,13 @@ export function WatchPage() {
       )}
       {Object.entries(LIVE).map(([kind, [title, icon]]) => {
         // Only channels with a working link, each with its own logo.
-        const items = live.filter((item) => item.kind === kind && item.url)
+        const items = live.filter((item) => item.kind === kind && (item.url || item.stream_url))
         if (!items.length) return null
         return (
           <Section key={kind} title={t(title)}>
             <div className="live-list">
               {items.map((item) => (
-                <Press key={item.id} href={item.url} className="watch">
+                <Press key={item.id} {...liveTarget(item)} className="watch">
                   {item.logo_url ? <Avatar person={{ display_name: item.name, avatar_url: item.logo_url }} size={40} /> : <span className="live-icon"><Icon name={icon} color="accent" /></span>}
                   <span className="flex">
                     <Txt kind="label">{item.name}</Txt>

@@ -8,7 +8,7 @@ import PostCard from '../components/PostCard'
 import { Art, Avatar, Button, Empty, Icon, Loading, MenuItem, Page, Press, Problem, TextTabs, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
 import { useAction, useDelayed, useGet, useMemberOnly, usePaged, usePlanOnly } from '../hooks'
-import { compact } from '../utils'
+import { compact, liveTarget } from '../utils'
 import { NewsPage } from './CinemaPages'
 
 // Discover, Book Tickets and Clubs from the client's Excel sheet (3 Dec 2026).
@@ -87,11 +87,11 @@ export function LivePage() {
           {/* The client's notes: channels in a sideways row for each group. */}
           <div className="live-strip">
             {items.filter((x) => (x.group || '') === group).map((item) => (
-              <Press key={item.id} href={item.url ?? undefined} disabled={!item.url} label={item.url ? item.name : `${item.name}, ${t('live.noLink')}`}
-                className={`live-tile${item.url ? '' : ' live-off'}`}>
+              <Press key={item.id} {...liveTarget(item)} disabled={!item.url && !item.stream_url} label={item.url || item.stream_url ? item.name : `${item.name}, ${t('live.noLink')}`}
+                className={`live-tile${item.url || item.stream_url ? '' : ' live-off'}`}>
                 <Logomark item={item} size={54} />
                 <Txt className="live-name" color="cream" lines={2}>{item.name}</Txt>
-                {item.url
+                {item.url || item.stream_url
                   ? <span className="live-badge"><span className="live-dot" />{t('discover.live')}</span>
                   : <Txt className="live-soon" color="muted" lines={1}>{t('live.soon')}</Txt>}
               </Press>

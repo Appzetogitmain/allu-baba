@@ -15,6 +15,7 @@ import { openLink } from '../lib/links';
 import { colors, glow, gradients } from '../theme';
 import { useDelayed } from './FeedScreens';
 import { NewsScreen } from './CinemaScreens';
+import { useOpenLive } from '../lib/live';
 
 // Discover, Book Tickets and Clubs from the client's Excel sheet (3 Dec 2026).
 // Matches module/user/pages/ExplorePages.jsx on the website, so change both together.
@@ -136,6 +137,7 @@ const orderGroups = (items, language) => {
 export function LiveScreen() {
   const { t, language } = useApp();
   const { kind } = useRoute().params;
+  const openLive = useOpenLive();
   const result = useGet(`/live-links?kind=${kind}`);
   const items = result.data?.items ?? [];
   const groups = orderGroups(items, language);
@@ -156,17 +158,17 @@ export function LiveScreen() {
                 <Pressy
                   key={item.id}
                   accessibilityRole="link"
-                  accessibilityLabel={item.url ? item.name : `${item.name}, ${t('live.noLink')}`}
-                  disabled={!item.url}
-                  onPress={() => openLink(item.url, t('error.link'))}
+                  accessibilityLabel={item.url || item.stream_url ? item.name : `${item.name}, ${t('live.noLink')}`}
+                  disabled={!item.url && !item.stream_url}
+                  onPress={() => openLive(item)}
                   scaleTo={0.95}
-                  style={[s.liveCard, !item.url && s.dim]}
+                  style={[s.liveCard, !item.url && !item.stream_url && s.dim]}
                 >
                   <Logomark item={item} size={54} />
                   <Txt style={s.liveName} color={colors.cream} numberOfLines={2}>
                     {item.name}
                   </Txt>
-                  {item.url ? (
+                  {item.url || item.stream_url ? (
                     <View style={s.liveBadge}>
                       <View style={s.liveDot} />
                       <Txt style={s.liveText} color="#fff">

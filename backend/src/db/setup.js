@@ -360,6 +360,65 @@ const ONCE = [
     // The example channels from the demo data don't play.
     await db.updateMany('live_links', { kind: { $in: ['tv', 'news'] }, name: /^Demo / }, { $set: { is_active: false } })
   }],
+  ['2026-12-14-live-streams', async () => {
+    // Live TV and Live News play inside the apps (the client's request of 14 Dec 2026). Each stream was checked to load
+    // video on 14 Dec. Only streams from the broadcaster or a free distributor are here: channels whose only free
+    // stream is an unauthorised copy of a paid service (Colors, Star Maa, Sony, Aaj Tak, Times Now Navbharat) keep
+    // opening their website instead.
+    const streams = [
+      ['tv', 'Dangal TV', 'https://live-dangal.akamaized.net/liveabr/playlist.m3u8'],
+      ['tv', 'Dangal 2', 'https://live-dangal2.akamaized.net/liveabr/playlist.m3u8'],
+      ['tv', 'DD National', 'https://fta.ektv.in/live/15/master.m3u8'],
+      ['tv', 'Shemaroo TV', 'https://airtelapp.shemaroo.com/shemarootv/smil:shemarootvadp.smil/playlist.m3u8'],
+      ['tv', 'Shemaroo Umang', 'https://airtelapp.shemaroo.com/shemarooumang/smil:shemarooumangadp.smil/playlist.m3u8'],
+      ['tv', 'E24', 'https://fta.ektv.in/live/159/master.m3u8'],
+      ['tv', 'ETV Telugu', 'https://d1qkhu31k9gfli.cloudfront.net/v1/a801314f85894ba289029d23aae579a7/airt16KSW.m3u8'],
+      ['tv', 'ETV Josh', 'https://cc-uyh1ow5zouoio.akamaized.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-uyh1ow5zouoio/WWBI/Amagi/ETV_Josh_IN/playlist.m3u8'],
+      ['tv', 'ETV Plus', 'https://d1qqzrxc7kpb0u.cloudfront.net/v1/50e3ae620bd6496cb3ac4294c877c36a/airtTA6RA.m3u8'],
+      ['tv', 'ETV Comedy', 'https://cc-wie8j8y69d2uy.akamaized.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-wie8j8y69d2uy/WWBI/Amagi/ETV_Comedy_IN/playlist.m3u8'],
+      ['tv', 'ETV Cinema', 'https://d1z9okhs5q5o80.cloudfront.net/e8903f8e970841deb594cc7c7f11bc8a/etv6N316.m3u8'],
+      ['tv', 'Mahaa Max', 'https://mumbai-edge.smartplaytv.in/MahaMax/index.m3u8'],
+      ['tv', 'Telugu One', 'https://teluguone-yupptv.vgcdn.net/v1/019be9e3f04d1ea55784338b5c3e89/019be9e4474415fc60e93459e1e808/teluguone_2500k.m3u8'],
+      ['news', 'ABP News', 'https://abpmitv.akamaized.net/hls/live/2042842/abpnews/master.m3u8'],
+      ['news', 'India TV', 'https://vg-indiatv-waves.vgcdn.net/vglive-sk-394591/playlist.m3u8'],
+      ['news', 'Zee News', 'https://dknttpxmr0dwf.cloudfront.net/index_57.m3u8'],
+      ['news', 'DD News', 'https://fta.ektv.in/live/117/117_0.m3u8'],
+      ['news', 'Hindi Khabar', 'https://livingindiaottlive.akamaized.net/hindikhabar/index.m3u8'],
+      ['news', 'India Today', 'https://d2lk5u59tns74c.cloudfront.net/out/v1/d4435039c7d1433d9b9d0b6cdc9dd4ff/index.m3u8'],
+      ['news', 'News18 India', 'https://n18syndication.akamaized.net/bpk-tv/News18_India_NW18_MOB/output01/master.m3u8'],
+      ['news', 'TV9 Telugu', 'https://amg01106-amg01106c4-amgplt0747.playout.now3.amagi.tv/amg01106c4/hls.m3u8'],
+      ['news', 'NTV Telugu', 'https://mumbai-edge.smartplaytv.in/NTVTelugu/index.m3u8'],
+      ['news', 'TV5 News', 'https://cdn.pishow.tv/ott/live/387/master.m3u8'],
+      ['news', 'ABN Andhra Jyothi', 'https://stream.ottlive.co.in/abnandhrajyothycdn/index.m3u8'],
+      ['news', 'ETV Andhra Pradesh', 'https://dydgqt7gwzwgp.cloudfront.net/v1/fbb2721f72d04c66a545fee9ca8c728c/airtFED4D.m3u8'],
+      ['news', 'ETV Telangana', 'https://d2iclbsmm559pr.cloudfront.net/7dda7e8e5e4a49ff9ac6e6e78a5e6ae0/etv0NXKE.m3u8'],
+      ['news', 'ETV News', 'https://cc-3448kp65yhc5w.akamaized.net/WWBI/Amagi/ETV_News_IN/playlist.m3u8'],
+      ['news', 'HMTV', 'https://mumt04.tangotv.in/m18aqlK4HMTV/index.m3u8'],
+      ['news', 'V6 News', 'https://fta.ektv.in/live/694/master.m3u8'],
+      ['news', 'Zee Telugu News', 'https://d116gfrn8orazi.cloudfront.net/index.m3u8?akes=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJleHAiOjE3NjcxOTc5NzJ9.O4qmdMPbHwKrCg6hFXvD70vjSPWKQd0a7NrjmFdeMB8'],
+      ['news', 'T News', 'https://fta.ektv.in/live/693/master.m3u8'],
+      ['news', 'Mahaa News', 'https://mumbai-edge.smartplaytv.in/MahaNews/index.m3u8'],
+    ]
+    for (const [kind, name, stream_url] of streams) {
+      await db.updateMany('live_links', { kind, name, $or: [{ stream_url: null }, { stream_url: { $exists: false } }] }, { $set: { stream_url } })
+    }
+    // Radio: All India Radio and TTD stations that stream in place. The demo stations and the Radio Garden link make way.
+    const radio = [
+      ['Telugu radio', 'te', 'FM Rainbow Hyderabad', 'https://radio.wavespb.com/live/3a02c5c035815bb9/3a02c5c035815bb9.m3u8'],
+      ['Telugu radio', 'te', 'FM Rainbow Vijayawada', 'https://radio.wavespb.com/live/bad174fd7eac38d0/bad174fd7eac38d0.m3u8'],
+      ['Telugu radio', 'te', 'Vividh Bharati Telugu Vijayawada', 'https://radio.wavespb.com/live/0beac8e921bbfdbb/0beac8e921bbfdbb.m3u8'],
+      ['Telugu radio', 'te', 'Vividh Bharati Hyderabad 102.8', 'https://air.pc.cdn.bitgravity.com/air/live/pbaudio034/playlist.m3u8'],
+      ['Telugu radio', 'te', 'Akashvani Hyderabad', 'https://radio.wavespb.com/live/1c701f7b70df2568/1c701f7b70df2568.m3u8'],
+      ['Telugu radio', 'te', 'Akashvani Visakhapatnam', 'https://radio.wavespb.com/live/8362d532bd498fd0/8362d532bd498fd0.m3u8'],
+      ['Telugu radio', 'te', 'Akashvani Tirupati', 'https://radio.wavespb.com/live/1119aa26b4e9f653/1119aa26b4e9f653.m3u8'],
+      ['Telugu radio', 'te', 'SVBC TTD Radio', 'https://radio.mslivecdn.com:6278/stream'],
+      ['Hindi radio', 'hi', 'Vividh Bharati', 'https://d3hrxqn1tritdh.cloudfront.net/146ed6ec6dea5a24/146ed6ec6dea5a24.m3u8'],
+    ]
+    for (const [i, [group, language, name, stream_url]] of radio.entries()) {
+      await db.insertIfNew('live_links', { kind: 'fm', name }, { kind: 'fm', group, language, name, description: '', url: null, stream_url, logo_media_id: null, is_active: true, sort_order: i + 1 })
+    }
+    await db.updateMany('live_links', { kind: 'fm', name: { $in: ['Demo FM 98.3', 'Demo FM 104', 'Radio Garden – Hyderabad'] } }, { $set: { is_active: false } })
+  }],
   ['2026-12-07-old-designations', async () => {
     // Members with a title the client removed get the nearest new one, so their profile and Edit profile agree.
     const moves = { fan_area_president: 'hard_core_verified_fan', fan_club_president: 'hard_core_verified_fan', fan_club_leader: 'hard_core_verified_fan',

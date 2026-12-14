@@ -254,8 +254,13 @@ live.get('/live-links', {
     .map((x) => ({
       id: x.id, kind: x.kind, group: x.group ?? '', name: x.name, description: x.description, url: x.url ?? null, language: x.language ?? null,
       logo_url: publicMediaUrl(x.logo_media_id),
+      // When there is a stream, the apps play it themselves instead of opening the website.
+      stream_url: x.stream_url ?? null, stream_type: x.stream_url ? streamType(x.stream_url) : null,
     })),
 }))
+
+/** hls for .m3u8 video and radio, otherwise a plain audio stream (such as MP3). */
+export const streamType = (url) => (/\.m3u8(\?|$)/i.test(url) ? 'hls' : 'audio')
 
 const tv = api('tv')
 export const tvRouter = tv.router
