@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The development build also talks to the API on this computer over http. Sectigo's public root from 2021 is added because phones up to Android 13 don't have it
+     yet, so sites that use it, such as Sakshi's e-paper, would not open in the app. It comes from Mozilla's list. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/sectigo_root_r46" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
