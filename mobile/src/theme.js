@@ -17,6 +17,7 @@ export const gradients = {
   jobs: tile('#18B5A5', '#0A5E56'),
   membership: tile('#E2A21B', '#7A4A06'),
   cricket: tile('#1971C2', '#0B2E59'),
+  papers: tile('#C2410C', '#5F1E06'),
   referral: tile('#D6336C', '#6E0F33'),
 };
 

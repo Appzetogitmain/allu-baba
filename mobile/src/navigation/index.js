@@ -32,6 +32,7 @@ import { PlayerScreen } from '../screens/PlayerScreen';
 import { LivePlayerScreen } from '../screens/LivePlayerScreen';
 import { CricketScreen } from '../screens/CricketScreen';
 import { ChatScreen, ChatsScreen } from '../screens/ChatScreens';
+import { EpaperScreen, PapersScreen } from '../screens/PaperScreens';
 import { NearbyScreen } from '../screens/NearbyScreen';
 import * as Rooms from '../screens/RoomScreens';
 import { colors } from '../theme';
@@ -53,6 +54,8 @@ const SCREENS = [
   ['Cricket', CricketScreen, 'discover.Cricket'],
   ['MovieNews', Explore.MovieNewsScreen, 'discover.MovieNews'],
   ['Newspaper', Explore.NewspaperScreen, 'movienews.newspapers'],
+  ['Papers', PapersScreen, 'papers.title'],
+  ['Epaper', EpaperScreen, 'papers.title'],
   ['Nearby', NearbyScreen, 'nearby.title'],
   ['Chats', ChatsScreen, 'chat.title'],
   ['Chat', ChatScreen, 'chat.title'],

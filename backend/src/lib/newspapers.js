@@ -2,6 +2,7 @@
 // headlines. Only the headline, a short line, the picture's address and the link are shown; the article itself always
 // opens on the newspaper's own site. Papers without a working feed just open their site.
 import { XMLParser } from 'fast-xml-parser'
+import { db } from '../db/index.js'
 import { log } from './util.js'
 
 const MAX_AGE = 10 * 60_000
@@ -83,6 +84,15 @@ export async function headlines(feedUrl) {
   })()
   cache.set(feedUrl, { at: entry?.at ?? 0, items: entry?.items ?? [], loading })
   return loading
+}
+
+/** The headlines already saved, without waiting for the paper. For lists of many papers at once. */
+export const savedHeadlines = (feedUrl) => cache.get(feedUrl)?.items ?? []
+
+/** Run by the scheduler, so the list of papers has its top stories ready. Feeds read in the last 10 minutes are skipped. */
+export async function warmNewspapers() {
+  const papers = await db.find('live_links', { kind: 'newspaper', is_active: true, feed_url: { $type: 'string' } }, { projection: { feed_url: 1 } })
+  for (const paper of papers) await headlines(paper.feed_url)
 }
 
 /** For tests: forget the saved copies. */

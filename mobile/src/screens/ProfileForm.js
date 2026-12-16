@@ -808,7 +808,7 @@ const s = StyleSheet.create({
   },
   photoImage: { width: '100%', height: '100%' },
   photoEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  photoBusy: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.shade },
+  photoBusy: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.shade },
   photoSide: { flex: 1, gap: 8 },
   photoButtons: { flexDirection: 'row', gap: 8 },
   photoButton: {

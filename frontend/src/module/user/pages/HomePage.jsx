@@ -281,7 +281,7 @@ export function PremiumCard() {
 // In the order of the "Three Lines" menu in the client's Excel sheet (3 Dec 2026), then the extras. Matches MENU in the app's HomeScreen.js.
 const MENU = [
   ['user', 'me.title', '/me'], ['message-circle', 'chat.title', '/chats'], ['ticket', 'discover.Tickets', '/tickets'], ['tv', 'discover.LiveTv', '/live/tv'],
-  ['radio', 'discover.LiveRadio', '/live/fm'], ['trophy', 'discover.Cricket', '/cricket'], ['file-text', 'discover.MovieNews', '/movie-news'], ['tv-minimal-play', 'discover.OttPlatforms', '/ott'],
+  ['radio', 'discover.LiveRadio', '/live/fm'], ['trophy', 'discover.Cricket', '/cricket'], ['file-text', 'discover.MovieNews', '/movie-news'], ['newspaper', 'papers.title', '/papers'], ['tv-minimal-play', 'discover.OttPlatforms', '/ott'],
   ['clapperboard', 'discover.MovieVideos', '/watch'], ['film', 'discover.Movies', '/movies'], ['briefcase-business', 'discover.Jobs', '/jobs'],
   ['users-round', 'tabs.Clubs', '/clubs'], ['mic', 'room.title', '/rooms', 'rooms_enabled'], ['map-pin', 'nearby.title', '/nearby'], ['trophy', 'discover.FanOfTheDay', '/fan-of-the-day'], ['crown', 'membership.title', '/membership'],
   ['coins', 'points.title', '/points'], ['bell', 'tabs.Alerts', '/alerts'], ['settings', 'settings.title', '/settings'],

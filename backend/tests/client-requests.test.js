@@ -44,23 +44,40 @@ describe('Newspapers', () => {
     const list = (await guest.get('/live-links?kind=newspaper', 200)).body.items
     assert.deepEqual([...new Set(list.map((x) => x.group))].sort(), ['English newspapers', 'Hindi newspapers', 'Telugu newspapers'])
     assert.equal(list.find((x) => x.name === 'Eenadu').has_headlines, false)
-    const sakshi = list.find((x) => x.name === 'Sakshi')
-    assert.equal(sakshi.has_headlines, true)
+    const vaartha = list.find((x) => x.name === 'Vaartha')
+    assert.equal(vaartha.has_headlines, true)
     clearNewspaperCache()
     let calls = 0
-    await withHosts({ 'www.sakshi.com': () => { calls += 1; return paper } }, async () => {
-      assert.equal((await guest.get(`/newspapers/${sakshi.id}`, 200)).body.items.length, 2)
-      assert.equal((await guest.get(`/newspapers/${sakshi.id}`, 200)).body.items.length, 2)
+    await withHosts({ 'vaartha.com': () => { calls += 1; return paper } }, async () => {
+      assert.equal((await guest.get(`/newspapers/${vaartha.id}`, 200)).body.items.length, 2)
+      assert.equal((await guest.get(`/newspapers/${vaartha.id}`, 200)).body.items.length, 2)
     })
     assert.equal(calls, 1, 'the feed is read once, then kept')
     clearNewspaperCache()
-    await withHosts({ 'www.sakshi.com': null }, async () => {
-      const down = (await guest.get(`/newspapers/${sakshi.id}`, 200)).body
-      assert.deepEqual([down.items, down.url], [[], 'https://www.sakshi.com'])
+    await withHosts({ 'vaartha.com': null }, async () => {
+      const down = (await guest.get(`/newspapers/${vaartha.id}`, 200)).body
+      assert.deepEqual([down.items, down.url], [[], 'https://vaartha.com'])
     })
     const tv = (await guest.get('/live-links?kind=tv', 200)).body.items[0]
     await guest.get(`/newspapers/${tv.id}`, 404)
   })
+})
+
+test('newspapers come in sections by state and language, with their own e-paper site and top story', async () => {
+  clearNewspaperCache()
+  await withHosts({ 'vaartha.com': paper }, async () => {
+    const vaartha = (await guest.get('/live-links?kind=newspaper', 200)).body.items.find((x) => x.name === 'Vaartha')
+    await guest.get(`/newspapers/${vaartha.id}`, 200)
+  })
+  const { date, sections } = (await guest.get('/newspapers', 200)).body
+  assert.match(date, /^\d{4}-\d\d-\d\d$/)
+  assert.deepEqual(sections.map((x) => x.key), ['ap', 'ts', 'hi', 'en'])
+  const [ap, ts] = sections
+  assert.equal(ap.papers[0].name, 'Eenadu')
+  assert.equal(ap.papers[0].epaper_url, 'https://epaper.eenadu.net')
+  assert.deepEqual(ap.papers.find((x) => x.name === 'Vaartha').top, { title: 'Newer story', image: 'https://img.example.com/2.jpg' })
+  assert.ok(ts.papers.some((x) => x.name === 'Namasthe Telangana') && !ap.papers.some((x) => x.name === 'Namasthe Telangana'))
+  for (const p of sections.flatMap((x) => x.papers)) assert.ok(p.epaper_url || p.has_headlines, `${p.name} opens nothing in the app`)
 })
 
 const side = (name, score = null, batting = false) => ({ name, score, batting })

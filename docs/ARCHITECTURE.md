@@ -65,7 +65,7 @@ On phones, the website should look exactly like the app. The website is plain Re
 ## Good to know
 
 - Cricket alerts use ESPNcricinfo's free scores feed, because Cricbuzz has no free feed and its terms don't allow copying. The feed has no result text, so alerts say only what the scores prove: started, new innings, or one side passing the other.
-- Newspaper headlines come from each paper's public RSS feed (`lib/newspapers.js`). Only the headline, picture address and link are shown. Check each paper's terms before charging for this.
+- Newspapers open on each paper's own official e-paper site (`epaper_url`), inside the app's reader. We never host or copy their pages or PDFs. Headlines come from each paper's public RSS feed (`lib/newspapers.js`), and only the headline, picture address and link are shown. Check each paper's terms before charging for this.
 - Chats and meeting rooms refresh every few seconds instead of holding a connection open, so they work through the Vercel proxy.
 
 - Rate limits (except the sign-in code limits, which use the database) are kept in each server's memory. **With more than one API server, use a shared store such as Redis.**

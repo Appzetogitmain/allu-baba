@@ -1126,3 +1126,29 @@
   .chat-input { flex: 1; min-width: 0; min-height: 42px; max-height: 120px; padding: 9px 14px; border: 1px solid var(--border); border-radius: 21px; background: var(--page); color: var(--cream); font: inherit; resize: none; field-sizing: content; &:focus { outline: none; border-color: var(--accent); } }
   .chat-send { display: flex; flex: none; align-items: center; justify-content: center; width: 42px; height: 42px; border: 0; border-radius: 21px; background: var(--accent); color: var(--onAccent); cursor: pointer; &:disabled { background: var(--raised); color: var(--muted); cursor: default; } }
 }
+
+/* ── Newspapers by section, as front pages (the client's reference of 16 Dec 2026). ── */
+.web {
+  .tile-papers { background: linear-gradient(135deg, #C2410C, #5F1E06); }
+  .papers-date { padding: 4px 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+  .paper-tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .paper-tile { display: flex; flex-direction: column; gap: 2px; min-height: 124px; padding: 14px; border-radius: 18px; color: #fff; text-align: left; .txt { color: inherit; } }
+  .paper-tile-ap { background: linear-gradient(135deg, #F2353D, #8A0B14); } .paper-tile-ts { background: linear-gradient(135deg, #2E6BFF, #0D2C8F); }
+  .paper-tile-hi { background: linear-gradient(135deg, #FFA22E, #B6530A); } .paper-tile-en { background: linear-gradient(135deg, #1E9FD6, #0B4F7D); }
+  .paper-tile-title { font-size: 17px; line-height: 24px; font-weight: 800; }
+  .paper-tile-count { font-size: 12px; line-height: 16px; opacity: .85; }
+  .paper-tile-logos { display: flex; flex-direction: row; margin-top: auto; padding-top: 10px; > span { display: flex; border: 2px solid #fff; border-radius: 18px; background: #fff; } > span + span { margin-left: -9px; } }
+  .front-pages { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .front-page { overflow: hidden; border: 1px solid rgba(245, 184, 58, .5); border-radius: 12px; background: var(--surface); }
+  .front-sheet { display: flex; flex-direction: column; gap: 7px; width: 100%; height: 236px; padding: 10px; overflow: hidden; background: #FBF7EC; color: #1A1206; text-align: left; .txt { color: inherit; } }
+  .front-masthead { display: flex; flex: none; flex-direction: row; align-items: center; gap: 8px; min-height: 46px; img { width: 46px; height: 46px; border-radius: 6px; object-fit: contain; } }
+  .front-name { font-size: 15px; line-height: 19px; font-weight: 800; }
+  .front-rule { flex: none; display: block; padding: 2px 0; border: solid #B9A77F; border-width: 1px 0; color: #6B5B3E; font-size: 10px; line-height: 13px; text-align: center; }
+  .front-picture { flex: none; width: 100%; height: 74px; border-radius: 3px; object-fit: cover; background: #E6DDC6; &[hidden] { display: none; } }
+  .front-story { font-size: 13px; line-height: 19px; font-weight: 700; }
+  .front-lines { display: block; flex: 1; margin-top: 8px; background: repeating-linear-gradient(to bottom, #DDD2B8 0 5px, transparent 5px 14px); }
+  .front-foot { display: flex; flex-direction: row; align-items: center; min-height: 40px; }
+  .front-action { display: flex; flex: 1; flex-direction: row; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 40px; padding: 0 8px; font-weight: 700; }
+  .front-more { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-left: 1px solid var(--line); }
+  @media (min-width: 700px) { .paper-tiles { grid-template-columns: repeat(4, 1fr); } .front-pages { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); } }
+}

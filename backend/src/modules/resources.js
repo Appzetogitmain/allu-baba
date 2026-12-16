@@ -3,7 +3,7 @@ import { db, isDuplicate, lock, transaction } from '../db/index.js'
 import { attachMedia, publicMediaUrl, releaseMedia } from '../lib/media.js'
 import { api } from '../lib/route.js'
 import { assertAllowedUrl, audit, badRequest, byId, conflict, domain, httpsUrl, id, like, notFound, pageQuery, paginate, text, where } from '../lib/util.js'
-import { LIVE_KINDS, PROFESSIONS, YOUTUBE_DOMAINS } from './content.js'
+import { LIVE_KINDS, PAPER_SECTIONS, PROFESSIONS, YOUTUBE_DOMAINS } from './content.js'
 
 /*
  * Audited create, read, update and delete for simple admin data. Collection and field names only ever
@@ -161,9 +161,11 @@ const RESOURCES = {
       stream_url: httpsUrl.nullish(),
       // A newspaper's public RSS feed, for its latest headlines.
       feed_url: httpsUrl.nullish(),
+      // A newspaper's own e-paper site, which the app opens in its reader, and the sections it is listed under.
+      epaper_url: httpsUrl.nullish(), sections: z.array(z.enum(PAPER_SECTIONS)).max(4).optional(),
       logo_media_id: optId, is_active: bool, sort_order: order,
     },
-    defaults: { group: '', description: '', url: null, stream_url: null, feed_url: null, language: null, logo_media_id: null, is_active: true, sort_order: 0 },
+    defaults: { group: '', description: '', url: null, stream_url: null, feed_url: null, epaper_url: null, sections: [], language: null, logo_media_id: null, is_active: true, sort_order: 0 },
   },
   'youtube-channels': {
     collection: 'youtube_channels', permission: 'discovery', title: 'name',

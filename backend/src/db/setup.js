@@ -449,7 +449,7 @@ const ONCE = [
     const papers = [
       ['Telugu newspapers', 'te', [
         ['Eenadu', 'https://www.eenadu.net'],
-        ['Sakshi', 'https://www.sakshi.com', 'https://www.sakshi.com/rss.xml'],
+        ['Sakshi', 'https://www.sakshi.com'],
         ['Andhra Jyothy', 'https://www.andhrajyothy.com'],
         ['Namasthe Telangana', 'https://www.ntnews.com', 'https://www.ntnews.com/cinema/feed'],
         ['Vaartha', 'https://vaartha.com', 'https://vaartha.com/category/movies/feed/'],
@@ -487,6 +487,35 @@ const ONCE = [
           kind: 'newspaper', group, language, name, description: '', url, stream_url: null, feed_url: feed_url ?? null, logo_media_id: null, is_active: true, sort_order: i + 1,
         })
       }
+    }
+  }],
+  ['2026-12-16-sakshi-website', async () => {
+    // Sakshi's feed refuses requests from servers, so it opens the website like Eenadu.
+    await db.updateMany('live_links', { kind: 'newspaper', name: 'Sakshi', feed_url: 'https://www.sakshi.com/rss.xml' }, { $set: { feed_url: null } })
+  }],
+  ['2026-12-16-epapers', async () => {
+    // The client's reference app lists today's papers by state. Each paper opens its own official e-paper site.
+    const papers = [
+      ['Eenadu', ['ap', 'ts'], 'https://epaper.eenadu.net'], ['Sakshi', ['ap', 'ts'], 'https://epaper.sakshi.com'], ['Andhra Jyothy', ['ap', 'ts'], 'https://epaper.andhrajyothy.com'],
+      ['Andhra Prabha', ['ap', 'ts'], 'https://epaper.prabhanews.com'], ['Vaartha', ['ap', 'ts'], 'https://epaper.vaartha.com'], ['Prajasakti', ['ap'], 'https://epaper.prajasakti.com'],
+      ['Visalaandhra', ['ap'], 'https://epaper.visalaandhra.com'], ['Telugu Prabha', ['ap', 'ts'], 'https://epaper.teluguprabha.net', 'https://www.teluguprabha.net'],
+      ['Namasthe Telangana', ['ts'], 'https://epaper.ntnews.com'], ['Mana Telangana', ['ts'], 'https://epaper.manatelangana.news'], ['V6 Velugu', ['ts'], 'https://epaper.v6velugu.com'],
+      ['Disha', ['ts'], 'https://epaper.dishadaily.com'], ['Nava Telangana', ['ts'], 'https://epaper.navatelangana.com', 'https://navatelangana.com'],
+      ['Aadab Hyderabad', ['ts', 'ap'], 'https://epaper.aadabhyderabad.in', 'https://aadabhyderabad.in'],
+      ['Dainik Bhaskar', ['hi'], 'https://www.bhaskar.com/epaper'], ['Dainik Jagran', ['hi'], 'https://epaper.jagran.com'], ['Amar Ujala', ['hi'], 'https://epaper.amarujala.com'],
+      ['Hindustan', ['hi'], 'https://epaper.livehindustan.com'], ['Navbharat Times', ['hi'], 'https://epaper.navbharattimes.com'], ['Rajasthan Patrika', ['hi'], 'https://www.epatrika.com'],
+      ['Prabhat Khabar', ['hi'], 'https://epaper.prabhatkhabar.com'], ['Haribhoomi', ['hi'], 'https://epaper.haribhoomi.com'],
+      ['The Hindu', ['en'], 'https://epaper.thehindu.com'], ['The Times of India', ['en'], null], ['Deccan Chronicle', ['en'], null], ['The Hans India', ['en'], 'https://epaper.thehansindia.com'],
+      ['Telangana Today', ['en'], 'https://epaper.telanganatoday.com'], ['The Indian Express', ['en'], 'https://indianexpress.com/express-plus/today-newsstand/'],
+      ['Hindustan Times', ['en'], 'https://epaper.hindustantimes.com'], ['The New Indian Express', ['en'], 'https://epaper.newindianexpress.com'],
+    ]
+    for (const [i, [name, sections, epaper_url, url]] of papers.entries()) {
+      if (url) {
+        await db.insertIfNew('live_links', { kind: 'newspaper', name }, {
+          kind: 'newspaper', group: 'Telugu newspapers', language: 'te', name, description: '', url, stream_url: null, feed_url: null, logo_media_id: null, is_active: true, sort_order: 20 + i,
+        })
+      }
+      await db.updateMany('live_links', { kind: 'newspaper', name, sections: { $exists: false } }, { $set: { sections, epaper_url, sort_order: i + 1 } })
     }
   }],
   ['2026-12-16-short-films', async () => {

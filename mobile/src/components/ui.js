@@ -225,6 +225,7 @@ export function TextTabs({ options, value, onChange }) {
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
+      style={s.textTabBar}
       contentContainerStyle={s.textTabs}
     >
       {options.map(option => {
@@ -754,7 +755,7 @@ const s = StyleSheet.create({
     backgroundColor: colors.accent,
     boxShadow: glow.soft,
   },
-  goldFill: { ...StyleSheet.absoluteFillObject, backgroundImage: gradients.gold },
+  goldFill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundImage: gradients.gold },
   goldButton: { overflow: 'hidden', borderWidth: 0, boxShadow: glow.soft },
   field: { gap: 6 },
   input: {
@@ -793,6 +794,8 @@ const s = StyleSheet.create({
     backgroundColor: colors.accent,
     borderColor: colors.accentLight,
   },
+  // Without this, a sideways list in a full-height screen takes a share of the height.
+  textTabBar: { flexGrow: 0, flexShrink: 0 },
   textTabs: { flexDirection: 'row', gap: 22, paddingHorizontal: 16 },
   textTab: { minHeight: 48, justifyContent: 'center', paddingTop: 6 },
   underline: { height: 4, marginTop: 6, borderRadius: 2 },

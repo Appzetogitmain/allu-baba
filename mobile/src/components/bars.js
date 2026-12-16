@@ -204,7 +204,7 @@ const s = StyleSheet.create({
     gap: 3,
   },
   tabBoxOn: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: 'rgba(245, 184, 58, 0.45)',

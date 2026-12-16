@@ -168,7 +168,7 @@ const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.page },
   screen: { backgroundColor: '#000', justifyContent: 'center' },
   spinner: { position: 'absolute', alignSelf: 'center' },
-  problem: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 16, backgroundColor: '#000' },
+  problem: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 16, backgroundColor: '#000' },
   info: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
   note: { paddingHorizontal: 16 },
   hidden: { width: 0, height: 0 },

@@ -2467,6 +2467,55 @@
         }
       }
     },
+    "/api/v1/newspapers": {
+      "get": {
+        "tags": [
+          "live"
+        ],
+        "summary": "Today's newspapers in sections. epaper_url is the paper's own e-paper site; top is its latest story, when it has a public feed.",
+        "description": "Public. A signed-in user may see more. Limit: 300 requests a minute.",
+        "security": [
+          {},
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Success with no content, when there is nothing to return"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/api/v1/newspapers/{id}": {
       "get": {
         "tags": [
@@ -17890,6 +17939,24 @@
                     "type": "string",
                     "maxLength": 1000
                   },
+                  "epaper_url": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "sections": {
+                    "maxItems": 4,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "ap",
+                        "ts",
+                        "hi",
+                        "en"
+                      ]
+                    }
+                  },
                   "logo_media_id": {
                     "nullable": true,
                     "type": "string",
@@ -18026,6 +18093,24 @@
                     "nullable": true,
                     "type": "string",
                     "maxLength": 1000
+                  },
+                  "epaper_url": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "sections": {
+                    "maxItems": 4,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "ap",
+                        "ts",
+                        "hi",
+                        "en"
+                      ]
+                    }
                   },
                   "logo_media_id": {
                     "nullable": true,

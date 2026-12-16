@@ -471,7 +471,7 @@ const s = StyleSheet.create({
   preview: { width: 120, height: 90, borderRadius: 10, overflow: 'hidden' },
   previewImage: { width: '100%', height: '100%' },
   videoThumb: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.raised },
-  previewState: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.shade },
+  previewState: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.shade },
   remove: { position: 'absolute', top: -4, right: -4, transform: [{ scale: 0.8 }] },
   publish: { minHeight: 56, borderRadius: 28, marginTop: 4, boxShadow: glow.strong },
   draft: { minHeight: 50, borderRadius: 25, borderColor: colors.accent },

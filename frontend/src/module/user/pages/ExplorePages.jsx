@@ -11,6 +11,7 @@ import { useApp } from '../context/appContext'
 import { useAction, useDelayed, useFormat, useGet, useMemberOnly, usePaged, usePlanOnly } from '../hooks'
 import { compact, liveTarget } from '../utils'
 import { NewsPage } from './CinemaPages'
+import { PaperSections } from './PaperPages'
 
 // Discover, Book Tickets and Clubs from the client's Excel sheet (3 Dec 2026).
 // Matches mobile/src/screens/ExploreScreens.js, so change both together.
@@ -34,7 +35,7 @@ export function DiscoverPage() {
   const { t, settings } = useApp()
   const tiles = [
     ['tv', 'tv', 'LiveTv', '/live/tv', true], ['radio', 'radio', 'LiveRadio', '/live/fm', true], ['news', 'newspaper', 'LiveNews', '/live/news'],
-    ['movienews', 'file-text', 'MovieNews', '/movie-news'], ['videos', 'clapperboard', 'MovieVideos', '/watch'], ['movies', 'film', 'Movies', '/movies'],
+    ['movienews', 'file-text', 'MovieNews', '/movie-news'], ['papers', 'newspaper', 'Papers', '/papers'], ['videos', 'clapperboard', 'MovieVideos', '/watch'], ['movies', 'film', 'Movies', '/movies'],
     ['ott', 'tv-minimal-play', 'OttPlatforms', '/ott'], ['jobs', 'briefcase-business', 'Jobs', '/jobs'], ['cricket', 'trophy', 'Cricket', '/cricket', true],
     ['membership', 'crown', 'Membership', '/membership'], ['referral', 'gift', 'Referral', '/points'],
   ]
@@ -111,7 +112,6 @@ export function MovieNewsPage() {
   const { t, language } = useApp()
   const [tab, setTab] = useState('websites')
   const sites = useGet('/live-links?kind=website')
-  const papers = useGet('/live-links?kind=newspaper').data?.items ?? []
   const items = sites.data?.items ?? []
   const tabs = <TextTabs options={['websites', 'articles'].map((id) => ({ id, name: t(`movienews.${id}`) }))} value={tab} onChange={setTab} />
   if (tab === 'articles') return <>{tabs}<NewsPage /></>
@@ -126,19 +126,7 @@ export function MovieNewsPage() {
             <LogoGrid items={items.filter((x) => (x.group || '') === group)} target={(site) => ({ href: site.url })} />
           </section>
         ))}
-        {papers.length > 0 && (
-          <div className="papers">
-            <div className="papers-head"><Icon name="newspaper" size={22} color="accent" /><Txt kind="title" as="h2">{t('movienews.newspapers')}</Txt></div>
-            <Txt kind="small" color="muted">{t('movienews.newspapersHint')}</Txt>
-            {orderGroups(papers, language).map((group) => (
-              <section key={group} className="live-group">
-                <Txt kind="heading" as="h3">{group}</Txt>
-                <LogoGrid items={papers.filter((x) => (x.group || '') === group).map((x) => ({ ...x, detail: t(x.has_headlines ? 'movienews.headlines' : 'movienews.site') }))}
-                  target={(paper) => (paper.has_headlines ? { to: `/newspapers/${paper.id}` } : { href: paper.url })} />
-              </section>
-            ))}
-          </div>
-        )}
+        <PaperSections />
       </Page>
     </>
   )

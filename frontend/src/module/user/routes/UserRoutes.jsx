@@ -2,6 +2,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { LivePlayerPage } from '../pages/LivePlayerPage'
 import { CricketPage } from '../pages/CricketPage'
 import { ChatPage, ChatsPage } from '../pages/ChatPages'
+import { PapersPage } from '../pages/PaperPages'
 import { NearbyPage } from '../pages/NearbyPage'
 import * as Rooms from '../pages/RoomPages'
 import { Button, Empty } from '../components/ui'
@@ -45,6 +46,7 @@ const ROUTES = [
   ['/live/:kind/:id', <LivePlayerPage />, 'discover.LiveTv'],
   ['/cricket', <CricketPage />, 'discover.Cricket'],
   ['/movie-news', <Explore.MovieNewsPage />, 'discover.MovieNews', grid],
+  ['/papers', <PapersPage />, 'papers.title', grid],
   ['/newspapers/:id', <Explore.NewspaperPage />, 'movienews.newspapers', feed],
   ['/chats', <ChatsPage />, 'chat.title', { ...member, ...feed }],
   ['/chats/:id', <ChatPage />, 'chat.title', { ...member, ...feed }],

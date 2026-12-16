@@ -3,12 +3,14 @@ import { db } from '../db/index.js'
 import { publicMediaUrl } from '../lib/media.js'
 import { tmdbImage } from '../lib/tmdb.js'
 import { cricketFeeds } from '../lib/cricket.js'
-import { headlines } from '../lib/newspapers.js'
+import { headlines, savedHeadlines } from '../lib/newspapers.js'
 import { api } from '../lib/route.js'
-import { byId, id, idParams, like, notFound, pageQuery, paginate, paginatePipeline, text, urlAllowed, where } from '../lib/util.js'
+import { byId, id, idParams, like, notFound, pageQuery, paginate, paginatePipeline, text, todayIST, urlAllowed, where } from '../lib/util.js'
 
 /** tv and news are channels, fm is radio, ott is free streaming, website is a film news website, and newspaper is a newspaper. */
 export const LIVE_KINDS = ['tv', 'news', 'fm', 'ott', 'website', 'newspaper']
+/** Newspapers by state or language: Andhra Pradesh, Telangana, Hindi and English. A paper can be in more than one. */
+export const PAPER_SECTIONS = ['ap', 'ts', 'hi', 'en']
 /** Kinds of stars. Club categories use these to list the top stars of each kind. */
 export const PROFESSIONS = ['actor', 'actress', 'director', 'music_director', 'singer', 'dancer', 'producer', 'comedian', 'villain', 'other']
 
@@ -263,13 +265,29 @@ live.get('/live-links', {
     })),
 }))
 
+live.get('/newspapers', {
+  summary: "Today's newspapers in sections. epaper_url is the paper's own e-paper site; top is its latest story, when it has a public feed.",
+}, async () => {
+  const papers = (await db.find('live_links', { kind: 'newspaper', is_active: true }, { sort: { sort_order: 1, name: 1 } })).map((x) => {
+    const [top] = x.feed_url ? savedHeadlines(x.feed_url) : []
+    return {
+      id: x.id, name: x.name, language: x.language ?? null, url: x.url ?? null, epaper_url: x.epaper_url ?? null, logo_url: publicMediaUrl(x.logo_media_id),
+      has_headlines: Boolean(x.feed_url), top: top ? { title: top.title, image: top.image } : null, sections: x.sections ?? [],
+    }
+  })
+  return {
+    date: todayIST(),
+    sections: PAPER_SECTIONS.map((key) => ({ key, papers: papers.filter((p) => p.sections.includes(key)).map(({ sections: _s, ...p }) => p) })).filter((x) => x.papers.length),
+  }
+})
+
 live.get('/newspapers/:id', {
   summary: "A newspaper's latest headlines, from its own public RSS feed. Stories open on the newspaper's site.", params: idParams,
 }, async ({ params }) => {
   const paper = await db.one('live_links', { id: params.id, kind: 'newspaper', is_active: true })
   if (!paper) throw notFound('Newspaper')
   return {
-    id: paper.id, name: paper.name, group: paper.group ?? '', url: paper.url ?? null, language: paper.language ?? null, logo_url: publicMediaUrl(paper.logo_media_id),
+    id: paper.id, name: paper.name, group: paper.group ?? '', url: paper.url ?? null, epaper_url: paper.epaper_url ?? null, language: paper.language ?? null, logo_url: publicMediaUrl(paper.logo_media_id),
     items: paper.feed_url ? await headlines(paper.feed_url) : [],
   }
 })

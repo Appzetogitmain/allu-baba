@@ -555,6 +555,7 @@ const MENU = [
   ['radio', 'discover.LiveRadio', 'Live', false, { kind: 'fm' }],
   ['trophy', 'discover.Cricket', 'Cricket'],
   ['file-text', 'discover.MovieNews', 'MovieNews'],
+  ['newspaper', 'papers.title', 'Papers'],
   ['tv-minimal-play', 'discover.OttPlatforms', 'Ott'],
   ['clapperboard', 'discover.MovieVideos', 'Watch'],
   ['film', 'discover.Movies', 'Movies'],
@@ -830,5 +831,5 @@ const s = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   mode: { flex: 1, minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 21, overflow: 'hidden' },
-  modeOn: { boxShadow: glow.soft },
+  modeOn: { backgroundColor: colors.accent, boxShadow: glow.soft },
 });

@@ -16,6 +16,7 @@ import { openLink } from '../lib/links';
 import { colors, glow, gradients } from '../theme';
 import { useDelayed } from './FeedScreens';
 import { NewsScreen } from './CinemaScreens';
+import { PaperSections } from './PaperScreens';
 import { useOpenLive } from '../lib/live';
 
 // Discover, Book Tickets and Clubs from the client's Excel sheet (3 Dec 2026).
@@ -73,6 +74,7 @@ export function DiscoverScreen() {
     ['radio', 'radio', 'LiveRadio', go('Live', { kind: 'fm' }), true],
     ['news', 'newspaper', 'LiveNews', go('Live', { kind: 'news' })],
     ['movienews', 'file-text', 'MovieNews', go('MovieNews')],
+    ['papers', 'newspaper', 'Papers', go('Papers')],
     ['videos', 'clapperboard', 'MovieVideos', go('Watch')],
     ['movies', 'film', 'Movies', go('Movies')],
     ['ott', 'tv-minimal-play', 'OttPlatforms', go('Ott')],
@@ -199,8 +201,6 @@ export function MovieNewsScreen() {
   const { t, language } = useApp();
   const [tab, setTab] = useState('websites');
   const sites = useGet('/live-links?kind=website');
-  const papers = useGet('/live-links?kind=newspaper').data?.items ?? [];
-  const navigation = useNavigation();
   const items = sites.data?.items ?? [];
   const tabs = (
     <TextTabs
@@ -228,35 +228,7 @@ export function MovieNewsScreen() {
             <LogoGrid items={items.filter(x => (x.group || '') === group)} onPress={site => openLink(site.url, t('error.link'))} />
           </View>
         ))}
-        {papers.length > 0 && (
-          <View style={s.papers}>
-            <View style={s.papersHead}>
-              <Icon name="newspaper" size={22} color={colors.accent} />
-              <Txt kind="title" accessibilityRole="header">
-                {t('movienews.newspapers')}
-              </Txt>
-            </View>
-            <Txt kind="small" color={colors.muted}>
-              {t('movienews.newspapersHint')}
-            </Txt>
-            {orderGroups(papers, language).map(group => (
-              <View key={group} style={s.liveGroup}>
-                <Txt kind="heading">{group}</Txt>
-                <LogoGrid
-                  role="button"
-                  items={papers
-                    .filter(x => (x.group || '') === group)
-                    .map(x => ({ ...x, detail: t(x.has_headlines ? 'movienews.headlines' : 'movienews.site') }))}
-                  onPress={paper =>
-                    paper.has_headlines
-                      ? navigation.navigate('Newspaper', { id: paper.id, name: paper.name })
-                      : openLink(paper.url, t('error.link'))
-                  }
-                />
-              </View>
-            ))}
-          </View>
-        )}
+        <PaperSections />
       </Page>
     </View>
   );
@@ -612,8 +584,6 @@ export function ClubCategoryScreen() {
 }
 
 const s = StyleSheet.create({
-  papers: { gap: 14, marginTop: 10, paddingTop: 18, borderTopWidth: 1, borderTopColor: colors.line },
-  papersHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   paper: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
   headline: { flexDirection: 'row', gap: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.line },
   headlineImage: { width: 104, height: 70, borderRadius: 10, backgroundColor: colors.raised },
