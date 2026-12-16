@@ -11,6 +11,8 @@ import { byId, id, idParams, like, notFound, pageQuery, paginate, paginatePipeli
 export const LIVE_KINDS = ['tv', 'news', 'fm', 'ott', 'website', 'newspaper']
 /** Newspapers by state or language: Andhra Pradesh, Telangana, Hindi and English. A paper can be in more than one. */
 export const PAPER_SECTIONS = ['ap', 'ts', 'hi', 'en']
+/** What a paper asks of its readers on its own e-paper site, in the order papers are listed. */
+export const PAPER_ACCESS = ['free', 'login', 'subscription']
 /** Kinds of stars. Club categories use these to list the top stars of each kind. */
 export const PROFESSIONS = ['actor', 'actress', 'director', 'music_director', 'singer', 'dancer', 'producer', 'comedian', 'villain', 'other']
 
@@ -266,15 +268,17 @@ live.get('/live-links', {
 }))
 
 live.get('/newspapers', {
-  summary: "Today's newspapers in sections. epaper_url is the paper's own e-paper site; top is its latest story, when it has a public feed.",
+  summary: "Today's newspapers in sections. epaper_url is the paper's own e-paper site; top is its latest story, when it has a public feed. access says whether the paper asks for a login or subscription; those come last.",
 }, async () => {
   const papers = (await db.find('live_links', { kind: 'newspaper', is_active: true }, { sort: { sort_order: 1, name: 1 } })).map((x) => {
     const [top] = x.feed_url ? savedHeadlines(x.feed_url) : []
     return {
       id: x.id, name: x.name, language: x.language ?? null, url: x.url ?? null, epaper_url: x.epaper_url ?? null, logo_url: publicMediaUrl(x.logo_media_id),
-      has_headlines: Boolean(x.feed_url), top: top ? { title: top.title, image: top.image } : null, sections: x.sections ?? [],
+      has_headlines: Boolean(x.feed_url), access: x.access ?? 'free', top: top ? { title: top.title, image: top.image } : null, sections: x.sections ?? [],
     }
   })
+  // Papers anyone can read come first. Sorting keeps the admin team's order within each kind.
+  papers.sort((a, b) => PAPER_ACCESS.indexOf(a.access) - PAPER_ACCESS.indexOf(b.access))
   return {
     date: todayIST(),
     sections: PAPER_SECTIONS.map((key) => ({ key, papers: papers.filter((p) => p.sections.includes(key)).map(({ sections: _s, ...p }) => p) })).filter((x) => x.papers.length),

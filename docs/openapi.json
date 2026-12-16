@@ -2472,7 +2472,7 @@
         "tags": [
           "live"
         ],
-        "summary": "Today's newspapers in sections. epaper_url is the paper's own e-paper site; top is its latest story, when it has a public feed.",
+        "summary": "Today's newspapers in sections. epaper_url is the paper's own e-paper site; top is its latest story, when it has a public feed. access says whether the paper asks for a login or subscription; those come last.",
         "description": "Public. A signed-in user may see more. Limit: 300 requests a minute.",
         "security": [
           {},
@@ -17957,6 +17957,14 @@
                       ]
                     }
                   },
+                  "access": {
+                    "type": "string",
+                    "enum": [
+                      "free",
+                      "login",
+                      "subscription"
+                    ]
+                  },
                   "logo_media_id": {
                     "nullable": true,
                     "type": "string",
@@ -18111,6 +18119,14 @@
                         "en"
                       ]
                     }
+                  },
+                  "access": {
+                    "type": "string",
+                    "enum": [
+                      "free",
+                      "login",
+                      "subscription"
+                    ]
                   },
                   "logo_media_id": {
                     "nullable": true,

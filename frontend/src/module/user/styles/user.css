@@ -1140,13 +1140,14 @@
   .paper-tile-logos { display: flex; flex-direction: row; margin-top: auto; padding-top: 10px; > span { display: flex; border: 2px solid #fff; border-radius: 18px; background: #fff; } > span + span { margin-left: -9px; } }
   .front-pages { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
   .front-page { overflow: hidden; border: 1px solid rgba(245, 184, 58, .5); border-radius: 12px; background: var(--surface); }
-  .front-sheet { display: flex; flex-direction: column; gap: 7px; width: 100%; height: 236px; padding: 10px; overflow: hidden; background: #FBF7EC; color: #1A1206; text-align: left; .txt { color: inherit; } }
+  .front-sheet { position: relative; display: flex; flex-direction: column; gap: 7px; width: 100%; height: 236px; padding: 10px; overflow: hidden; background: #FBF7EC; color: #1A1206; text-align: left; .txt { color: inherit; } }
   .front-masthead { display: flex; flex: none; flex-direction: row; align-items: center; gap: 8px; min-height: 46px; img { width: 46px; height: 46px; border-radius: 6px; object-fit: contain; } }
   .front-name { font-size: 15px; line-height: 19px; font-weight: 800; }
   .front-rule { flex: none; display: block; padding: 2px 0; border: solid #B9A77F; border-width: 1px 0; color: #6B5B3E; font-size: 10px; line-height: 13px; text-align: center; }
   .front-picture { flex: none; width: 100%; height: 74px; border-radius: 3px; object-fit: cover; background: #E6DDC6; &[hidden] { display: none; } }
   .front-story { font-size: 13px; line-height: 19px; font-weight: 700; }
   .front-lines { display: block; flex: 1; margin-top: 8px; background: repeating-linear-gradient(to bottom, #DDD2B8 0 5px, transparent 5px 14px); }
+  .front-access { position: absolute; right: 8px; bottom: 8px; display: flex; flex-direction: row; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 10px; background: var(--onAccent); color: var(--accent); font-size: 11px; line-height: 15px; font-weight: 700; }
   .front-foot { display: flex; flex-direction: row; align-items: center; min-height: 40px; }
   .front-action { display: flex; flex: 1; flex-direction: row; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 40px; padding: 0 8px; font-weight: 700; }
   .front-more { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-left: 1px solid var(--line); }

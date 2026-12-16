@@ -975,4 +975,6 @@ export const hindi = {
   'discover.PapersHint': 'आज के ई-पेपर',
   'room.join': 'क्लब से जुड़ें और अंदर आएँ',
   'room.micFailed': 'माइक चालू नहीं हो सका। कनेक्शन जाँचकर फिर कोशिश करें।',
+  'papers.access.login': 'लॉगिन ज़रूरी',
+  'papers.access.subscription': 'सब्सक्रिप्शन',
 };

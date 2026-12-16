@@ -113,6 +113,7 @@ export const RESOURCES = {
       link('stream_url', 'Live stream', { required: false, nullable: true, hint: 'For TV and radio: the .m3u8 or audio address. With it, the channel plays inside the app. Only use streams the channel itself offers for free.' }),
       link('epaper_url', 'E-paper site', { required: false, nullable: true, hint: 'For newspapers: the paper’s own e-paper address. It opens inside the app.' }),
       { name: 'sections', label: 'Newspaper sections', type: 'checks', options: [{ id: 'ap', name: 'Andhra Pradesh' }, { id: 'ts', name: 'Telangana' }, { id: 'hi', name: 'Hindi papers' }, { id: 'en', name: 'English papers' }], hint: 'For newspapers only. A paper can be in more than one.' },
+      { name: 'access', label: 'Reading the newspaper', type: 'select', initial: 'free', options: [{ id: 'free', name: 'Free' }, { id: 'login', name: 'Login needed' }, { id: 'subscription', name: 'Subscription' }], hint: 'For newspapers: what the paper’s own site asks for. It shows a label and puts the paper after the free ones.' },
       link('feed_url', 'Headlines feed (RSS)', { required: false, nullable: true, hint: 'For newspapers: the paper’s own public RSS feed. Without it, the paper opens its website.' }),
       { ...language, required: false, nullable: true, initial: '' }, logo, order, active],
   },

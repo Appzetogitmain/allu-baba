@@ -518,6 +518,11 @@ const ONCE = [
       await db.updateMany('live_links', { kind: 'newspaper', name, sections: { $exists: false } }, { $set: { sections, epaper_url, sort_order: i + 1 } })
     }
   }],
+  ['2026-12-16-paper-access', async () => {
+    // What each e-paper site asked for on 16 Dec 2026. The team can change it in the admin panel.
+    await db.updateMany('live_links', { kind: 'newspaper', name: { $in: ['Dainik Bhaskar', 'Rajasthan Patrika'] } }, { $set: { access: 'login' } })
+    await db.updateMany('live_links', { kind: 'newspaper', name: { $in: ['Dainik Jagran', 'The Indian Express', 'The New Indian Express'] } }, { $set: { access: 'subscription' } })
+  }],
   ['2026-12-16-short-films', async () => {
     // One more YouTube tile for each language (the client's request of 16 Dec 2026).
     const search = (q) => `https://www.youtube.com/results?search_query=${encodeURIComponent(q).replace(/%20/g, '+')}`

@@ -72,7 +72,7 @@ export function PaperSections() {
 function FrontPage({ paper, day, onPress }) {
   const { t } = useApp();
   return (
-    <Pressy accessibilityRole="button" accessibilityLabel={paper.name} onPress={onPress} scaleTo={0.97} style={s.paper}>
+    <Pressy accessibilityRole="button" accessibilityLabel={paper.access === 'login' || paper.access === 'subscription' ? `${paper.name}, ${t(`papers.access.${paper.access}`)}` : paper.name} onPress={onPress} scaleTo={0.97} style={s.paper}>
       <View style={s.sheet}>
         <View style={s.masthead}>
           {paper.logo_url ? <Image source={{ uri: paper.logo_url }} style={s.logo} resizeMode="contain" /> : null}
@@ -98,6 +98,14 @@ function FrontPage({ paper, day, onPress }) {
           </View>
         )}
       </View>
+      {paper.access === 'login' || paper.access === 'subscription' ? (
+        <View style={s.access}>
+          <Icon name={paper.access === 'login' ? 'lock' : 'crown'} size={12} color={colors.accent} />
+          <Txt style={s.accessText} color={colors.accent}>
+            {t(`papers.access.${paper.access}`)}
+          </Txt>
+        </View>
+      ) : null}
       <View style={s.foot}>
         <Icon name={paper.epaper_url ? 'book-open' : 'file-text'} size={15} color={colors.accent} />
         <Txt kind="small" color={colors.cream} numberOfLines={1} style={s.footText}>
@@ -252,6 +260,19 @@ const s = StyleSheet.create({
   story: { fontSize: 13, lineHeight: 19, fontWeight: '700' },
   plain: { flex: 1, gap: 9, paddingTop: 8 },
   line: { height: 5, borderRadius: 2, backgroundColor: '#DDD2B8' },
+  access: {
+    position: 'absolute',
+    right: 8,
+    bottom: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+    backgroundColor: colors.onAccent,
+  },
+  accessText: { fontSize: 11, lineHeight: 15, fontWeight: '700' },
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40, paddingHorizontal: 8 },
   footText: { flexShrink: 1, fontWeight: '700' },
   actions: { gap: 0 },

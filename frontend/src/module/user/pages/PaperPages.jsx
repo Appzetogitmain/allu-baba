@@ -40,13 +40,15 @@ export function PaperSections() {
 function FrontPage({ paper, day }) {
   const { t } = useApp()
   const target = paper.epaper_url ? { href: paper.epaper_url } : paper.has_headlines ? { to: `/newspapers/${paper.id}` } : { href: paper.url }
+  const access = paper.access === 'login' || paper.access === 'subscription' ? t(`papers.access.${paper.access}`) : null
   return (
     <div className="front-page">
-      <Press {...target} label={paper.name} className="front-sheet">
+      <Press {...target} label={access ? `${paper.name}, ${access}` : paper.name} className="front-sheet">
         <span className="front-masthead">{paper.logo_url ? <img src={paper.logo_url} alt="" /> : null}<Txt className="front-name" lines={2}>{paper.name}</Txt></span>
         <span className="front-rule">{day}</span>
         {paper.top?.image ? <img src={paper.top.image} alt="" loading="lazy" referrerPolicy="no-referrer" className="front-picture" onError={(e) => { e.currentTarget.hidden = true }} /> : null}
         {paper.top ? <Txt className="front-story" lines={paper.top.image ? 4 : 9}>{paper.top.title}</Txt> : <span className="front-lines" aria-hidden="true" />}
+        {access ? <span className="front-access"><Icon name={paper.access === 'login' ? 'lock' : 'crown'} size={12} color="accent" />{access}</span> : null}
       </Press>
       <div className="front-foot">
         <Press {...target} className="front-action"><Icon name={paper.epaper_url ? 'book-open' : 'file-text'} size={15} color="accent" /><Txt kind="small" color="cream" lines={1}>{t(paper.epaper_url ? 'papers.read' : 'movienews.headlines')}</Txt></Press>

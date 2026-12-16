@@ -77,6 +77,11 @@ test('newspapers come in sections by state and language, with their own e-paper 
   assert.equal(ap.papers[0].epaper_url, 'https://epaper.eenadu.net')
   assert.deepEqual(ap.papers.find((x) => x.name === 'Vaartha').top, { title: 'Newer story', image: 'https://img.example.com/2.jpg' })
   assert.ok(ts.papers.some((x) => x.name === 'Namasthe Telangana') && !ap.papers.some((x) => x.name === 'Namasthe Telangana'))
+  // Papers that ask for a login, then a subscription, come last.
+  const ends = (key) => sections.find((x) => x.key === key).papers.filter((p) => p.access !== 'free').map((p) => [p.name, p.access])
+  assert.deepEqual(ends('hi'), [['Dainik Bhaskar', 'login'], ['Rajasthan Patrika', 'login'], ['Dainik Jagran', 'subscription']])
+  assert.deepEqual(ends('en'), [['The Indian Express', 'subscription'], ['The New Indian Express', 'subscription']])
+  for (const { papers } of sections) assert.deepEqual(papers.map((p) => p.access), papers.map((p) => p.access).sort((a, b) => ['free', 'login', 'subscription'].indexOf(a) - ['free', 'login', 'subscription'].indexOf(b)))
   for (const p of sections.flatMap((x) => x.papers)) assert.ok(p.epaper_url || p.has_headlines, `${p.name} opens nothing in the app`)
 })
 
