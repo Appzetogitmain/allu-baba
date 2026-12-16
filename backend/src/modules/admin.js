@@ -74,6 +74,7 @@ r.get('/admin/users', {
         return {
           id: u.id, phone: maskPhone(u.phone), status: u.status, status_reason: u.status_reason ?? null, restricted_until: u.restricted_until ?? null,
           onboarded_at: u.onboarded_at ?? null, created_at: u.created_at, username: p.username, display_name: p.display_name, city: p.city, bio: p.bio,
+          address: [p.address_line, p.area, p.city, p.state, p.pincode].filter(Boolean).join(', '),
           designation: designations.get(p.designation_id)?.name ?? null,
           roles: roles.filter((x) => x.user_id === u.id).map((x) => ({ role: x.role, scopes: x.scopes ?? [] })),
           report_count: await db.count('reports', { subject_user_id: u.id }),
@@ -204,16 +205,18 @@ r.post('/admin/deletions/:id/complete', {
   for (const collection of ['post_media', 'post_hashtags', 'saved_posts', 'comments']) await tx.removeMany(collection, { post_id: { $in: postIds } })
   await tx.removeMany('posts', { id: { $in: postIds } })
   await tx.updateMany('comments', { author_id: userId }, { $set: { body: '', status: 'removed', moderation_note: 'Deleted by author' } })
+  // Their messages go too. What the other person wrote stays with that person.
+  await tx.updateMany('chat_messages', { sender_id: userId }, { $set: { body: '', media_id: null, sticker_id: null, status: 'removed', moderation_note: 'Deleted by author' } })
   for (const [collection, field] of [
     ['reactions', 'user_id'], ['saved_posts', 'user_id'], ['job_applications', 'user_id'], ['follows', 'follower_id'], ['follows', 'followee_id'], ['blocks', 'blocker_id'], ['blocks', 'blocked_id'],
     ['user_favourites', 'user_id'], ['user_job_interests', 'user_id'], ['fan_club_members', 'user_id'], ['club_admin_requests', 'user_id'],
-    ['notifications', 'user_id'], ['notification_preferences', 'user_id'], ['user_roles', 'user_id'], ['device_tokens', 'user_id'], ['user_sessions', 'user_id'],
+    ['club_room_people', 'user_id'], ['friendships', 'user_ids'], ['notifications', 'user_id'], ['notification_preferences', 'user_id'], ['user_roles', 'user_id'], ['device_tokens', 'user_id'], ['user_sessions', 'user_id'],
   ]) await tx.removeMany(collection, { [field]: userId })
   if (account.phone) await tx.removeMany('otp_challenges', { phone: account.phone })
   const username = `deleted_${randomCode(12).toLowerCase()}`
   await tx.update('user_profiles', { user_id: userId }, {
     $set: {
-      username, username_lower: username, display_name: 'Deleted member', bio: '', city: '', gender: null, avatar_media_id: null, interests: [], is_private: true,
+      username, username_lower: username, display_name: 'Deleted member', bio: '', city: '', address_line: '', area: '', state: '', pincode: '', geo: null, gender: null, avatar_media_id: null, interests: [], is_private: true,
       show_city: false, fan_of_celebrity_id: null, instagram_url: null, youtube_url: null,
     },
   })

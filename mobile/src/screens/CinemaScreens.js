@@ -1,6 +1,7 @@
 import { useNavigation, useRoute } from '@react-navigation/native';
 import React, { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import LogoGrid from '../components/LogoGrid';
 import PagedList from '../components/PagedList';
 import PostCard from '../components/PostCard';
 import { BrandIcon } from '../components/brand';
@@ -736,29 +737,7 @@ function OttPlatforms({ platforms }) {
   return (
     <View style={s.ottGrid}>
       <Txt kind="heading">{t('ott.platforms')}</Txt>
-      <View style={s.ottCells}>
-        {platforms.map(p => (
-          <Pressy
-            key={p.id}
-            accessibilityRole="link"
-            onPress={() => openLink(p.homepage_url, t('error.link'))}
-            scaleTo={0.96}
-            style={s.ottCard}
-          >
-            <Avatar person={{ display_name: p.name, avatar_url: p.logo_url }} size={44} />
-            <View style={s.flex}>
-              <Txt kind="label" color={colors.cream} numberOfLines={1}>
-                {p.name}
-              </Txt>
-              {p.tagline ? (
-                <Txt style={s.ottTagline} color={colors.muted} numberOfLines={1}>
-                  {p.tagline}
-                </Txt>
-              ) : null}
-            </View>
-          </Pressy>
-        ))}
-      </View>
+      <LogoGrid items={platforms.map(p => ({ ...p, detail: p.tagline }))} onPress={p => openLink(p.homepage_url, t('error.link'))} />
     </View>
   );
 }
@@ -1140,20 +1119,6 @@ export function WatchScreen() {
 
 const s = StyleSheet.create({
   ottGrid: { gap: 10, paddingHorizontal: 16 },
-  ottCells: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  ottCard: {
-    width: '48%',
-    flexGrow: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    padding: 10,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(245, 184, 58, 0.5)',
-    backgroundColor: colors.surface,
-  },
-  ottTagline: { fontSize: 11, lineHeight: 14 },
   flex: { flex: 1 },
   dim: { opacity: 0.6 },
   wrap: { flexWrap: 'wrap' },

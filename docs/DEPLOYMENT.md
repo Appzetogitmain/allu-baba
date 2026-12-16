@@ -47,6 +47,8 @@ Pages are built in the browser, so search engines may not read them all, and sha
 | WhatsApp | Create an approved **authentication** template in `en_US` with a copy-code button, then fill in the `WHATSAPP_*` settings. For a template in another language, change the language code in `providers/whatsapp.js`. |
 | Razorpay | Set the webhook to `https://YOUR-API/api/v1/payments/webhook`. Turn on `payment_link.paid`, `payment_link.cancelled`, `payment_link.expired`, `refund.processed`, `refund.failed` and `payment.dispute.created`. Use the same webhook secret in `RAZORPAY_WEBHOOK_SECRET`. |
 | Firebase | Add an Android app named `com.allubaba.app`. Put `google-services.json` in `mobile/android/app/`. Put the service account details in the `FCM_*` settings. |
+| LiveKit (voice in fan meeting rooms) | Create a project at cloud.livekit.io (there is a free plan), or host the open-source server yourself with a `wss://` address. Put its address, API key and secret in `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`, and restart the API. Until then, meeting rooms are hidden. |
+| India Post pincodes | Nothing to set up: the list is in `backend/src/data/`. To refresh it, download the All India Pincode Directory from data.gov.in and run `node scripts/make-pincodes.js directory.csv`. |
 | S3 | Give the API permission to read, write and delete files in its bucket only. |
 
 Test each service on staging. For payments, test success, failure, expiry, a refund and a webhook that's sent twice. None of these services has been tested with a real account yet.

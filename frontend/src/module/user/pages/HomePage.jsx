@@ -4,10 +4,12 @@ import { api } from '../api/client'
 import { GoldCard, Logo, Pill, Verified } from '../components/brand'
 import PagedList from '../components/PagedList'
 import PostCard from '../components/PostCard'
-import { MatchCard } from './CricketPage'
-import { Avatar, Icon, MenuItem, Press, Txt } from '../components/ui'
+import { CricketBody, MatchCard } from './CricketPage'
+import { NearbyStrip } from './NearbyPage'
+import { LiveRooms } from './RoomPages'
+import { Avatar, Icon, Loading, MenuItem, Press, Problem, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
-import { useAction, useGet, useMemberOnly, usePaged } from '../hooks'
+import { useAction, useChatCount, useGet, useMemberOnly, usePaged } from '../hooks'
 
 // The home page the client sent on 2 Dec 2026. Matches mobile/src/screens/HomeScreen.js, so change both together.
 
@@ -59,6 +61,7 @@ function Hero({ onMenu }) {
   const [index, setIndex] = useState(0)
   const alerts = usePaged('/notifications', {}, { enabled: ready, refetchInterval: 120_000 })
   const unread = (ready && alerts.data?.pages[0]?.unread) || 0
+  const chats = useChatCount()
 
   useEffect(() => {
     if (banners.length < 2 || reduced()) return undefined
@@ -89,6 +92,7 @@ function Hero({ onMenu }) {
         <TopButton icon="menu" label={t('home.menu')} onClick={onMenu} />
         <span className="flex" />
         <TopButton icon="search" label={t('screen.search')} to="/search" />
+        <TopButton icon="message-circle" label={t('chat.title')} count={chats > 99 ? '99+' : chats || null} onClick={() => memberOnly(() => navigate('/chats'))} />
         <TopButton icon="bell" label={t('tabs.Alerts')} count={unread > 99 ? '99+' : unread || null} onClick={() => memberOnly(() => navigate('/alerts'))} />
         <TopButton icon="crown" gold label={t('home.premium')} onClick={() => memberOnly(() => navigate('/membership'))} />
       </div>
@@ -189,6 +193,35 @@ function ClubStrip() {
   )
 }
 
+const MODES = [['movies', 'film'], ['cricket', 'trophy']]
+const savedMode = () => { try { return localStorage.getItem('home_mode') === 'cricket' ? 'cricket' : 'movies' } catch { return 'movies' } }
+
+/** Switches Home between movies and cricket (the client's request of 16 Dec 2026). The choice is remembered. */
+function ModeSwitch({ mode, onChange }) {
+  const { t } = useApp()
+  return (
+    <div className="modes" role="tablist" aria-label={t('home.switch')}>
+      {MODES.map(([id, icon]) => (
+        <Press key={id} role="tab" aria-selected={mode === id} onClick={() => onChange(id)} className={`mode${mode === id ? ' mode-on' : ''}`}>
+          <Icon name={icon} size={18} /><Txt kind="label">{t(`home.${id}`)}</Txt>
+        </Press>
+      ))}
+    </div>
+  )
+}
+
+/** Home switched to cricket: the same banners and menu, then the Cricket section. */
+function CricketHome({ top }) {
+  const result = useGet('/cricket', { refetchInterval: 60_000 })
+  return (
+    <div className="list">
+      <div className="home-header">{top}</div>
+      {result.data ? <div className="page cricket-page home-cricket-page"><CricketBody data={result.data} /></div>
+        : result.error ? <Problem error={result.error} onRetry={result.refetch} /> : <Loading />}
+    </div>
+  )
+}
+
 function FeedTabs({ feed, onChange }) {
   const { t } = useApp()
   return (
@@ -247,10 +280,10 @@ export function PremiumCard() {
 
 // In the order of the "Three Lines" menu in the client's Excel sheet (3 Dec 2026), then the extras. Matches MENU in the app's HomeScreen.js.
 const MENU = [
-  ['user', 'me.title', '/me'], ['ticket', 'discover.Tickets', '/tickets'], ['tv', 'discover.LiveTv', '/live/tv'],
+  ['user', 'me.title', '/me'], ['message-circle', 'chat.title', '/chats'], ['ticket', 'discover.Tickets', '/tickets'], ['tv', 'discover.LiveTv', '/live/tv'],
   ['radio', 'discover.LiveRadio', '/live/fm'], ['trophy', 'discover.Cricket', '/cricket'], ['file-text', 'discover.MovieNews', '/movie-news'], ['tv-minimal-play', 'discover.OttPlatforms', '/ott'],
   ['clapperboard', 'discover.MovieVideos', '/watch'], ['film', 'discover.Movies', '/movies'], ['briefcase-business', 'discover.Jobs', '/jobs'],
-  ['users-round', 'tabs.Clubs', '/clubs'], ['trophy', 'discover.FanOfTheDay', '/fan-of-the-day'], ['crown', 'membership.title', '/membership'],
+  ['users-round', 'tabs.Clubs', '/clubs'], ['mic', 'room.title', '/rooms', 'rooms_enabled'], ['map-pin', 'nearby.title', '/nearby'], ['trophy', 'discover.FanOfTheDay', '/fan-of-the-day'], ['crown', 'membership.title', '/membership'],
   ['coins', 'points.title', '/points'], ['bell', 'tabs.Alerts', '/alerts'], ['settings', 'settings.title', '/settings'],
   ['life-buoy', 'grievance.title', '/help'], ['star', 'discover.Celebrities', '/stars'], ['newspaper', 'discover.News', '/news'],
   ['bookmark', 'post.saved', '/saved'],
@@ -258,7 +291,7 @@ const MENU = [
 
 /** The menu behind the button at the top left. */
 function Menu({ onClose }) {
-  const { t, user, ready } = useApp()
+  const { t, user, ready, settings } = useApp()
   useEffect(() => {
     const close = (e) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', close)
@@ -275,7 +308,7 @@ function Menu({ onClose }) {
           </span>
         </Press>
         <div className="side-menu-list">
-          {MENU.map(([icon, title, to]) => <MenuItem key={to} icon={icon} title={t(title)} to={to} onClick={onClose} />)}
+          {MENU.filter((item) => !item[3] || settings[item[3]]).map(([icon, title, to]) => <MenuItem key={to} icon={icon} title={t(title)} to={to} onClick={onClose} />)}
         </div>
       </nav>
       <button type="button" className="menu-shade" aria-label={t('common.close')} onClick={onClose} />
@@ -289,6 +322,8 @@ export function HomePage() {
   // Kept in the address, so going back to Home shows the same feed.
   const [params, setParams] = useSearchParams()
   const [menu, setMenu] = useState(false)
+  const [mode, setMode] = useState(savedMode)
+  const changeMode = (next) => { setMode(next); try { localStorage.setItem('home_mode', next) } catch { /* private browsing */ } }
   const chosen = params.get('feed')
   const feed = FEEDS.some(([id]) => id === chosen) && (chosen !== 'following' || ready) ? chosen : ready ? 'following' : 'latest'
   const tags = useGet('/posts/trending').data?.items ?? []
@@ -304,14 +339,18 @@ export function HomePage() {
       {index === 0 && offerPremium && <PremiumCard />}
     </>
   )
+  const top = <><Hero onMenu={() => setMenu(true)} /><ModeSwitch mode={mode} onChange={changeMode} /></>
+  if (mode === 'cricket') return <><CricketHome top={top} />{menu && <Menu onClose={() => setMenu(false)} />}</>
   return (
     <>
       <PagedList result={result} gap={false} renderItem={renderItem}
         empty={feed === 'tags' && !tags.length ? t('feed.noTags') : t(feed === 'following' ? 'feed.emptyFollowing' : 'feed.empty')}
         header={
           <div className="home-header">
-            <Hero onMenu={() => setMenu(true)} />
+            {top}
+            <LiveRooms />
             <ClubStrip />
+            <NearbyStrip />
             <CricketCard />
             <FeedTabs feed={feed} onChange={choose} />
             {feed === 'tags' && tags.length > 0 && (

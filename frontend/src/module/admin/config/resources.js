@@ -16,7 +16,7 @@ const rights = { name: 'image_rights', label: 'Image owner or permission', max: 
 const availability = { name: 'availability', label: 'Availability', type: 'select', required: true, initial: 'available', options: options('available', 'region_restricted', 'unavailable') }
 const link = (key, text, extra) => ({ name: key, label: text, url: true, max: 1000, required: true, hint: 'A full https:// link on an approved domain.', ...extra })
 
-const LIVE_KINDS = { tv: 'Live TV', news: 'Live news', fm: 'Live radio', ott: 'Free OTT', website: 'Film news website' }
+const LIVE_KINDS = { tv: 'Live TV', news: 'Live news', fm: 'Live radio', ott: 'Free OTT', website: 'Film news website', newspaper: 'Newspaper' }
 const PROFESSIONS = options('actor', 'actress', 'director', 'music_director', 'singer', 'dancer', 'producer', 'comedian', 'villain', 'other')
 const logo = { name: 'logo_media_id', label: 'Logo', type: 'media', nullable: true }
 
@@ -104,12 +104,14 @@ export const RESOURCES = {
       link('url', 'YouTube link', { hint: 'A youtube.com or youtu.be link, such as a playlist or search.' }), order, active],
   },
   'live-links': {
-    title: 'Live TV, news, radio and websites', one: 'link',
+    title: 'Live TV, news, radio, websites and newspapers', one: 'link',
     description: 'Discover lists these in groups. Members open them outside ALLU BABA. Only add links the client has confirmed are official. A channel without a link shows “Link coming soon”.',
     columns: [{ key: 'kind', label: 'Type', render: (r) => LIVE_KINDS[r.kind] }, c('group', 'Group'), c('name', 'Name'), c('url', 'Link'), c('language', 'Language'), c('sort_order', 'Position', 'number'), live],
     fields: [{ name: 'kind', label: 'Type', type: 'select', required: true, initial: 'tv', options: Object.entries(LIVE_KINDS).map(([id, name]) => ({ id, name })) },
       { name: 'group', label: 'Group', max: 80, hint: 'Such as “Telugu news”. Items with the same group are shown together.' },
       name, { name: 'description', label: 'Description', max: 300 }, link('url', 'Link', { required: false, nullable: true, hint: 'A full https:// link to the official stream or site. Leave blank until you have one.' }),
+      link('stream_url', 'Live stream', { required: false, nullable: true, hint: 'For TV and radio: the .m3u8 or audio address. With it, the channel plays inside the app. Only use streams the channel itself offers for free.' }),
+      link('feed_url', 'Headlines feed (RSS)', { required: false, nullable: true, hint: 'For newspapers: the paper’s own public RSS feed. Without it, the paper opens its website.' }),
       { ...language, required: false, nullable: true, initial: '' }, logo, order, active],
   },
   'youtube-channels': {

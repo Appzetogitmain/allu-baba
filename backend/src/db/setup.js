@@ -137,6 +137,22 @@ const INDEXES = [
   ['tv_programmes', { channel_id: 1 }],
   ['grievances', { status: 1, created_at: -1 }],
   ['club_admin_requests', { club_id: 1, status: 1 }],
+  ['user_profiles', { geo: '2dsphere' }],
+  ['cricket_matches', { match_id: 1 }, { unique: true }],
+  // One live meeting room per club, one place per person, and one person per seat.
+  ['club_rooms', { live_key: 1 }, { unique: true, partialFilterExpression: has('live_key') }],
+  ['club_rooms', { status: 1, started_at: -1 }],
+  ['club_room_people', { room_id: 1, user_id: 1 }, { unique: true }],
+  ['club_room_people', { room_id: 1, seat: 1 }, { unique: true, partialFilterExpression: has('seat') }],
+  ['club_room_people', { user_id: 1 }],
+  // One friendship and one chat for each two people. pair_key is both ids, sorted.
+  ['friendships', { pair_key: 1 }, { unique: true }],
+  ['friendships', { user_ids: 1, status: 1 }],
+  ['friendships', { asked_by: 1, status: 1 }],
+  ['chats', { pair_key: 1 }, { unique: true }],
+  ['chats', { user_ids: 1, last_at: -1 }],
+  ['chat_messages', { chat_id: 1, created_at: -1 }],
+  ['chat_messages', { sender_id: 1 }],
 ]
 
 // Reference data, as [collection, unique key fields, rows]. Existing rows are left as they are.
@@ -426,6 +442,60 @@ const ONCE = [
       url: 'https://freetv.studio/channel/DDSports.in', stream_url: 'https://mumbai-edge.smartplaytv.in/DDSportsHD/index.m3u8',
       logo_media_id: null, is_active: true, sort_order: 1,
     })
+  }],
+  ['2026-12-16-newspapers', async () => {
+    // Newspapers on Movie News (the client's request of 16 Dec 2026): [name, website, the paper's public RSS feed].
+    // Film sections where the paper has one. Papers without a working feed open their website.
+    const papers = [
+      ['Telugu newspapers', 'te', [
+        ['Eenadu', 'https://www.eenadu.net'],
+        ['Sakshi', 'https://www.sakshi.com', 'https://www.sakshi.com/rss.xml'],
+        ['Andhra Jyothy', 'https://www.andhrajyothy.com'],
+        ['Namasthe Telangana', 'https://www.ntnews.com', 'https://www.ntnews.com/cinema/feed'],
+        ['Vaartha', 'https://vaartha.com', 'https://vaartha.com/category/movies/feed/'],
+        ['Andhra Prabha', 'https://prabhanews.com', 'https://prabhanews.com/feed/'],
+        ['Mana Telangana', 'https://www.manatelangana.news', 'https://www.manatelangana.news/feed'],
+        ['V6 Velugu', 'https://www.v6velugu.com', 'https://www.v6velugu.com/feed/'],
+        ['Disha', 'https://www.dishadaily.com', 'https://www.dishadaily.com/google_feeds.xml'],
+        ['Visalaandhra', 'https://visalaandhra.com', 'https://visalaandhra.com/feed/'],
+        ['Prajasakti', 'https://prajasakti.com'],
+      ]],
+      ['Hindi newspapers', 'hi', [
+        ['Dainik Bhaskar', 'https://www.bhaskar.com', 'https://www.bhaskar.com/rss-v1--category-3998.xml'],
+        ['Dainik Jagran', 'https://www.jagran.com', 'https://rss.jagran.com/rss/entertainment/bollywood.xml'],
+        ['Amar Ujala', 'https://www.amarujala.com', 'https://www.amarujala.com/rss/entertainment.xml'],
+        ['Hindustan', 'https://www.livehindustan.com'],
+        ['Navbharat Times', 'https://navbharattimes.indiatimes.com'],
+        ['Rajasthan Patrika', 'https://www.patrika.com'],
+        ['Prabhat Khabar', 'https://www.prabhatkhabar.com', 'https://www.prabhatkhabar.com/entertainment/feed'],
+        ['Haribhoomi', 'https://www.haribhoomi.com', 'https://www.haribhoomi.com/entertainment/feed'],
+      ]],
+      ['English newspapers', 'en', [
+        ['The Hindu', 'https://www.thehindu.com', 'https://www.thehindu.com/entertainment/movies/feeder/default.rss'],
+        ['The Times of India', 'https://timesofindia.indiatimes.com', 'https://timesofindia.indiatimes.com/rssfeeds/1081479906.cms'],
+        ['Deccan Chronicle', 'https://www.deccanchronicle.com', 'https://www.deccanchronicle.com/category/entertainment/google_feeds.xml'],
+        ['The Hans India', 'https://www.thehansindia.com', 'https://www.thehansindia.com/category/cinema/google_feeds.xml'],
+        ['Telangana Today', 'https://telanganatoday.com', 'https://telanganatoday.com/entertainment/feed'],
+        ['The Indian Express', 'https://indianexpress.com', 'https://indianexpress.com/section/entertainment/feed/'],
+        ['Hindustan Times', 'https://www.hindustantimes.com', 'https://www.hindustantimes.com/feeds/rss/entertainment/rssfeed.xml'],
+        ['The New Indian Express', 'https://www.newindianexpress.com', 'https://www.newindianexpress.com/stories.rss?section=entertainment'],
+      ]],
+    ]
+    for (const [group, language, rows] of papers) {
+      for (const [i, [name, url, feed_url]] of rows.entries()) {
+        await db.insertIfNew('live_links', { kind: 'newspaper', name }, {
+          kind: 'newspaper', group, language, name, description: '', url, stream_url: null, feed_url: feed_url ?? null, logo_media_id: null, is_active: true, sort_order: i + 1,
+        })
+      }
+    }
+  }],
+  ['2026-12-16-short-films', async () => {
+    // One more YouTube tile for each language (the client's request of 16 Dec 2026).
+    const search = (q) => `https://www.youtube.com/results?search_query=${encodeURIComponent(q).replace(/%20/g, '+')}`
+    await db.insertIfNew('youtube_shortcuts', { title: 'Short films', language: 'te' },
+      { title: 'Short films', title_te: 'షార్ట్ ఫిల్మ్‌లు', title_hi: '', url: search('Latest Telugu short films'), language: 'te', sort_order: 7, is_active: true })
+    await db.insertIfNew('youtube_shortcuts', { title: 'Short films', language: 'hi' },
+      { title: 'Short films', title_te: '', title_hi: 'शॉर्ट फ़िल्में', url: search('Latest Hindi short films'), language: 'hi', sort_order: 7, is_active: true })
   }],
   ['2026-12-07-old-designations', async () => {
     // Members with a title the client removed get the nearest new one, so their profile and Edit profile agree.

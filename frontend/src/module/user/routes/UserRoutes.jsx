@@ -1,6 +1,9 @@
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { LivePlayerPage } from '../pages/LivePlayerPage'
 import { CricketPage } from '../pages/CricketPage'
+import { ChatPage, ChatsPage } from '../pages/ChatPages'
+import { NearbyPage } from '../pages/NearbyPage'
+import * as Rooms from '../pages/RoomPages'
 import { Button, Empty } from '../components/ui'
 import { useApp } from '../context/appContext'
 import UserLayout from '../layouts/UserLayout'
@@ -41,7 +44,13 @@ const ROUTES = [
   ['/live/:kind', <Explore.LivePage />, ({ kind }) => ({ tv: 'discover.LiveTv', news: 'discover.LiveNews', fm: 'discover.LiveRadio' })[kind] ?? 'discover.LiveTv'],
   ['/live/:kind/:id', <LivePlayerPage />, 'discover.LiveTv'],
   ['/cricket', <CricketPage />, 'discover.Cricket'],
-  ['/movie-news', <Explore.MovieNewsPage />, 'discover.MovieNews'],
+  ['/movie-news', <Explore.MovieNewsPage />, 'discover.MovieNews', grid],
+  ['/newspapers/:id', <Explore.NewspaperPage />, 'movienews.newspapers', feed],
+  ['/chats', <ChatsPage />, 'chat.title', { ...member, ...feed }],
+  ['/chats/:id', <ChatPage />, 'chat.title', { ...member, ...feed }],
+  ['/nearby', <NearbyPage />, 'nearby.title', { ...member, ...feed }],
+  ['/rooms', <Rooms.RoomsPage />, 'room.title', feed],
+  ['/rooms/:id', <Rooms.RoomPage />, 'room.title', { ...member, ...feed }],
   ['/alerts', <Account.NotificationsPage />, 'tabs.Alerts', feed],
   ['/me', <Profiles.MePage />, 'me.title', feed],
   ['/me/about', <Me.AboutMePage />, 'me.about', member],
@@ -65,6 +74,7 @@ const ROUTES = [
 
   ['/clubs/new', <Clubs.CreateClubPage />, 'club.create', member],
   ['/clubs/:id', <Clubs.ClubPage />, 'screen.club', feed],
+  ['/clubs/:id/room', <Rooms.StartRoomPage />, 'room.start', member],
   ['/clubs/:id/members', <Clubs.ClubMembersPage />, 'club.memberList', { ...member, ...feed }],
   ['/clubs/:id/hidden', <Clubs.HiddenPostsPage />, 'club.hiddenPosts', { ...member, ...feed }],
   ['/clubs/:id/admin-request', <Clubs.ClubAdminRequestPage />, 'club.becomeAdmin', member],

@@ -515,6 +515,10 @@ export function PointsHistoryScreen() {
 /** Returns the screen for a notification. The API still checks access to whatever it opens. */
 export function notificationTarget(data = {}) {
   if (data.postId) return ['Post', { id: data.postId }];
+  if (data.chatWith) return ['Chat', { id: data.chatWith, name: data.name }];
+  if (data.friendRequest) return ['Chats', { tab: 'requests' }];
+  if (data.roomId) return ['Room', { id: data.roomId }];
+  if (data.cricket) return ['Cricket'];
   if (data.clubId) return ['Club', { id: data.clubId }];
   if (data.jobId) return ['Job', { id: data.jobId }];
   if (data.newsId) return ['NewsItem', { id: data.newsId }];

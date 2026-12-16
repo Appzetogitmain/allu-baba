@@ -7,6 +7,13 @@ import { useApp } from '../context/appContext'
 
 export const useGet = (path, options) => useQuery({ queryKey: ['get', path], queryFn: () => api.get(path), ...options })
 
+/** Chats with unread messages plus friend requests, for the chat button. */
+export function useChatCount() {
+  const { ready } = useApp()
+  const counts = useGet('/chats/unread', { enabled: ready, refetchInterval: 30_000 }).data
+  return ready && counts ? counts.chats + counts.requests : 0
+}
+
 /** Loads a list one page at a time. Items that move between pages while scrolling are only shown once. */
 export function usePaged(path, params = {}, options) {
   const result = useInfiniteQuery({

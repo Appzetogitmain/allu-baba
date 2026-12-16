@@ -1,8 +1,9 @@
 import { useNavigate } from 'react-router-dom'
+import { api } from '../api/client'
 import { GoldCard } from '../components/brand'
-import { Avatar, Empty, Icon, Page, Press, Section, Txt } from '../components/ui'
+import { Avatar, Button, Empty, Icon, Page, Press, Section, Toggle, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
-import { useFormat, useGet } from '../hooks'
+import { useAction, useFormat, useGet } from '../hooks'
 import { liveTarget } from '../utils'
 
 // The Cricket section (the client's request of 14 Dec 2026), on free sources: live scores and news from ESPNcricinfo,
@@ -45,24 +46,39 @@ export function MatchCard({ match, wide }) {
   )
 }
 
+/** Turns cricket notifications on or off, for signed-in members. */
+function CricketAlerts() {
+  const { t, ready } = useApp()
+  const path = '/notifications/preferences'
+  const saved = useGet(path, { enabled: ready }).data?.items.find((x) => x.category === 'cricket')
+  const change = useAction((on) => api.put(`${path}/cricket`, { in_app: on, push: on }), { refresh: [path] })
+  if (!ready || !saved) return null
+  return <Toggle label={t('cricket.alerts')} hint={t('cricket.alertsHint')} value={change.isPending ? change.variables : saved.in_app || saved.push} disabled={change.isPending} onChange={change.mutate} />
+}
+
 export function CricketPage() {
+  // Scores refresh every minute while this page is open.
+  const result = useGet('/cricket', { refetchInterval: 60_000 })
+  return <Page result={result} className="cricket-page">{result.data && <CricketBody data={result.data} />}</Page>
+}
+
+/** Matches, alerts, live TV, highlights and news. On the Cricket page, and on Home when it is switched to cricket. */
+export function CricketBody({ data }) {
   const { t } = useApp()
   const { ago } = useFormat()
   const navigate = useNavigate()
-  // Scores refresh every minute while this page is open.
-  const result = useGet('/cricket', { refetchInterval: 60_000 })
-  const data = result.data
-  const live = data?.matches.filter((m) => m.live) ?? []
-  const others = data?.matches.filter((m) => !m.live) ?? []
+  const live = data.matches.filter((m) => m.live)
+  const others = data.matches.filter((m) => !m.live)
   return (
-    <Page result={result} className="cricket-page">
-      {data && (
         <>
           <Section title={live.length ? t('cricket.live') : t('cricket.today')}>
             {data.matches.length === 0 ? <Empty text={t('cricket.noMatches')} /> : (
               <div className="cricket-row">{[...live, ...others].slice(0, 20).map((match) => <MatchCard key={match.id} match={match} />)}</div>
             )}
           </Section>
+
+          <CricketAlerts />
+          {data.more ? <Button kind="secondary" icon="external-link" title={t('cricket.openOn', { name: data.more.name })} href={data.more.url} /> : null}
 
           {data.channels.map((channel) => (
             <Press key={channel.id} {...liveTarget(channel)} className="cricket-channel-link">
@@ -102,7 +118,5 @@ export function CricketPage() {
 
           <Press href={data.credit.url} className="inline-link"><Txt kind="small" color="muted">{t('cricket.credit', { name: data.credit.name })}</Txt></Press>
         </>
-      )}
-    </Page>
   )
 }

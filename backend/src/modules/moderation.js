@@ -7,6 +7,7 @@ import { VISIBLE_ACCOUNT } from '../lib/people.js'
 import { api } from '../lib/route.js'
 import { audit, badRequest, byId, conflict, forbidden, id, idParams, notFound, pageQuery, paginate, paginatePipeline, reasonBody, setting, text, where } from '../lib/util.js'
 import { revokeSessions } from './auth.js'
+import { messageFor } from './friends.js'
 import { afterPublish, visiblePost } from './social.js'
 
 const r = api('reports')
@@ -33,6 +34,10 @@ async function resolveTarget(user, type, targetId) {
     // A photo or sticker in the comment is kept with the report, so moderators can see it.
     return { subject: c.author_id, evidence: { text: c.body, ...(c.media_id && { image: signedMediaUrl(c.media_id) }), ...(c.sticker_id && { sticker_id: c.sticker_id }) } }
   }
+  if (type === 'message') {
+    const m = await messageFor(user.id, targetId)
+    return m && { subject: m.sender_id, evidence: { text: m.body, ...(m.media_id && { image: signedMediaUrl(m.media_id) }), ...(m.sticker_id && { sticker_id: m.sticker_id }) } }
+  }
   if (type === 'profile') {
     const account = await db.one('users', { id: targetId, status: VISIBLE_ACCOUNT.status })
     const p = account && await db.one('user_profiles', { user_id: targetId })
@@ -47,8 +52,8 @@ async function resolveTarget(user, type, targetId) {
 }
 
 r.post('/reports', {
-  summary: 'Report a post, comment, profile, job or club', auth: 'member', limit: 'strict', status: 201,
-  body: z.object({ target_type: z.enum(['post', 'comment', 'profile', 'job', 'club']), target_id: id, category: z.enum(Object.keys(PRIORITY)), details: text(1000, 0).default('') }),
+  summary: 'Report a post, comment, chat message, profile, job or club', auth: 'member', limit: 'strict', status: 201,
+  body: z.object({ target_type: z.enum(['post', 'comment', 'message', 'profile', 'job', 'club']), target_id: id, category: z.enum(Object.keys(PRIORITY)), details: text(1000, 0).default('') }),
 }, async ({ user, body }) => {
   const target = await resolveTarget(user, body.target_type, body.target_id)
   if (!target) throw notFound('Item')
@@ -112,8 +117,8 @@ async function act(tx, req, { action, type, targetId, subject, reason, days, rep
     if (!row) throw conflict('This account no longer exists.')
     if (action === 'suspend') await revokeSessions(tx, subject, 'suspended')
   } else if (['hide', 'remove', 'restore'].includes(action)) {
-    if (type === 'post' || type === 'comment') {
-      const collection = type === 'post' ? 'posts' : 'comments'
+    if (type === 'post' || type === 'comment' || type === 'message') {
+      const collection = { post: 'posts', comment: 'comments', message: 'chat_messages' }[type]
       const status = { hide: 'hidden', remove: 'removed', restore: 'published' }[action]
       await lock(tx, `${type}:${targetId}`)
       const before = await tx.one(collection, { id: targetId })

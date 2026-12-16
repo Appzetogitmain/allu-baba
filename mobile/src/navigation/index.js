@@ -31,6 +31,9 @@ import * as Profiles from '../screens/ProfileScreens';
 import { PlayerScreen } from '../screens/PlayerScreen';
 import { LivePlayerScreen } from '../screens/LivePlayerScreen';
 import { CricketScreen } from '../screens/CricketScreen';
+import { ChatScreen, ChatsScreen } from '../screens/ChatScreens';
+import { NearbyScreen } from '../screens/NearbyScreen';
+import * as Rooms from '../screens/RoomScreens';
 import { colors } from '../theme';
 
 const Stack = createNativeStackNavigator();
@@ -49,6 +52,13 @@ const SCREENS = [
   ['Live', Explore.LiveScreen, 'discover.LiveTv'],
   ['Cricket', CricketScreen, 'discover.Cricket'],
   ['MovieNews', Explore.MovieNewsScreen, 'discover.MovieNews'],
+  ['Newspaper', Explore.NewspaperScreen, 'movienews.newspapers'],
+  ['Nearby', NearbyScreen, 'nearby.title'],
+  ['Chats', ChatsScreen, 'chat.title'],
+  ['Chat', ChatScreen, 'chat.title'],
+  ['Rooms', Rooms.RoomsScreen, 'room.title'],
+  ['Room', Rooms.RoomScreen, 'room.title'],
+  ['StartRoom', Rooms.StartRoomScreen, 'room.start'],
   ['AboutMe', Me.AboutMeScreen, 'me.about'],
   ['MyPosts', Me.MyPostsScreen, 'about.posts'],
   ['MyVideos', Me.MyVideosScreen, 'about.videos'],

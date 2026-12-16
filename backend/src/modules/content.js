@@ -3,11 +3,12 @@ import { db } from '../db/index.js'
 import { publicMediaUrl } from '../lib/media.js'
 import { tmdbImage } from '../lib/tmdb.js'
 import { cricketFeeds } from '../lib/cricket.js'
+import { headlines } from '../lib/newspapers.js'
 import { api } from '../lib/route.js'
 import { byId, id, idParams, like, notFound, pageQuery, paginate, paginatePipeline, text, urlAllowed, where } from '../lib/util.js'
 
-/** tv and news are channels, fm is radio, ott is free streaming, and website is a film news website. */
-export const LIVE_KINDS = ['tv', 'news', 'fm', 'ott', 'website']
+/** tv and news are channels, fm is radio, ott is free streaming, website is a film news website, and newspaper is a newspaper. */
+export const LIVE_KINDS = ['tv', 'news', 'fm', 'ott', 'website', 'newspaper']
 /** Kinds of stars. Club categories use these to list the top stars of each kind. */
 export const PROFESSIONS = ['actor', 'actress', 'director', 'music_director', 'singer', 'dancer', 'producer', 'comedian', 'villain', 'other']
 
@@ -248,7 +249,7 @@ y.get('/youtube/shortcuts', {
 const live = api('live')
 export const liveRouter = live.router
 live.get('/live-links', {
-  summary: 'Live TV and news channels, radio, free OTT and film news websites, in groups. A link may be missing until the team adds it.',
+  summary: 'Live TV and news channels, radio, free OTT, film news websites and newspapers, in groups. A link may be missing until the team adds it.',
   query: z.object({ kind: z.enum(LIVE_KINDS).optional(), language: text(5, 0).optional() }),
 }, async ({ query }) => ({
   items: (await db.find('live_links', { is_active: true, ...where({ kind: query.kind, language: query.language }) }, { sort: { kind: 1, group: 1, sort_order: 1, name: 1 } }))
@@ -257,8 +258,21 @@ live.get('/live-links', {
       logo_url: publicMediaUrl(x.logo_media_id),
       // When there is a stream, the apps play it themselves instead of opening the website.
       stream_url: x.stream_url ?? null, stream_type: x.stream_url ? streamType(x.stream_url) : null,
+      // Newspapers with a public feed show their headlines in the apps.
+      has_headlines: Boolean(x.feed_url),
     })),
 }))
+
+live.get('/newspapers/:id', {
+  summary: "A newspaper's latest headlines, from its own public RSS feed. Stories open on the newspaper's site.", params: idParams,
+}, async ({ params }) => {
+  const paper = await db.one('live_links', { id: params.id, kind: 'newspaper', is_active: true })
+  if (!paper) throw notFound('Newspaper')
+  return {
+    id: paper.id, name: paper.name, group: paper.group ?? '', url: paper.url ?? null, language: paper.language ?? null, logo_url: publicMediaUrl(paper.logo_media_id),
+    items: paper.feed_url ? await headlines(paper.feed_url) : [],
+  }
+})
 
 /** hls for .m3u8 video and radio, otherwise a plain audio stream (such as MP3). */
 export const streamType = (url) => (/\.m3u8(\?|$)/i.test(url) ? 'hls' : 'audio')
@@ -307,5 +321,7 @@ cr.get('/cricket', {
       stream_url: x.stream_url, stream_type: streamType(x.stream_url), logo_url: publicMediaUrl(x.logo_media_id),
     })),
     credit: { name: 'ESPNcricinfo', url: 'https://www.espncricinfo.com' },
+    // Cricbuzz has no free feed, so the apps offer a button that opens it instead.
+    more: { name: 'Cricbuzz', url: 'https://www.cricbuzz.com/cricket-match/live-scores' },
   }
 })

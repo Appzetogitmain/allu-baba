@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import tmdbLogo from '@app/assets/brands/tmdb.png'
 import { youtubeId, youtubeThumb } from '@app/lib/video'
 import { api } from '../api/client'
+import LogoGrid from '../components/LogoGrid'
 import PagedList from '../components/PagedList'
 import PostCard from '../components/PostCard'
 import { BrandIcon } from '../components/brand'
@@ -372,17 +373,7 @@ function OttPlatforms({ platforms }) {
   return (
     <div className="ott-grid">
       <Txt kind="heading" as="h2">{t('ott.platforms')}</Txt>
-      <div className="ott-cells">
-        {platforms.map((p) => (
-          <Press key={p.id} href={p.homepage_url} className="ott-card">
-            <Avatar person={{ display_name: p.name, avatar_url: p.logo_url }} size={44} />
-            <span className="flex">
-              <Txt kind="label" color="cream" lines={1}>{p.name}</Txt>
-              {p.tagline ? <Txt className="ott-tagline" color="muted" lines={1}>{p.tagline}</Txt> : null}
-            </span>
-          </Press>
-        ))}
-      </div>
+      <LogoGrid items={platforms.map((p) => ({ ...p, detail: p.tagline }))} target={(p) => ({ href: p.homepage_url })} />
     </div>
   )
 }

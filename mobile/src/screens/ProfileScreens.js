@@ -19,6 +19,7 @@ import { useAction, useGet, useMemberOnly, usePaged } from '../hooks';
 import { Alert } from '../lib/alert';
 import { api } from '../lib/api';
 import { colors } from '../theme';
+import { FriendActions } from './ChatScreens';
 import { PersonRow } from './FeedScreens';
 import { MyActions, ProfileHero, shareProfile } from './MyProfile';
 
@@ -55,9 +56,10 @@ function OtherActions({ profile }) {
     ] ?? 'profile.follow';
   return (
     <>
+      <FriendActions profile={profile} />
       <Row style={s.mainActions}>
         <Button
-          kind={profile.follow_status ? 'secondary' : 'primary'}
+          kind="secondary"
           title={t(followText)}
           busy={follow.isPending}
           onPress={() => memberOnly(() => follow.mutate())}

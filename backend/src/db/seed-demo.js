@@ -3,6 +3,7 @@
 import { readFile } from 'node:fs/promises'
 import { config } from '../config.js'
 import { saveUpload } from '../lib/media.js'
+import { findPincode } from '../lib/pincodes.js'
 import { randomCode, todayIST } from '../lib/util.js'
 import { close, db, newId } from './index.js'
 import { setup } from './setup.js'
@@ -319,9 +320,40 @@ async function seedStickers() {
   console.log('Starter stickers added.')
 }
 
+/** Pincodes for the demo fans, and a few more fans, so "Fans near you" has people to show (16 Dec 2026). */
+async function seedNearby() {
+  if (!(await db.exists('users', { phone: '+919000000001' })) || await db.exists('users', { phone: '+919000000021' })) return
+  const [asha, kiran] = await Promise.all(['+919000000011', '+919000000012'].map((phone) => db.one('users', { phone })))
+  const address = (pincode, area) => {
+    const place = findPincode(pincode)
+    return { pincode, area, address_line: '', state: place.state, city: place.city, geo: { type: 'Point', coordinates: [place.lng, place.lat] } }
+  }
+  for (const [user, pincode, area] of [[asha, '500081', 'Madhapur'], [kiran, '530003', 'Maharanipeta']]) {
+    if (user) await db.update('user_profiles', { user_id: user.id, $or: [{ pincode: { $exists: false } }, { pincode: '' }] }, { $set: address(pincode, area) })
+  }
+  const clubs = await db.find('fan_clubs', { is_official: true, status: 'approved', celebrity_id: { $ne: null } }, { sort: { name: 1 } })
+  const shows = await db.one('fan_clubs', { name_key: 'first day first show' })
+  const now = new Date()
+  const fans = [['21', 'Ravi Demo', 'ravi.demo', '500032', 'Gachibowli'], ['22', 'Meena Demo', 'meena.demo', '500003', 'Secunderabad'], ['23', 'Sai Demo', 'sai.demo', '500072', 'Kukatpally'],
+    ['24', 'Divya Demo', 'divya.demo', '500018', 'Erragadda'], ['25', 'Teja Demo', 'teja.demo', '530017', 'MVP Colony']]
+  for (const [i, [end, name, username, pincode, area]] of fans.entries()) {
+    const club = clubs[i % clubs.length]
+    const user = await db.insert('users', {
+      phone: `+9190000000${end}`, status: 'active', status_reason: null, restricted_until: null, referral_code: randomCode(), onboarded_at: now, terms_accepted_at: now, terms_version: 'draft-1', deleted_at: null,
+    })
+    await db.insert('user_profiles', {
+      user_id: user.id, username, username_lower: username, display_name: name, bio: 'Demo account', gender: 'undisclosed', avatar_media_id: null, preferred_language: 'en', interests: [],
+      is_private: false, show_city: true, fan_of_celebrity_id: club.celebrity_id, instagram_url: null, youtube_url: null, ...address(pincode, area),
+    })
+    for (const joined of [club, shows].filter(Boolean)) await db.insertIfNew('fan_club_members', { club_id: joined.id, user_id: user.id }, { role: 'member', status: 'active', permissions: [] })
+  }
+  console.log('Demo fans nearby added.')
+}
+
 await seed()
 await seedRedesign()
 await seedUiNotes()
 await seedStickers()
+await seedNearby()
 await close()
 process.exit(0)

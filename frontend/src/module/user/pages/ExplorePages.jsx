@@ -3,11 +3,12 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { api, query } from '../api/client'
 import { GoldCard, Logo, Pill, Script } from '../components/brand'
 import BannerSlider from '../components/BannerSlider'
+import LogoGrid from '../components/LogoGrid'
 import PagedList from '../components/PagedList'
 import PostCard from '../components/PostCard'
 import { Art, Avatar, Button, Empty, Icon, Loading, MenuItem, Page, Press, Problem, TextTabs, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
-import { useAction, useDelayed, useGet, useMemberOnly, usePaged, usePlanOnly } from '../hooks'
+import { useAction, useDelayed, useFormat, useGet, useMemberOnly, usePaged, usePlanOnly } from '../hooks'
 import { compact, liveTarget } from '../utils'
 import { NewsPage } from './CinemaPages'
 
@@ -30,7 +31,7 @@ function Tile({ tone, icon, title, hint, live, to }) {
 }
 
 export function DiscoverPage() {
-  const { t } = useApp()
+  const { t, settings } = useApp()
   const tiles = [
     ['tv', 'tv', 'LiveTv', '/live/tv', true], ['radio', 'radio', 'LiveRadio', '/live/fm', true], ['news', 'newspaper', 'LiveNews', '/live/news'],
     ['movienews', 'file-text', 'MovieNews', '/movie-news'], ['videos', 'clapperboard', 'MovieVideos', '/watch'], ['movies', 'film', 'Movies', '/movies'],
@@ -54,6 +55,8 @@ export function DiscoverPage() {
       </div>
       <div className="discover-more">
         <Txt kind="heading" as="h2" className="padded-x">{t('discover.more')}</Txt>
+        <MenuItem icon="map-pin" title={t('nearby.title')} detail={t('nearby.hint')} to="/nearby" />
+        {settings.rooms_enabled ? <MenuItem icon="mic" title={t('room.title')} detail={t('room.hint')} to="/rooms" /> : null}
         <MenuItem icon="trophy" title={t('discover.FanOfTheDay')} detail={t('discover.FanOfTheDayHint')} to="/fan-of-the-day" />
         <MenuItem icon="star" title={t('discover.Celebrities')} detail={t('discover.CelebritiesHint')} to="/stars" />
         <MenuItem icon="newspaper" title={t('discover.News')} detail={t('discover.NewsHint')} to="/news" />
@@ -103,11 +106,12 @@ export function LivePage() {
   )
 }
 
-/** Film news: the film news websites the client chose, and the team's news. */
+/** Film news: the websites and newspapers the client chose, as logo cards like OTT, and the team's news. */
 export function MovieNewsPage() {
   const { t, language } = useApp()
   const [tab, setTab] = useState('websites')
   const sites = useGet('/live-links?kind=website')
+  const papers = useGet('/live-links?kind=newspaper').data?.items ?? []
   const items = sites.data?.items ?? []
   const tabs = <TextTabs options={['websites', 'articles'].map((id) => ({ id, name: t(`movienews.${id}`) }))} value={tab} onChange={setTab} />
   if (tab === 'articles') return <>{tabs}<NewsPage /></>
@@ -119,18 +123,57 @@ export function MovieNewsPage() {
         {groups.map((group) => (
           <section key={group} className="live-group">
             {group ? <Txt kind="heading" as="h2">{group}</Txt> : null}
-            {items.filter((x) => (x.group || '') === group).map((site, i) => (
-              <GoldCard key={site.id} className="site">
-                <Txt className="site-number" color="accent">{i + 1}</Txt>
-                <Logomark item={site} size={40} />
-                <Txt kind="label" color="cream" className="flex" lines={1}>{site.name}</Txt>
-                <Pill title={t('movienews.visit')} href={site.url} />
-              </GoldCard>
-            ))}
+            <LogoGrid items={items.filter((x) => (x.group || '') === group)} target={(site) => ({ href: site.url })} />
           </section>
         ))}
+        {papers.length > 0 && (
+          <div className="papers">
+            <div className="papers-head"><Icon name="newspaper" size={22} color="accent" /><Txt kind="title" as="h2">{t('movienews.newspapers')}</Txt></div>
+            <Txt kind="small" color="muted">{t('movienews.newspapersHint')}</Txt>
+            {orderGroups(papers, language).map((group) => (
+              <section key={group} className="live-group">
+                <Txt kind="heading" as="h3">{group}</Txt>
+                <LogoGrid items={papers.filter((x) => (x.group || '') === group).map((x) => ({ ...x, detail: t(x.has_headlines ? 'movienews.headlines' : 'movienews.site') }))}
+                  target={(paper) => (paper.has_headlines ? { to: `/newspapers/${paper.id}` } : { href: paper.url })} />
+              </section>
+            ))}
+          </div>
+        )}
       </Page>
     </>
+  )
+}
+
+/** One newspaper: its latest film headlines. Each story opens on the newspaper's own site. */
+export function NewspaperPage() {
+  const { t } = useApp()
+  const { ago } = useFormat()
+  const { id } = useParams()
+  const result = useGet(`/newspapers/${id}`)
+  const paper = result.data
+  return (
+    <Page result={result}>
+      {paper && (
+        <>
+          <GoldCard className="paper">
+            <Logomark item={paper} size={52} />
+            <span className="flex"><Txt kind="label" color="cream" as="h1">{paper.name}</Txt><Txt kind="small" color="muted">{paper.group}</Txt></span>
+            <Pill on icon="external-link" title={t('movienews.visit')} label={t('movienews.openPaper', { name: paper.name })} href={paper.url} />
+          </GoldCard>
+          {paper.items.length === 0 && <Empty text={t('movienews.noHeadlines')} />}
+          <div>
+            {paper.items.map((item) => (
+              <Press key={item.id} href={item.url} className="headline">
+                {/* Some papers refuse pictures to other sites, so a missing one is simply left out. */}
+                {item.image ? <img src={item.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.hidden = true }} /> : null}
+                <span className="flex"><Txt kind="label" color="cream" lines={3}>{item.title}</Txt>{item.published_at ? <Txt kind="small" color="muted">{ago(item.published_at)}</Txt> : null}</span>
+              </Press>
+            ))}
+          </div>
+          {paper.items.length > 0 && <Txt kind="small" color="muted">{t('movienews.credit', { name: paper.name })}</Txt>}
+        </>
+      )}
+    </Page>
   )
 }
 

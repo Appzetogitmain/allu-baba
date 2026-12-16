@@ -6,6 +6,12 @@
     <!-- Radio keeps playing with the screen off, with play and pause in the notification. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- Fan meeting rooms: speaking, also with the phone locked, and using a Bluetooth headset. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <!-- Lets the app open websites, email and phone apps. -->
     <queries>
@@ -48,6 +54,12 @@
             <category android:name="android.intent.category.LAUNCHER" />
         </intent-filter>
       </activity>
+      <service
+        android:name=".MeetingService"
+        android:exported="false"
+        android:foregroundServiceType="mediaPlayback|microphone" />
+      <!-- The voice library brings a screen-sharing service that this app never uses. -->
+      <service android:name="io.livekit.reactnative.webrtc.MediaProjectionService" tools:node="remove" />
       <service
         android:name="com.brentvatne.exoplayer.VideoPlaybackService"
         android:exported="false"

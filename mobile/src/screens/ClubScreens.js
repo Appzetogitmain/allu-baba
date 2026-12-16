@@ -26,6 +26,7 @@ import { Alert } from '../lib/alert';
 import { api } from '../lib/api';
 import { colors } from '../theme';
 import { PersonRow, useDelayed } from './FeedScreens';
+import { ClubRoom } from './RoomScreens';
 
 function Members({ club }) {
   const { t } = useApp();
@@ -264,6 +265,7 @@ function ClubHeader({ club }) {
             {membership?.status === 'banned' && (
               <Txt color={colors.bad}>{t('club.banned')}</Txt>
             )}
+            <ClubRoom club={club} />
             {isMember && club.viewer?.can_post && (
               <Button
                 icon="square-pen"

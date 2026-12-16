@@ -30,7 +30,7 @@ export function UsersPage() {
         { key: 'report_count', label: 'Reports', type: 'number' }, { key: 'status', label: 'Status', type: 'status' }, { key: 'created_at', label: 'Joined', type: 'date' },
       ]}
       details={(u) => [
-        ['Member ID', u.id], ['Bio', u.bio], ['City', u.city], ['Editor areas', u.roles.flatMap((r) => r.scopes).map(label).join(', ')], ['Status reason', u.status_reason],
+        ['Member ID', u.id], ['Bio', u.bio], ['City', u.city], ['Address', u.address], ['Editor areas', u.roles.flatMap((r) => r.scopes).map(label).join(', ')], ['Status reason', u.status_reason],
         ['Restricted until', u.restricted_until && dateTime(u.restricted_until)], ['AB coins', <Link key="points" to={`/admin/points-ledger?user_id=${u.id}`}>View AB coins history</Link>],
       ]}
       actions={(u) => u.status === 'deleted' ? [] : [
@@ -102,6 +102,20 @@ export function ClubsPage() {
         approved: [change(c, 'suspended', 'Suspend', 'The club and its posts are hidden until you bring it back.', true)],
         suspended: [change(c, 'approved', 'Bring back', 'Members can use the club again.')],
       }[c.status] ?? [])} />
+  )
+}
+
+export function ClubRoomsPage() {
+  return (
+    <ListPage title="Fan meeting rooms" description="Voice rooms that club admins open for their members. The sound is not recorded. You can end a room at any time." path="/admin/club-rooms"
+      filters={[{ name: 'status', label: 'Status', options: ['live', 'ended'] }]} emptyText="There are no meeting rooms here."
+      columns={[
+        { key: 'title', label: 'Meeting' }, { key: 'club', label: 'Club' }, { key: 'host', label: 'Host' }, { key: 'people', label: 'Inside now', type: 'number' }, { key: 'seats', label: 'Seats', type: 'number' },
+        { key: 'status', label: 'Status', type: 'status' }, { key: 'started_at', label: 'Started', type: 'datetime' }, { key: 'ended_at', label: 'Ended', type: 'datetime' },
+      ]}
+      actions={(room) => room.status !== 'live' ? [] : [{ label: 'End', danger: true, dialog: {
+        title: `End “${room.title}”?`, intro: 'It ends for everyone in the room.', fields: [reason], success: 'Meeting ended', onSubmit: (body) => api.post(`/admin/club-rooms/${room.id}/end`, body),
+      } }]} />
   )
 }
 

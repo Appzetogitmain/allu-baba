@@ -2,10 +2,12 @@ import { z } from 'zod'
 import { db, isDuplicate, transaction } from '../db/index.js'
 import { attachMedia, publicMediaUrl, releaseMedia } from '../lib/media.js'
 import { blockedIds, cards, designationOf, followCounts, VISIBLE_ACCOUNT } from '../lib/people.js'
+import { distanceBand, BANDS, findPincode } from '../lib/pincodes.js'
 import { award, balanceOf, qualifyReferral } from '../lib/points.js'
 import { api } from '../lib/route.js'
 import { audit, badRequest, byId, conflict, forbidden, httpsUrl, id, like, notFound, pageQuery, paginatePipeline, setting, text, urlAllowed } from '../lib/util.js'
 import { requestOtp, verifyOtp } from './auth.js'
+import { friendStatus } from './friends.js'
 import { currentSubscription } from './payments.js'
 import { listPosts } from './social.js'
 
@@ -25,6 +27,9 @@ const profileFields = {
   display_name: text(60, 2),
   username: z.string().trim().toLowerCase().regex(/^[a-z0-9_.]{3,30}$/, 'Use 3 to 30 letters, numbers, dots or underscores'),
   bio: text(300, 0), city: text(80, 0),
+  // The member's default address. Only they and the admin team ever see it; other fans see the city and a rough distance.
+  address_line: text(200, 0), area: text(80, 0), state: text(80, 0),
+  pincode: z.string().trim().regex(/^([1-9]\d{5})?$/, 'Enter a 6-digit pincode'),
   gender: z.enum(['female', 'male', 'other', 'undisclosed']).nullable(),
   preferred_language: z.string().min(2).max(5),
   interests: z.array(text(40)).max(15),
@@ -79,6 +84,13 @@ async function saveProfile(tx, userId, body) {
   }
   const set = Object.fromEntries(Object.keys(profileFields).filter((k) => body[k] !== undefined).map((k) => [k, body[k]]))
   if (set.username) set.username_lower = set.username.toLowerCase()
+  if (set.pincode !== undefined && set.pincode !== (current.pincode ?? '')) {
+    // Only the middle of the pincode area is kept for "Fans near you", never the address itself as a place on a map.
+    const place = findPincode(set.pincode)
+    set.geo = place?.lat ? { type: 'Point', coordinates: [place.lng, place.lat] } : null
+    if (place && !(set.city ?? current.city)) set.city = place.city
+    if (place && !set.state) set.state = place.state
+  }
   if (Object.keys(set).length) {
     try {
       await tx.update('user_profiles', { user_id: userId }, { $set: set })
@@ -139,6 +151,7 @@ async function me(userId) {
     id: u.id, phone: u.phone, status: u.status, restricted_until: u.restricted_until, onboarded_at: u.onboarded_at, referral_code: u.referral_code, created_at: u.created_at,
     username: p.username, display_name: p.display_name, bio: p.bio, city: p.city, gender: p.gender, avatar_media_id: p.avatar_media_id,
     preferred_language: p.preferred_language, interests: p.interests, is_private: p.is_private, show_city: p.show_city,
+    address_line: p.address_line ?? '', area: p.area ?? '', state: p.state ?? '', pincode: p.pincode ?? '',
     fan_of_celebrity_id: p.fan_of_celebrity_id, designation_id: p.designation_id ?? null, designation: await designationOf(p.designation_id),
     instagram_url: p.instagram_url, youtube_url: p.youtube_url, fan_of: fan, ...favs, ...counts,
     posts, follow_requests: requests, unread_notifications: unread, job_category_ids: interests.map((i) => i.category_id),
@@ -251,7 +264,7 @@ async function findProfile(viewer, ref) {
   ])
   const isMe = account.id === viewer?.id
   return {
-    ...view, created_at: account.created_at, ...counts, posts, is_me: isMe, can_view: isMe || !view.is_private || view.follow_status === 'accepted',
+    ...view, created_at: account.created_at, ...counts, posts, is_me: isMe, friend_status: await friendStatus(viewer?.id, account.id), can_view: isMe || !view.is_private || view.follow_status === 'accepted',
     _profile: profile,
   }
 }
@@ -280,6 +293,43 @@ p.get('/profiles', {
   const pipeline = await visiblePeople(user?.id, match)
   return paginatePipeline('user_profiles', [...pipeline, { $sort: { display_name: 1, user_id: 1 } }, { $project: { user_id: 1 } }], query,
     { map: (rows) => cards(rows.map((x) => x.user_id), user?.id) })
+})
+
+p.get('/pincodes/:pincode', {
+  summary: 'The city or district and the state of an Indian pincode, to fill in an address', params: z.object({ pincode: z.string().regex(/^[1-9]\d{5}$/, 'Enter a 6-digit pincode') }),
+}, ({ params }) => {
+  const place = findPincode(params.pincode)
+  if (!place) throw notFound('Pincode')
+  return { pincode: place.pincode, city: place.city, state: place.state }
+})
+
+p.get('/profiles/nearby', {
+  summary: "Fans near you, nearest first, by pincode area. Only shows members who show their city, with a rough distance and never an address. same_star lists fans of your own star.",
+  auth: 'member', paginated: true,
+  query: pageQuery.extend({ within: z.coerce.number().int().refine((n) => BANDS.includes(n), 'Choose a distance from the list').default(50), same_star: z.enum(['true', 'false']).optional() }),
+}, async ({ user, query }) => {
+  const mine = await db.one('user_profiles', { user_id: user.id })
+  if (!mine.geo) throw badRequest(mine.pincode ? 'We could not find this pincode. Check it in your profile.' : 'Add your pincode to see fans near you.', 'ADDRESS_NEEDED')
+  const match = {
+    show_city: true, user_id: { $nin: [user.id, ...await blockedIds(user.id)] },
+    ...(query.same_star === 'true' && { fan_of_celebrity_id: mine.fan_of_celebrity_id ?? null }),
+  }
+  return paginatePipeline('user_profiles', [
+    { $geoNear: { near: mine.geo, key: 'geo', distanceField: 'metres', maxDistance: query.within * 1000, query: match, spherical: true } },
+    { $lookup: { from: 'users', localField: 'user_id', foreignField: 'id', as: 'account' } },
+    { $match: { 'account.status': VISIBLE_ACCOUNT.status, 'account.onboarded_at': VISIBLE_ACCOUNT.onboarded_at } },
+    { $project: { user_id: 1, fan_of_celebrity_id: 1, metres: 1 } },
+    { $sort: { metres: 1, user_id: 1 } },
+  ], query, {
+    map: async (rows) => {
+      const [people, stars] = await Promise.all([cards(rows.map((x) => x.user_id), user.id), byId('celebrities', rows.map((x) => x.fan_of_celebrity_id))])
+      return people.map((person) => {
+        const row = rows.find((x) => x.user_id === person.id)
+        const star = stars.get(row.fan_of_celebrity_id)
+        return { ...person, within_km: distanceBand(row.metres), fan_of: star ? { id: star.id, name: star.name, name_te: star.name_te ?? '' } : null }
+      })
+    },
+  })
 })
 
 p.get('/profiles/:id', { summary: 'View a profile by id or username. Private profiles show limited details.', params: profileParams }, async ({ user, params }) => {

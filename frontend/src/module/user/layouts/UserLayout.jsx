@@ -5,7 +5,7 @@ import DialogHost from '../components/DialogHost'
 import { FanOfTheDayBanner, LanguageChoice } from '../components/shared'
 import { Avatar, Button, Icon, IconButton, Loading, Press, Problem, Row, Section, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
-import { useGet, useGoBack, useMemberOnly, usePaged } from '../hooks'
+import { useChatCount, useGet, useGoBack, useMemberOnly, usePaged } from '../hooks'
 import { OnboardingPage } from '../pages/ProfileForm'
 import { displayClass, shareProfile, video } from '../utils'
 
@@ -13,9 +13,9 @@ import { displayClass, shareProfile, video } from '../utils'
 const TABS = [['/', 'Home', 'house'], ['/clubs', 'Clubs', 'users-round'], [null, 'Create', 'plus'], ['/tickets', 'Tickets', 'ticket'], ['/discover', 'Discover', 'compass']]
 const MENU = [
   ['/', 'tabs.Home', 'house'], ['/search', 'screen.search', 'search'], ['/clubs', 'tabs.Clubs', 'users-round'], ['/tickets', 'tabs.Tickets', 'ticket'], ['/discover', 'tabs.Discover', 'compass'],
-  ['/alerts', 'tabs.Alerts', 'bell'], ['/me', 'me.title', 'user'],
+  ['/chats', 'chat.title', 'message-circle'], ['/alerts', 'tabs.Alerts', 'bell'], ['/me', 'me.title', 'user'],
   null,
-  ['/live/tv', 'discover.LiveTv', 'tv'], ['/live/fm', 'discover.LiveRadio', 'radio'], ['/movie-news', 'discover.MovieNews', 'newspaper'], ['/ott', 'discover.Ott', 'tv-minimal-play'], ['/news', 'discover.News', 'newspaper'], ['/watch', 'discover.Watch', 'circle-play'],
+  ['/live/tv', 'discover.LiveTv', 'tv'], ['/live/fm', 'discover.LiveRadio', 'radio'], ['/movie-news', 'discover.MovieNews', 'newspaper'], ['/ott', 'discover.Ott', 'tv-minimal-play'], ['/news', 'discover.News', 'newspaper'], ['/cricket', 'discover.Cricket', 'trophy'], ['/nearby', 'nearby.title', 'map-pin'], ['/watch', 'discover.Watch', 'circle-play'],
   ['/jobs', 'discover.Jobs', 'briefcase'], ['/fan-of-the-day', 'discover.FanOfTheDay', 'trophy'], ['/movies', 'discover.Movies', 'clapperboard'], ['/stars', 'discover.Celebrities', 'star'],
 ]
 
@@ -80,6 +80,7 @@ function TabBar({ unread }) {
 /** Desktop only. */
 function Sidebar({ unread }) {
   const { t, ready, user } = useApp()
+  const chats = useChatCount()
   return (
     <aside className="sidebar">
       <Press to="/" className="sidebar-brand display">ALLU BABA</Press>
@@ -92,6 +93,7 @@ function Sidebar({ unread }) {
             <NavLink key={to} to={to} end={to === '/'} className="sidebar-link">
               <Icon name={icon} size={21} /><span className="sidebar-text">{t(label)}</span>
               {to === '/alerts' && <Badge count={unread} />}
+              {to === '/chats' && <Badge count={chats} />}
             </NavLink>
           )
         })}

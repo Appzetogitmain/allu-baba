@@ -91,7 +91,7 @@ export async function createAccount(tx, phoneNumber) {
   })
   const username = `fan_${randomCode(10).toLowerCase()}`
   await tx.insert('user_profiles', {
-    user_id: user.id, username, username_lower: username, display_name: '', bio: '', city: '', gender: null, avatar_media_id: null,
+    user_id: user.id, username, username_lower: username, display_name: '', bio: '', city: '', address_line: '', area: '', state: '', pincode: '', gender: null, avatar_media_id: null,
     preferred_language: 'en', interests: [], is_private: false, show_city: true, fan_of_celebrity_id: null, instagram_url: null, youtube_url: null,
   })
   return user

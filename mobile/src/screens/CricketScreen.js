@@ -3,9 +3,10 @@ import React from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { GoldCard } from '../components/brand';
 import { FadeIn, Pressy } from '../components/motion';
-import { Avatar, Empty, Icon, Page, Section, Txt } from '../components/ui';
+import { Avatar, Button, Empty, Icon, Page, Section, Toggle, Txt } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { useFormat, useGet } from '../hooks';
+import { useAction, useFormat, useGet } from '../hooks';
+import { api } from '../lib/api';
 import { openLink } from '../lib/links';
 import { useOpenLive } from '../lib/live';
 import { colors } from '../theme';
@@ -83,20 +84,41 @@ export function MatchCard({ match, wide }) {
   );
 }
 
+/** Turns cricket notifications on or off, for signed-in members. */
+function CricketAlerts() {
+  const { t, ready } = useApp();
+  const path = '/notifications/preferences';
+  const saved = useGet(path, { enabled: ready }).data?.items.find(x => x.category === 'cricket');
+  const change = useAction(on => api.put(`${path}/cricket`, { in_app: on, push: on }), { refresh: [path] });
+  if (!ready || !saved) return null;
+  const on = change.isPending ? change.variables : saved.in_app || saved.push;
+  return <Toggle label={t('cricket.alerts')} hint={t('cricket.alertsHint')} value={on} disabled={change.isPending} onChange={change.mutate} />;
+}
+
+/** Scores refresh every minute while the screen showing them is open. */
+export function useCricket() {
+  const focused = useIsFocused();
+  return useGet('/cricket', { refetchInterval: focused ? 60_000 : false });
+}
+
 export function CricketScreen() {
+  const result = useCricket();
+  return (
+    <Page result={result} style={s.page}>
+      {result.data && <CricketBody data={result.data} />}
+    </Page>
+  );
+}
+
+/** Matches, alerts, live TV, highlights and news. On the Cricket screen, and on Home when it is switched to cricket. */
+export function CricketBody({ data }) {
   const { t } = useApp();
   const { ago } = useFormat();
   const navigation = useNavigation();
-  const focused = useIsFocused();
   const openLive = useOpenLive();
-  // Scores refresh every minute while this screen is open.
-  const result = useGet('/cricket', { refetchInterval: focused ? 60_000 : false });
-  const data = result.data;
-  const live = data?.matches.filter(m => m.live) ?? [];
-  const others = data?.matches.filter(m => !m.live) ?? [];
+  const live = data.matches.filter(m => m.live);
+  const others = data.matches.filter(m => !m.live);
   return (
-    <Page result={result} style={s.page}>
-      {data && (
         <>
           <Section title={live.length ? t('cricket.live') : t('cricket.today')}>
             {data.matches.length === 0 ? (
@@ -111,6 +133,16 @@ export function CricketScreen() {
               </ScrollView>
             )}
           </Section>
+
+          <CricketAlerts />
+          {data.more ? (
+            <Button
+              kind="secondary"
+              icon="external-link"
+              title={t('cricket.openOn', { name: data.more.name })}
+              onPress={() => openLink(data.more.url, t('error.link'))}
+            />
+          ) : null}
 
           {data.channels.map(channel => (
             <Pressy key={channel.id} accessibilityRole="button" onPress={() => openLive(channel)} scaleTo={0.98}>
@@ -179,8 +211,6 @@ export function CricketScreen() {
             {t('cricket.credit', { name: data.credit.name })}
           </Txt>
         </>
-      )}
-    </Page>
   );
 }
 

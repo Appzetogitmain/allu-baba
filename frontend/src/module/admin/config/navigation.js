@@ -21,6 +21,7 @@ export const SECTIONS = [
   { title: 'Fan clubs', icon: UsersRound, items: [
     { path: 'clubs', label: 'Clubs', permission: 'clubs' },
     { path: 'club-admin-requests', label: 'Admin requests', permission: 'clubs' },
+    { path: 'club-rooms', label: 'Meeting rooms', permission: 'clubs' },
     { path: 'club-categories', label: 'Categories', permission: 'clubs', resource: true },
   ] },
   { title: 'Fan of the Day', icon: Trophy, items: [
@@ -50,7 +51,7 @@ export const SECTIONS = [
   ] },
   { title: 'Watch and listen', icon: Tv, items: [
     { path: 'youtube-shortcuts', label: 'YouTube shortcuts', permission: 'discovery', resource: true },
-    { path: 'live-links', label: 'Live TV, OTT and FM', permission: 'discovery', resource: true },
+    { path: 'live-links', label: 'Live TV, FM and newspapers', permission: 'discovery', resource: true },
     { path: 'youtube-videos', label: 'YouTube videos', permission: 'discovery', resource: true },
     { path: 'youtube-channels', label: 'YouTube channels', permission: 'discovery', resource: true },
     { path: 'tv-channels', label: 'TV channels', permission: 'discovery', resource: true },

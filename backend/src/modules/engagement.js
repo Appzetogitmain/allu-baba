@@ -147,7 +147,7 @@ export const appRouter = s.router
 s.get('/app/bootstrap', { summary: 'Public settings, languages, active banners and text changes, for when an app starts' }, async () => {
   const now = new Date()
   return {
-    settings: Object.fromEntries((await db.find('app_settings', { is_public: true })).map((x) => [x.key, x.value])),
+    settings: { ...Object.fromEntries((await db.find('app_settings', { is_public: true })).map((x) => [x.key, x.value])), rooms_enabled: config.roomsEnabled },
     languages: (await db.find('languages', { ui_enabled: true }, { sort: { sort_order: 1 } })).map((l) => ({ code: l.code, name: l.name, native_name: l.native_name })),
     banners: (await db.find('banners', {
       is_active: true, $and: [{ $or: [{ starts_at: null }, { starts_at: { $lte: now } }] }, { $or: [{ ends_at: null }, { ends_at: { $gt: now } }] }],

@@ -17,8 +17,10 @@ import { catalogueRouter, cricketRouter, liveRouter, ottRouter, ticketsRouter, t
 import { appRouter, mediaRouter, notificationsRouter, pointsRouter, referralsRouter } from './modules/engagement.js'
 import moderation, { moderationAdminRouter } from './modules/moderation.js'
 import payments, { fotdRouter, paymentsAdminRouter, subscriptionsRouter, webhookRouter } from './modules/payments.js'
+import friends, { chatsRouter } from './modules/friends.js'
 import { jobsRouter, newsRouter, publishingAdminRouter } from './modules/publishing.js'
 import resources from './modules/resources.js'
+import rooms, { roomsAdminRouter } from './modules/rooms.js'
 import posts, { commentsRouter, followsRouter, reactionsRouter } from './modules/social.js'
 import users, { profilesRouter } from './modules/users.js'
 
@@ -60,9 +62,9 @@ app.use('/api/v1', (req, res, next) => {
 })
 
 for (const router of [
-  auth, users, profilesRouter, posts, commentsRouter, reactionsRouter, followsRouter, clubs, catalogueRouter, ticketsRouter, ottRouter, youtubeRouter, tvRouter, liveRouter, cricketRouter,
+  auth, users, profilesRouter, posts, commentsRouter, reactionsRouter, followsRouter, friends, chatsRouter, clubs, rooms, catalogueRouter, ticketsRouter, ottRouter, youtubeRouter, tvRouter, liveRouter, cricketRouter,
   jobsRouter, newsRouter, subscriptionsRouter, fotdRouter, payments, pointsRouter, referralsRouter, notificationsRouter, mediaRouter, appRouter, moderation,
-  admin, clubsAdminRouter, publishingAdminRouter, moderationAdminRouter, paymentsAdminRouter, resources,
+  admin, clubsAdminRouter, roomsAdminRouter, publishingAdminRouter, moderationAdminRouter, paymentsAdminRouter, resources,
 ]) app.use('/api/v1', router)
 
 const spec = openapi()

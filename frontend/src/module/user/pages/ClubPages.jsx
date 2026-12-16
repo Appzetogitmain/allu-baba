@@ -4,6 +4,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import PagedList from '../components/PagedList'
 import PostCard from '../components/PostCard'
+import { ClubRoom } from './RoomPages'
 import { PersonRow } from '../components/shared'
 import { Art, Button, Choices, Empty, Field, FileButton, Icon, Loading, Notice, Page, Press, Problem, Row, Status, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
@@ -110,6 +111,7 @@ function ClubHeader({ club }) {
             )}
             {membership?.status === 'pending' && <Button kind="secondary" title={t('club.cancelAsk')} busy={leave.isPending} onClick={() => leave.mutate()} />}
             {membership?.status === 'banned' && <Txt color="bad">{t('club.banned')}</Txt>}
+            <ClubRoom club={club} />
             {isMember && club.viewer?.can_post && <Button icon="square-pen" title={t('club.post')} to={`/create?club=${club.id}`} />}
             {isMember && !club.viewer?.can_post && (
               <>

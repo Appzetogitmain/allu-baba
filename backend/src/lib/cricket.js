@@ -82,13 +82,17 @@ async function feed(key) {
       return data
     } catch (e) {
       log('warn', 'cricket feed failed', { feed: key, error: e.message })
-      cache.set(key, { at: entry?.at ?? 0, data: entry?.data ?? [] })
+      // A source that is down is tried again after a minute, not on every request.
+      cache.set(key, { at: Date.now() - FEEDS[key].maxAge + 60_000, data: entry?.data ?? [] })
       return entry?.data ?? []
     }
   })()
   cache.set(key, { ...(entry ?? { at: 0, data: [] }), loading })
   return loading
 }
+
+/** Only the scores, for the alerts. */
+export const cricketScores = () => feed('scores')
 
 export const cricketFeeds = async () => {
   const [matches, news, videos] = await Promise.all([feed('scores'), feed('news'), feed('videos')])

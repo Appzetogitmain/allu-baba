@@ -31,6 +31,8 @@ const schema = z.object({
   // themoviedb.org: the v3 API key or the v4 read access token. Without it, films are only added by hand.
   TMDB_API_KEY: optional,
   FCM_PROJECT_ID: optional, FCM_CLIENT_EMAIL: optional, FCM_PRIVATE_KEY: optional,
+  // livekit.io, the voice in fan meeting rooms: wss://… address, API key and secret. Without them, rooms are off.
+  LIVEKIT_URL: z.string().regex(/^wss?:\/\//, 'Use a wss:// address').optional(), LIVEKIT_API_KEY: optional, LIVEKIT_API_SECRET: optional,
   MAX_IMAGE_MB: z.coerce.number().default(8),
   MAX_VIDEO_MB: z.coerce.number().default(50),
 })
@@ -63,6 +65,7 @@ export const config = {
   demo: c.DEMO_MODE === 'true',
   corsOrigins: c.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean),
   pushEnabled: Boolean(c.FCM_PROJECT_ID && c.FCM_CLIENT_EMAIL && c.FCM_PRIVATE_KEY),
+  roomsEnabled: Boolean(c.LIVEKIT_URL && c.LIVEKIT_API_KEY && c.LIVEKIT_API_SECRET),
   otp: { ttlMinutes: 5, resendSeconds: 60, maxAttempts: 5, perPhoneHour: 5, perPhoneDay: 10, perIpHour: 20 },
   session: { accessMinutes: 15, refreshDays: { android: 60, web: 30, admin: 1 }, graceSeconds: 20 },
   holdMinutes: 20,

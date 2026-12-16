@@ -1,15 +1,16 @@
 import { useNavigation, useRoute } from '@react-navigation/native';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GoldCard, Logo, Pill, Script } from '../components/brand';
 import { FadeIn, Pressy } from '../components/motion';
 import BannerSlider from '../components/BannerSlider';
+import LogoGrid from '../components/LogoGrid';
 import PagedList from '../components/PagedList';
 import PostCard, { compact } from '../components/PostCard';
 import { Art, Avatar, Button, Empty, Icon, Loading, MenuItem, Page, Problem, TextTabs, Txt } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { useAction, useGet, useMemberOnly, usePaged, usePlanOnly } from '../hooks';
+import { useAction, useFormat, useGet, useMemberOnly, usePaged, usePlanOnly } from '../hooks';
 import { api } from '../lib/api';
 import { openLink } from '../lib/links';
 import { colors, glow, gradients } from '../theme';
@@ -66,6 +67,7 @@ export function DiscoverScreen() {
   const { t } = useApp();
   const navigation = useNavigation();
   const go = (screen, params) => () => navigation.navigate(screen, params);
+  const { settings } = useApp();
   const tiles = [
     ['tv', 'tv', 'LiveTv', go('Live', { kind: 'tv' }), true],
     ['radio', 'radio', 'LiveRadio', go('Live', { kind: 'fm' }), true],
@@ -115,6 +117,8 @@ export function DiscoverScreen() {
         <Txt kind="heading" style={s.moreTitle}>
           {t('discover.more')}
         </Txt>
+        <MenuItem icon="map-pin" title={t('nearby.title')} detail={t('nearby.hint')} onPress={go('Nearby')} />
+        {settings.rooms_enabled ? <MenuItem icon="mic" title={t('room.title')} detail={t('room.hint')} onPress={go('Rooms')} /> : null}
         <MenuItem icon="trophy" title={t('discover.FanOfTheDay')} detail={t('discover.FanOfTheDayHint')} onPress={go('FanOfTheDay')} />
         <MenuItem icon="star" title={t('discover.Celebrities')} detail={t('discover.CelebritiesHint')} onPress={go('Celebrities')} />
         <MenuItem icon="newspaper" title={t('discover.News')} detail={t('discover.NewsHint')} onPress={go('News')} />
@@ -190,11 +194,13 @@ export function LiveScreen() {
   );
 }
 
-/** Film news: the team's news, and the film news websites the client chose. */
+/** Film news: the websites and newspapers the client chose, as logo cards like OTT, and the team's news. */
 export function MovieNewsScreen() {
   const { t, language } = useApp();
   const [tab, setTab] = useState('websites');
   const sites = useGet('/live-links?kind=website');
+  const papers = useGet('/live-links?kind=newspaper').data?.items ?? [];
+  const navigation = useNavigation();
   const items = sites.data?.items ?? [];
   const tabs = (
     <TextTabs
@@ -219,29 +225,98 @@ export function MovieNewsScreen() {
         {groups.map(group => (
           <View key={group} style={s.liveGroup}>
             {group ? <Txt kind="heading">{group}</Txt> : null}
-            {items
-              .filter(x => (x.group || '') === group)
-              .map((site, i) => (
-                <FadeIn key={site.id} index={i}>
-                  <GoldCard style={s.site}>
-                    <Txt style={s.siteNumber} color={colors.accent}>
-                      {i + 1}
-                    </Txt>
-                    <Logomark item={site} size={40} />
-                    <Txt kind="label" color={colors.cream} style={s.flex} numberOfLines={1}>
-                      {site.name}
-                    </Txt>
-                    <Pill title={t('movienews.visit')} onPress={() => openLink(site.url, t('error.link'))} />
-                  </GoldCard>
-                </FadeIn>
-              ))}
+            <LogoGrid items={items.filter(x => (x.group || '') === group)} onPress={site => openLink(site.url, t('error.link'))} />
           </View>
         ))}
+        {papers.length > 0 && (
+          <View style={s.papers}>
+            <View style={s.papersHead}>
+              <Icon name="newspaper" size={22} color={colors.accent} />
+              <Txt kind="title" accessibilityRole="header">
+                {t('movienews.newspapers')}
+              </Txt>
+            </View>
+            <Txt kind="small" color={colors.muted}>
+              {t('movienews.newspapersHint')}
+            </Txt>
+            {orderGroups(papers, language).map(group => (
+              <View key={group} style={s.liveGroup}>
+                <Txt kind="heading">{group}</Txt>
+                <LogoGrid
+                  role="button"
+                  items={papers
+                    .filter(x => (x.group || '') === group)
+                    .map(x => ({ ...x, detail: t(x.has_headlines ? 'movienews.headlines' : 'movienews.site') }))}
+                  onPress={paper =>
+                    paper.has_headlines
+                      ? navigation.navigate('Newspaper', { id: paper.id, name: paper.name })
+                      : openLink(paper.url, t('error.link'))
+                  }
+                />
+              </View>
+            ))}
+          </View>
+        )}
       </Page>
     </View>
   );
 }
 
+
+/** One newspaper: its latest film headlines. Each story opens on the newspaper's own site. */
+export function NewspaperScreen() {
+  const { t } = useApp();
+  const { ago } = useFormat();
+  const navigation = useNavigation();
+  const { id, name } = useRoute().params;
+  const result = useGet(`/newspapers/${id}`);
+  const paper = result.data;
+  useEffect(() => {
+    navigation.setOptions({ title: name });
+  }, [navigation, name]);
+  const open = url => openLink(url, t('error.link'));
+  return (
+    <Page result={result}>
+      {paper && (
+        <>
+          <GoldCard style={s.paper}>
+            <Logomark item={paper} size={52} />
+            <View style={s.flex}>
+              <Txt kind="label" color={colors.cream}>
+                {paper.name}
+              </Txt>
+              <Txt kind="small" color={colors.muted}>
+                {paper.group}
+              </Txt>
+            </View>
+            <Pill on icon="external-link" title={t('movienews.visit')} label={t('movienews.openPaper', { name: paper.name })} onPress={() => open(paper.url)} />
+          </GoldCard>
+          {paper.items.length === 0 && <Empty text={t('movienews.noHeadlines')} />}
+          {paper.items.map(item => (
+            <Pressy key={item.id} accessibilityRole="link" onPress={() => open(item.url)} scaleTo={0.98} style={s.headline}>
+              {item.image ? <Image source={{ uri: item.image }} style={s.headlineImage} /> : null}
+              <View style={s.flex}>
+                <Txt kind="label" color={colors.cream} numberOfLines={3}>
+                  {item.title}
+                </Txt>
+                {item.published_at ? (
+                  <Txt kind="small" color={colors.muted}>
+                    {ago(item.published_at)}
+                  </Txt>
+                ) : null}
+              </View>
+            </Pressy>
+          ))}
+          {paper.items.length > 0 && (
+            <Txt kind="small" color={colors.muted}>
+              {t('movienews.credit', { name: paper.name })}
+            </Txt>
+          )}
+        </>
+      )}
+    </Page>
+  );
+}
 
 // The client wants a poster tap to go straight to booking: the link for the chosen city first, BookMyShow before
 // other sites, and the movie page only when there is no link at all.
@@ -537,6 +612,11 @@ export function ClubCategoryScreen() {
 }
 
 const s = StyleSheet.create({
+  papers: { gap: 14, marginTop: 10, paddingTop: 18, borderTopWidth: 1, borderTopColor: colors.line },
+  papersHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  paper: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
+  headline: { flexDirection: 'row', gap: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.line },
+  headlineImage: { width: 104, height: 70, borderRadius: 10, backgroundColor: colors.raised },
   flex: { flex: 1 },
   flexPage: { flex: 1, backgroundColor: colors.page },
   bold: { fontWeight: '700' },
@@ -608,8 +688,6 @@ const s = StyleSheet.create({
   rowLine: { borderTopWidth: 1, borderTopColor: colors.line },
   liveBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: '#E81E2A' },
   liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#fff' },
-  site: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, marginBottom: 8 },
-  siteNumber: { width: 22, fontSize: 15, fontWeight: '800', textAlign: 'center' },
   ticketHead: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8 },
   searchInput: { flex: 1, minHeight: 48, color: colors.cream, fontSize: 15 },
   cityRow: { gap: 8, paddingHorizontal: 12, paddingBottom: 6 },

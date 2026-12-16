@@ -5,6 +5,7 @@ import { notify } from '../lib/notify.js'
 import { badgesOf, blockedIds, VISIBLE_ACCOUNT } from '../lib/people.js'
 import { award, qualifyReferral } from '../lib/points.js'
 import { api } from '../lib/route.js'
+import { pairKey } from './friends.js'
 import { posterOf } from './content.js'
 import { currentSubscription } from './payments.js'
 import { badRequest, byId, forbidden, httpsUrl, id, idParams, like, notFound, pageQuery, paginate, paginatePipeline, setting, text } from '../lib/util.js'
@@ -561,10 +562,11 @@ w.get('/follows/blocked', { summary: 'Accounts you blocked', auth: 'user', query
     sort: { created_at: -1, blocked_id: 1 },
     map: async (rows) => { const a = await authorsOf(rows.map((b) => b.blocked_id)); return rows.map((b) => a.get(b.blocked_id)).filter(Boolean) },
   }))
-w.put('/follows/blocked/:id', { summary: 'Block an account. This also removes follows in both directions.', auth: 'user', params: idParams }, ({ user, params }) => transaction(async (tx) => {
+w.put('/follows/blocked/:id', { summary: 'Block an account. This also ends a friendship, and removes follows in both directions.', auth: 'user', params: idParams }, ({ user, params }) => transaction(async (tx) => {
   if (params.id === user.id) throw badRequest('You cannot block yourself.')
   await lockPair(tx, user.id, params.id)
   await tx.insertIfNew('blocks', { blocker_id: user.id, blocked_id: params.id }, {})
+  await tx.remove('friendships', { pair_key: pairKey(user.id, params.id) })
   await tx.removeMany('follows', { $or: [{ follower_id: user.id, followee_id: params.id }, { follower_id: params.id, followee_id: user.id }] })
 }))
 w.del('/follows/blocked/:id', { summary: 'Unblock an account', auth: 'user', params: idParams }, async ({ user, params }) => {

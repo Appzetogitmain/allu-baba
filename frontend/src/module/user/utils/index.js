@@ -53,6 +53,10 @@ export function inDays(days) {
 /** Returns the page for a notification. The API still checks access to whatever it opens. */
 export function notificationTarget(data = {}) {
   if (data.postId) return `/posts/${data.postId}`
+  if (data.chatWith) return `/chats/${data.chatWith}`
+  if (data.friendRequest) return '/chats?tab=requests'
+  if (data.roomId) return `/rooms/${data.roomId}`
+  if (data.cricket) return '/cricket'
   if (data.clubId) return `/clubs/${data.clubId}`
   if (data.jobId) return `/jobs/${data.jobId}`
   if (data.newsId) return `/news/${data.newsId}`

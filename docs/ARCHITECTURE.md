@@ -47,6 +47,9 @@ On phones, the website should look exactly like the app. The website is plain Re
 | Points and audit records can't be edited | Database triggers. Corrections are new, opposite entries. |
 | Outgoing links | Admin-managed links must be https on an approved domain. Most are checked when saved, and ticket, OTT and TV links are checked again when shown. |
 | Who can post in fan clubs, use animated reactions and hide club posts | Plan switches, read by `currentSubscription()` in `modules/payments.js`. Posting is checked in `modules/social.js`, and hiding in `modules/clubs.js`. |
+| Who can speak in a fan meeting room | `modules/rooms.js`. Seats are rows in `club_room_people`, and a unique index stops two people getting one seat. LiveKit only carries the voices, and is told who may speak. Nothing is recorded. |
+| Who can write to whom | `canWrite()` in `modules/friends.js`: friends only. Blocking ends the friendship and hides the chat. |
+| What others see of an address | Only the city (if the member shows it) and a distance band from the pincode area, from `/profiles/nearby`. The address itself is only in `/users/me` and the admin panel. |
 | One official club per star | The `fan_clubs_one_official` database index. Signing up joins the chosen star's club (`joinFanClub` in `modules/users.js`). |
 | Hidden posts can be appealed and restored | Super members' hides are `super_hide` entries in `moderation_actions`, so appeals and club admins can reverse them. |
 
@@ -60,6 +63,10 @@ On phones, the website should look exactly like the app. The website is plain Re
 - **Mock services:** sign-in codes and payments can only be mocked when `NODE_ENV` is exactly `development` or `test`. Anything else counts as production.
 
 ## Good to know
+
+- Cricket alerts use ESPNcricinfo's free scores feed, because Cricbuzz has no free feed and its terms don't allow copying. The feed has no result text, so alerts say only what the scores prove: started, new innings, or one side passing the other.
+- Newspaper headlines come from each paper's public RSS feed (`lib/newspapers.js`). Only the headline, picture address and link are shown. Check each paper's terms before charging for this.
+- Chats and meeting rooms refresh every few seconds instead of holding a connection open, so they work through the Vercel proxy.
 
 - Rate limits (except the sign-in code limits, which use the database) are kept in each server's memory. **With more than one API server, use a shared store such as Redis.**
 - The scheduler runs inside the API every 30 seconds. Its tasks are safe to repeat. Whether a plan, placement or job is active depends on the current time, so nothing stays open if the scheduler stops.

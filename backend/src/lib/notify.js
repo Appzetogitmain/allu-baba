@@ -5,7 +5,7 @@ import { log } from './util.js'
 
 export const CATEGORIES = {
   social: { essential: false }, clubs: { essential: false }, jobs: { essential: false }, news: { essential: false },
-  featured: { essential: false }, points: { essential: false },
+  featured: { essential: false }, points: { essential: false }, cricket: { essential: false }, chats: { essential: false },
   payments: { essential: true }, account: { essential: true },
 }
 
@@ -17,6 +17,9 @@ const T = {
   follow: ['social', 'New follower', '{name} started following you', 'కొత్త ఫాలోవర్', '{name} మిమ్మల్ని ఫాలో అవుతున్నారు'],
   follow_request: ['social', 'Follow request', '{name} asked to follow you', 'ఫాలో అభ్యర్థన', '{name} మిమ్మల్ని ఫాలో అవ్వాలనుకుంటున్నారు'],
   follow_accepted: ['social', 'Request accepted', '{name} accepted your follow request', 'అభ్యర్థన అంగీకరించారు', '{name} మీ ఫాలో అభ్యర్థనను అంగీకరించారు'],
+  friend_request: ['social', 'Friend request', '{name} wants to be your friend', 'స్నేహ అభ్యర్థన', '{name} మీ స్నేహితులు కావాలనుకుంటున్నారు'],
+  friend_accepted: ['social', 'You are friends now', '{name} accepted your friend request. Say hello!', 'మీరిప్పుడు స్నేహితులు', '{name} మీ స్నేహ అభ్యర్థనను అంగీకరించారు. హలో చెప్పండి!'],
+  message: ['chats', '{name}', 'Sent you a message', '{name}', 'మీకు సందేశం పంపారు'],
   club_approved: ['clubs', 'Fan club approved', '{club} is now live', 'ఫ్యాన్ క్లబ్ ఆమోదించబడింది', '{club} ఇప్పుడు అందుబాటులో ఉంది'],
   club_rejected: ['clubs', 'Fan club not approved', '{club}: {reason}', 'ఫ్యాన్ క్లబ్ ఆమోదించలేదు', '{club}: {reason}'],
   club_join_request: ['clubs', 'Join request', '{name} asked to join {club}', 'చేరిక అభ్యర్థన', '{name} {club}లో చేరాలనుకుంటున్నారు'],
@@ -24,6 +27,10 @@ const T = {
   club_join_rejected: ['clubs', 'Join request declined', 'Your request to join {club} was declined', 'అభ్యర్థన తిరస్కరించబడింది', '{club}లో చేరే మీ అభ్యర్థన తిరస్కరించబడింది'],
   club_admin: ['clubs', 'Club admin update', 'Your admin role in {club} has changed', 'క్లబ్ అడ్మిన్ మార్పు', '{club}లో మీ అడ్మిన్ పాత్ర మారింది'],
   club_announcement: ['clubs', '{club}', 'New announcement from the club', '{club}', 'క్లబ్ నుండి కొత్త ప్రకటన'],
+  club_room: ['clubs', 'Live now: {title}', '{name} started a meeting room in {club}. Come in and take a seat.', 'ఇప్పుడు లైవ్: {title}', '{name} {club}లో మీటింగ్ రూమ్ ప్రారంభించారు. లోపలికి రండి, సీటు తీసుకోండి.'],
+  cricket_start: ['cricket', '{match}', 'The match has started. Follow the live score.', '{match}', 'మ్యాచ్ మొదలైంది. లైవ్ స్కోర్ చూడండి.'],
+  cricket_innings: ['cricket', '{match}', '{other} made {score}. {batting} are batting now.', '{match}', '{other} స్కోరు {score}. ఇప్పుడు {batting} బ్యాటింగ్ చేస్తోంది.'],
+  cricket_passed: ['cricket', '{match}', '{batting} {score} have gone past {other} {target}.', '{match}', '{batting} {score} తో {other} {target} ను దాటింది.'],
   job_approved: ['jobs', 'Job published', '{job} is now live', 'ఉద్యోగం ప్రచురించబడింది', '{job} ఇప్పుడు అందుబాటులో ఉంది'],
   job_rejected: ['jobs', 'Job not approved', '{job}: {reason}', 'ఉద్యోగం ఆమోదించలేదు', '{job}: {reason}'],
   job_correction_requested: ['jobs', 'Job needs changes', '{job}: {reason}', 'ఉద్యోగంలో మార్పులు అవసరం', '{job}: {reason}'],

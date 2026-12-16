@@ -1051,3 +1051,78 @@
 }
 @keyframes payment-turn { to { rotate: 360deg; } }
 @keyframes payment-ripple { from { opacity: .7; scale: 1; } to { opacity: 0; scale: 1.6; } }
+
+/* ── Newspapers, movies or cricket, fans near you and meeting rooms (the client's requests of 16 Dec 2026). ── */
+.web {
+  .logo-name { font-size: 14px; line-height: 19px; font-weight: 600; }
+  .papers { display: flex; flex-direction: column; gap: 14px; margin-top: 10px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .papers-head { display: flex; flex-direction: row; align-items: center; gap: 8px; h2 { margin: 0; } }
+  .paper { flex-direction: row; align-items: center; gap: 12px; padding: 12px; h1 { margin: 0; } }
+  .headline { display: flex; flex-direction: row; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); text-align: left; img { flex: none; width: 104px; height: 70px; object-fit: cover; border-radius: 10px; background: var(--raised); } img[hidden] { display: none; } }
+
+  .modes { display: flex; flex-direction: row; gap: 4px; margin: 0 12px; padding: 4px; border: 1px solid var(--accent); border-radius: 26px; background: var(--surface); }
+  .mode { flex: 1 1 0; flex-direction: row; align-items: center; justify-content: center; gap: 8px; min-height: 42px; border-radius: 21px; color: var(--ink); .txt { color: inherit; } }
+  .mode-on { background: var(--gold); color: var(--onAccent); box-shadow: var(--glow-soft); }
+  .home-cricket-page { padding-top: 4px; }
+
+  .nearby-prompt-link { display: block; margin: 0 12px; text-align: left; }
+  .nearby-prompt { flex-direction: row; align-items: center; gap: 12px; padding: 12px; }
+  .nearby-strip { display: flex; flex-direction: row; gap: 12px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+  .nearby-fan { flex: none; align-items: center; gap: 3px; width: 84px; text-align: center; }
+  .nearby-ring { display: block; padding: 2px; border: 2px solid var(--accent); border-radius: 32px; box-shadow: var(--glow-soft); .avatar { display: flex; } }
+  .nearby-name { max-width: 84px; font-size: 12px; line-height: 16px; }
+  .nearby-distance { font-size: 11px; line-height: 15px; }
+  .nearby-filters { display: flex; flex-direction: column; gap: 8px; padding: 10px 0; }
+  .nearby-right { display: flex; flex-direction: column; align-items: flex-end; max-width: 120px; }
+
+  .room-card-link { display: block; width: 100%; text-align: left; }
+  .room-card { flex-direction: row; align-items: center; gap: 12px; padding: 12px; }
+  .room-card-ring { flex: none; display: block; padding: 2px; border: 2px solid var(--red); border-radius: 30px; .avatar { display: flex; } }
+  .room-card-top { display: flex; flex-direction: row; align-items: center; gap: 8px; }
+  .room-card-go { flex: none; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 20px; background: var(--accent); }
+  .home-rooms { display: flex; flex-direction: column; gap: 10px; padding: 0 12px; }
+  .room-page { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+  .room-content { display: flex; flex: 1; flex-direction: column; gap: 18px; padding: 16px; h1, h2 { margin: 0; } }
+  .room-status { display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+  .room-host { align-items: center; align-self: center; gap: 4px; }
+  .room-host-ring, .room-seat-ring { position: relative; display: flex; align-items: center; justify-content: center; border-radius: 50%; transition: border-color .15s, box-shadow .15s; }
+  .room-host-ring { padding: 3px; border: 3px solid var(--accent); box-shadow: var(--glow-soft); }
+  .room-host-name { display: flex; flex-direction: row; align-items: center; gap: 5px; }
+  .room-seats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 4px; }
+  .room-seat { align-items: center; gap: 5px; min-width: 0; }
+  .room-seat-ring { width: 70px; height: 70px; border: 2px dashed var(--border); background: var(--surface); &.taken { border-style: solid; border-color: var(--accent); } }
+  .speaking { border-color: var(--good) !important; box-shadow: 0 0 14px rgba(76, 208, 125, .7) !important; }
+  .room-seat-name { max-width: 80px; font-size: 12px; line-height: 16px; text-align: center; }
+  .room-muted { position: absolute; right: -2px; bottom: -2px; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 11px; background: #7A2E22; color: #fff; }
+  .room-requests { gap: 10px; padding: 12px; }
+  .room-answer { align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 20px; background: var(--raised); color: var(--ink); &.yes { background: var(--accent); color: var(--onAccent); } }
+  .room-listeners { display: flex; flex-direction: column; gap: 10px; }
+  .room-listener-grid { display: flex; flex-flow: row wrap; gap: 12px; }
+  .room-listener { align-items: center; gap: 3px; width: 58px; .room-seat-name { max-width: 58px; } }
+  .room-bar { position: sticky; bottom: 0; display: flex; flex-direction: row; gap: 8px; padding: 10px 12px calc(env(safe-area-inset-bottom) + 10px); border-top: 1px solid var(--line); background: var(--surface); > * { flex: 1 1 0; min-width: 0; padding: 0 8px; white-space: nowrap; } .button-text { font-size: 14px; } }
+  @media (min-width: 900px) { .modes, .nearby-prompt-link { margin-left: 0; margin-right: 0; } .nearby-strip, .home-rooms { padding-left: 0; padding-right: 0; } }
+}
+
+/* ── Friends and chat (the client's request of 16 Dec 2026). ── */
+.web {
+  .chat-row { display: flex; flex-direction: row; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); text-align: left; }
+  .chat-row-line { display: flex; flex-direction: row; align-items: center; gap: 8px; }
+  .chat-time { font-size: 11px; line-height: 15px; white-space: nowrap; }
+  .chat-count { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--accent); color: var(--onAccent); font-size: 12px; font-weight: 700; }
+  .chat { display: flex; flex-direction: column; height: calc(100dvh - 64px - env(safe-area-inset-top)); }
+  .chat-person { display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 8px 16px; border-bottom: 1px solid var(--line); text-align: left; h1 { margin: 0; } }
+  .chat-messages { display: flex; flex: 1; flex-direction: column; gap: 6px; min-height: 0; padding: 10px 12px; overflow-y: auto; overscroll-behavior: contain; &::before { content: ''; margin-top: auto; } }
+  .chat-start, .chat-older { align-self: center; padding: 14px 24px; text-align: center; }
+  .chat-day { align-self: center; margin: 8px 0; padding: 3px 10px; border-radius: 10px; background: var(--surface); font-size: 11px; line-height: 16px; }
+  .chat-line { display: flex; flex-direction: row; align-items: center; gap: 4px; &.mine { flex-direction: row-reverse; } }
+  .chat-bubble { display: flex; flex-direction: column; gap: 3px; max-width: 78%; padding: 8px 12px; border-radius: 16px 16px 16px 4px; background: var(--raised); color: var(--cream); .txt { color: inherit; } .chat-time { opacity: .7; } &.waiting { opacity: .6; } &.is-sticker { padding: 0; background: none !important; color: var(--muted) !important; } }
+  .mine .chat-bubble { border-radius: 16px 16px 4px 16px; background: var(--accent); color: var(--onAccent); }
+  .chat-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .chat-deleted { font-style: italic; opacity: .75; }
+  .chat-image { display: block; width: 240px; max-width: 100%; border-radius: 12px; object-fit: cover; background: var(--surface); }
+  .chat-sticker { width: 120px; height: 120px; object-fit: contain; }
+  .chat-options { opacity: .5; &:hover, &:focus-visible { opacity: 1; } }
+  .chat-composer { display: flex; flex-direction: column; gap: 8px; padding: 8px 12px calc(env(safe-area-inset-bottom) + 8px); border-top: 1px solid var(--line); background: var(--surface); }
+  .chat-input { flex: 1; min-width: 0; min-height: 42px; max-height: 120px; padding: 9px 14px; border: 1px solid var(--border); border-radius: 21px; background: var(--page); color: var(--cream); font: inherit; resize: none; field-sizing: content; &:focus { outline: none; border-color: var(--accent); } }
+  .chat-send { display: flex; flex: none; align-items: center; justify-content: center; width: 42px; height: 42px; border: 0; border-radius: 21px; background: var(--accent); color: var(--onAccent); cursor: pointer; &:disabled { background: var(--raised); color: var(--muted); cursor: default; } }
+}

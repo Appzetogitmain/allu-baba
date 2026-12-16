@@ -13,6 +13,8 @@
     "test:live": "node -e \"process.env.LIVE_API='1';require('child_process').spawn(process.execPath,['node_modules/jest/bin/jest.js','live','--forceExit'],{stdio:'inherit',env:process.env}).on('exit',c=>process.exit(c))\""
   },
   "dependencies": {
+    "@livekit/react-native": "^3.2.0",
+    "@livekit/react-native-webrtc": "^150.2.0",
     "@react-native-async-storage/async-storage": "^3.1.1",
     "@react-native-firebase/app": "^27.2.0",
     "@react-native-firebase/messaging": "^27.2.0",
@@ -22,6 +24,7 @@
     "@react-navigation/native": "^7.5.2",
     "@react-navigation/native-stack": "^7.21.1",
     "@tanstack/react-query": "^5.108.4",
+    "livekit-client": "^2.26.3",
     "react": "19.3.0",
     "react-native": "0.88.1",
     "react-native-image-picker": "^8.3.0",

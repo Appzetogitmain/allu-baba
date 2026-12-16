@@ -1,9 +1,11 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Image,
   Modal,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
@@ -14,8 +16,11 @@ import { GoldCard, Logo, Pill, Verified } from '../components/brand';
 import { FadeIn, Pressy, reduceMotion, Wiggle } from '../components/motion';
 import PagedList from '../components/PagedList';
 import PostCard from '../components/PostCard';
-import { MatchCard } from './CricketScreen';
-import { Avatar, Fade, GoldFill, Icon, MenuItem, Txt } from '../components/ui';
+import { useChatCount } from './ChatScreens';
+import { CricketBody, MatchCard, useCricket } from './CricketScreen';
+import { NearbyStrip } from './NearbyScreen';
+import { RoomCard } from './RoomScreens';
+import { Avatar, Fade, GoldFill, Icon, Loading, MenuItem, Problem, Txt } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { useAction, useGet, useMemberOnly, usePaged } from '../hooks';
 import { api } from '../lib/api';
@@ -131,6 +136,7 @@ function Hero({ onMenu }) {
   const scroller = useRef(null);
   const alerts = usePaged('/notifications', {}, { enabled: ready, refetchInterval: 120000 });
   const unread = (ready && alerts.data?.pages[0]?.unread) || 0;
+  const chats = useChatCount();
 
   useEffect(() => {
     if (banners.length < 2 || reduceMotion()) return undefined;
@@ -180,6 +186,12 @@ function Hero({ onMenu }) {
         <TopButton icon="menu" label={t('home.menu')} onPress={onMenu} />
         <View style={s.flex} pointerEvents="none" />
         <TopButton icon="search" label={t('screen.search')} onPress={() => navigation.navigate('Search')} />
+        <TopButton
+          icon="message-circle"
+          label={t('chat.title')}
+          count={chats > 99 ? '99+' : chats || null}
+          onPress={() => memberOnly(() => navigation.navigate('Chats'))}
+        />
         <TopButton
           icon="bell"
           label={t('tabs.Alerts')}
@@ -355,6 +367,82 @@ function CricketCard() {
   );
 }
 
+/** Meetings that are live right now, in this member's clubs first. */
+function LiveRooms() {
+  const { t, settings } = useApp();
+  const rooms = useGet('/rooms', { enabled: Boolean(settings.rooms_enabled), refetchInterval: 60_000 }).data?.items ?? [];
+  if (!settings.rooms_enabled || !rooms.length) return null;
+  return (
+    <View style={s.section}>
+      <View style={s.sectionHead}>
+        <Icon name="mic" size={19} color={colors.cream} />
+        <Txt kind="label" color={colors.cream} style={s.flex}>
+          {t('room.live')}
+        </Txt>
+      </View>
+      <View style={s.rooms}>
+        {rooms.slice(0, 3).map(room => (
+          <RoomCard key={room.id} room={room} />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const MODES = [
+  ['movies', 'film'],
+  ['cricket', 'trophy'],
+];
+/** Switches Home between movies and cricket (the client's request of 16 Dec 2026). The choice is remembered. */
+function ModeSwitch({ mode, onChange }) {
+  const { t } = useApp();
+  return (
+    <View style={s.modes} accessibilityRole="tablist" accessibilityLabel={t('home.switch')}>
+      {MODES.map(([id, icon]) => {
+        const on = mode === id;
+        return (
+          <Pressy key={id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(id)} scaleTo={0.96} style={[s.mode, on && s.modeOn]}>
+            {on && <GoldFill />}
+            <Icon name={icon} size={18} color={on ? colors.onAccent : colors.ink} />
+            <Txt kind="label" color={on ? colors.onAccent : colors.ink}>
+              {t(`home.${id}`)}
+            </Txt>
+          </Pressy>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Home switched to cricket: the same banners and menu, then the Cricket section. */
+function CricketHome({ top }) {
+  const insets = useSafeAreaInsets();
+  const result = useCricket();
+  const [pulling, setPulling] = useState(false);
+  const refresh = async () => {
+    setPulling(true);
+    await result.refetch();
+    setPulling(false);
+  };
+  return (
+    <ScrollView
+      contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+      refreshControl={<RefreshControl refreshing={pulling} onRefresh={refresh} colors={[colors.accent]} />}
+    >
+      {top}
+      {result.data ? (
+        <View style={s.cricketBody}>
+          <CricketBody data={result.data} />
+        </View>
+      ) : result.error ? (
+        <Problem error={result.error} onRetry={result.refetch} />
+      ) : (
+        <Loading />
+      )}
+    </ScrollView>
+  );
+}
+
 /** Following, Latest, Popular, Trending and Tags. The chosen one is gold. */
 function FeedTabs({ feed, onChange }) {
   const { t } = useApp();
@@ -458,9 +546,10 @@ export function PremiumCard() {
 }
 
 // In the order of the "Three Lines" menu in the client's Excel sheet (3 Dec 2026), then the extras.
-// [icon, title, screen, members only, params]. The website has the same list in layouts/UserLayout.jsx.
+// [icon, title, screen, members only, params, a setting that must be on]. The website has the same list in layouts/UserLayout.jsx.
 const MENU = [
   ['user', 'me.title', 'Me', true],
+  ['message-circle', 'chat.title', 'Chats', true],
   ['ticket', 'discover.Tickets', 'Tickets'],
   ['tv', 'discover.LiveTv', 'Live', false, { kind: 'tv' }],
   ['radio', 'discover.LiveRadio', 'Live', false, { kind: 'fm' }],
@@ -471,6 +560,8 @@ const MENU = [
   ['film', 'discover.Movies', 'Movies'],
   ['briefcase-business', 'discover.Jobs', 'Jobs'],
   ['users-round', 'tabs.Clubs', 'Clubs'],
+  ['mic', 'room.title', 'Rooms', true, undefined, 'rooms_enabled'],
+  ['map-pin', 'nearby.title', 'Nearby', true],
   ['trophy', 'discover.FanOfTheDay', 'FanOfTheDay'],
   ['crown', 'membership.title', 'Membership', true],
   ['coins', 'points.title', 'Points', true],
@@ -484,7 +575,7 @@ const MENU = [
 
 /** The menu behind the button at the top left. */
 function Menu({ onClose }) {
-  const { t, user, ready } = useApp();
+  const { t, user, ready, settings } = useApp();
   const navigation = useNavigation();
   const memberOnly = useMemberOnly();
   const insets = useSafeAreaInsets();
@@ -517,7 +608,7 @@ function Menu({ onClose }) {
             </View>
           </Pressable>
           <ScrollView>
-            {MENU.map(([icon, title, screen, members, params]) => (
+            {MENU.filter(item => !item[5] || settings[item[5]]).map(([icon, title, screen, members, params]) => (
               <MenuItem key={title} icon={icon} title={t(title)} onPress={() => go(screen, members, params)} />
             ))}
           </ScrollView>
@@ -536,6 +627,16 @@ export function HomeScreen() {
   const [chosen, setFeed] = useState(null);
   const [tag, setTag] = useState(null);
   const [menu, setMenu] = useState(false);
+  const [mode, setMode] = useState('movies');
+  useEffect(() => {
+    AsyncStorage.getItem('home_mode')
+      .then(saved => saved === 'cricket' && setMode(saved))
+      .catch(() => {});
+  }, []);
+  const changeMode = next => {
+    setMode(next);
+    AsyncStorage.setItem('home_mode', next).catch(() => {});
+  };
   const feed = chosen ?? (ready ? 'following' : 'latest');
   const tags = useGet('/posts/trending').data?.items ?? [];
   const activeTag = feed === 'tags' ? tag ?? tags[0]?.tag : null;
@@ -550,6 +651,20 @@ export function HomeScreen() {
       {index === 0 && offerPremium && <PremiumCard />}
     </>
   );
+  const top = (
+    <View style={s.header}>
+      <Hero onMenu={() => setMenu(true)} />
+      <ModeSwitch mode={mode} onChange={changeMode} />
+    </View>
+  );
+  if (mode === 'cricket') {
+    return (
+      <View style={s.page}>
+        <CricketHome top={top} />
+        {menu && <Menu onClose={() => setMenu(false)} />}
+      </View>
+    );
+  }
   return (
     <View style={s.page}>
       <PagedList
@@ -559,8 +674,10 @@ export function HomeScreen() {
         empty={feed === 'tags' && !tags.length ? t('feed.noTags') : t(feed === 'following' ? 'feed.emptyFollowing' : 'feed.empty')}
         header={
           <View style={s.header}>
-            <Hero onMenu={() => setMenu(true)} />
+            {top}
+            <LiveRooms />
             <ClubStrip />
+            <NearbyStrip />
             <CricketCard />
             <FeedTabs feed={feed} onChange={choose} />
             {feed === 'tags' && tags.length > 0 && (
@@ -700,4 +817,18 @@ const s = StyleSheet.create({
   menu: { width: '80%', maxWidth: 340, backgroundColor: colors.page, borderRightWidth: 1, borderRightColor: colors.border },
   menuMe: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderBottomWidth: 1, borderBottomColor: colors.line },
   cricket: { paddingHorizontal: 16 },
+  cricketBody: { gap: 18, paddingHorizontal: 16 },
+  rooms: { gap: 10, paddingHorizontal: 12 },
+  modes: {
+    flexDirection: 'row',
+    gap: 4,
+    marginHorizontal: 12,
+    padding: 4,
+    borderRadius: 26,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    backgroundColor: colors.surface,
+  },
+  mode: { flex: 1, minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 21, overflow: 'hidden' },
+  modeOn: { boxShadow: glow.soft },
 });

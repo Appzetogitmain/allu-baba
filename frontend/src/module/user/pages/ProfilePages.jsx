@@ -7,6 +7,7 @@ import { PersonRow } from '../components/shared'
 import { Avatar, Button, Empty, Loading, MenuItem, Page, Problem, Row, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
 import { shareProfile } from '../utils'
+import { FriendActions } from './ChatPages'
 import { MyActions, ProfileHero } from './MyProfile'
 import { useAction, useGet, useGoBack, useMemberOnly, usePaged } from '../hooks'
 
@@ -26,8 +27,9 @@ function OtherActions({ profile }) {
   const followText = { accepted: 'profile.unfollow', pending: 'profile.requested' }[profile.follow_status] ?? 'profile.follow'
   return (
     <>
+      <FriendActions profile={profile} />
       <div className="profile-actions">
-        <Button kind={profile.follow_status ? 'secondary' : 'primary'} title={t(followText)} busy={follow.isPending} onClick={() => memberOnly(() => follow.mutate())} className="profile-action" />
+        <Button kind="secondary" title={t(followText)} busy={follow.isPending} onClick={() => memberOnly(() => follow.mutate())} className="profile-action" />
         <Button kind="secondary" icon="share-2" title={t('me.share')} className="profile-action profile-share"
           onClick={() => shareProfile(t, profile).then((copied) => copied && Alert.alert(t('web.copied')))} />
       </div>

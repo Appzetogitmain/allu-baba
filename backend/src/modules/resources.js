@@ -159,9 +159,11 @@ const RESOURCES = {
       kind: z.enum(LIVE_KINDS), group: opt(80), name: text(120), description: opt(300), url: httpsUrl.nullish(), language: language.nullish(),
       // The address of the live stream itself (HLS .m3u8 or an audio stream), which the apps play in place.
       stream_url: httpsUrl.nullish(),
+      // A newspaper's public RSS feed, for its latest headlines.
+      feed_url: httpsUrl.nullish(),
       logo_media_id: optId, is_active: bool, sort_order: order,
     },
-    defaults: { group: '', description: '', url: null, stream_url: null, language: null, logo_media_id: null, is_active: true, sort_order: 0 },
+    defaults: { group: '', description: '', url: null, stream_url: null, feed_url: null, language: null, logo_media_id: null, is_active: true, sort_order: 0 },
   },
   'youtube-channels': {
     collection: 'youtube_channels', permission: 'discovery', title: 'name',

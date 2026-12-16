@@ -1,5 +1,5 @@
 import { useNavigation } from '@react-navigation/native';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -36,6 +36,8 @@ import { colors, glow } from '../theme';
 // Matches module/user/pages/ProfileForm.jsx on the website, so change both together.
 
 const SITES = {
+  instagram: 'https://www.instagram.com/',
+  youtube: 'https://www.youtube.com/@',
 };
 
 /** Members can type their Instagram or YouTube name, or paste a link. Both are saved as a link. */
@@ -48,7 +50,7 @@ export function socialUrl(value, site) {
     .replace(/\/?(www\.)?(instagram|youtube)\.com\/?$/i, '')
     .replace(/^@/, '')
     .replace(/\/+$/, '');
-  return name ? SITES[site].base + name : '';
+  return name ? SITES[site] + name : '';
 }
 /** The name part of a saved link, to show in the form. */
 export const handleOf = url =>
@@ -267,6 +269,10 @@ export function ProfileForm({ mode }) {
     username: register ? '' : user.username,
     designation_id: user.designation_id ?? '',
     city: user.city ?? '',
+    pincode: user.pincode ?? '',
+    address_line: user.address_line ?? '',
+    area: user.area ?? '',
+    state: user.state ?? '',
     show_city: user.show_city ?? true,
     is_private: user.is_private ?? false,
     gender: ['male', 'female', 'other'].includes(user.gender) ? user.gender : '',
@@ -283,6 +289,21 @@ export function ProfileForm({ mode }) {
     avatar_media_id: user.avatar_media_id ?? null,
   }));
   const set = key => value => setForm(current => ({ ...current, [key]: value }));
+
+  // A full pincode fills in the city and state, unless someone typed their own.
+  const place = useGet(`/pincodes/${form.pincode}`, { enabled: /^[1-9]\d{5}$/.test(form.pincode), retry: false, staleTime: Infinity });
+  const filled = useRef({ city: '', state: '' });
+  const found = place.data;
+  useEffect(() => {
+    if (!found) return;
+    const before = filled.current;
+    filled.current = { city: found.city, state: found.state };
+    setForm(current => ({
+      ...current,
+      city: !current.city || current.city === before.city ? found.city : current.city,
+      state: !current.state || current.state === before.state ? found.state : current.state,
+    }));
+  }, [found]);
 
   // New members start as a Fan.
   const designationId =
@@ -312,6 +333,10 @@ export function ProfileForm({ mode }) {
         username: form.username,
         designation_id: designationId || null,
         city: form.city,
+        pincode: form.pincode,
+        address_line: form.address_line,
+        area: form.area,
+        state: form.state,
         show_city: form.show_city,
         is_private: form.is_private,
         preferred_language: language,
@@ -344,6 +369,14 @@ export function ProfileForm({ mode }) {
   const leave = useAction(() => signOut());
   const complete =
     form.display_name.trim().length >= 2 && form.username.trim().length >= 3 && form.gender && form.fan_of_celebrity_id;
+
+  // New members give their pincode. Members from before can leave it empty.
+  const pincodeOk = /^[1-9]\d{5}$/.test(form.pincode) || (!register && !form.pincode);
+  const submit = () => {
+    if (!complete) Alert.alert(t('reg.missing'));
+    else if (!pincodeOk) Alert.alert(t('reg.missingPincode'));
+    else save.mutate();
+  };
 
   const designation = designations.find(d => d.id === designationId);
   // Free titles are for everyone, Premium ones need a plan and Super Premium ones the Super plan.
@@ -475,9 +508,46 @@ export function ProfileForm({ mode }) {
         <FormRow icon="briefcase-business" label={t('reg.designation')} onPress={() => setSheet('designation')}>
           <Chosen text={designation ? pick(designation, 'name') : t('reg.choose')} />
         </FormRow>
+        {/* The default address (the client's request of 16 Dec 2026). The pincode comes first, because it fills in the rest. */}
+        <View style={s.fanTitle}>
+          <Icon name="house" size={17} color={colors.accent} />
+          <Txt kind="label" color={colors.cream}>
+            {t('reg.address')}
+          </Txt>
+        </View>
+        <FormRow icon="map-pin" label={t('reg.pincode')} hint={place.error?.status === 404 ? t('reg.pincodeUnknown') : undefined}>
+          <RowInput
+            value={form.pincode}
+            onChangeText={v => set('pincode')(v.replace(/\D/g, ''))}
+            keyboardType="number-pad"
+            maxLength={6}
+            autoComplete="postal-code"
+            placeholder={t('reg.pincodeHint')}
+            accessibilityLabel={t('reg.pincode')}
+          />
+        </FormRow>
+        <FormRow icon="house" label={t('reg.addressLine')}>
+          <RowInput
+            value={form.address_line}
+            onChangeText={set('address_line')}
+            maxLength={200}
+            autoComplete="street-address"
+            placeholder={t('common.optional')}
+            accessibilityLabel={t('reg.addressLine')}
+          />
+        </FormRow>
+        <FormRow icon="map-pin" label={t('reg.area')}>
+          <RowInput value={form.area} onChangeText={set('area')} maxLength={80} placeholder={t('common.optional')} accessibilityLabel={t('reg.area')} />
+        </FormRow>
         <FormRow icon="map-pin" label={t('reg.city')}>
           <RowInput value={form.city} onChangeText={set('city')} maxLength={80} accessibilityLabel={t('reg.city')} />
         </FormRow>
+        <FormRow icon="map-pin" label={t('reg.state')}>
+          <RowInput value={form.state} onChangeText={set('state')} maxLength={80} accessibilityLabel={t('reg.state')} />
+        </FormRow>
+        <Txt kind="small" color={colors.muted}>
+          {t('reg.addressNote')}
+        </Txt>
         {/* Two small switches side by side instead of two tall rows. */}
         <View style={s.switches}>
           <View style={s.switchCell}>
@@ -646,7 +716,7 @@ export function ProfileForm({ mode }) {
           title={register ? t('reg.register') : t('common.save')}
           icon={register ? 'user-plus' : 'check'}
           busy={save.isPending}
-          onPress={() => (complete ? save.mutate() : Alert.alert(t('reg.missing')))}
+          onPress={submit}
           style={s.submit}
         />
         {register && (
