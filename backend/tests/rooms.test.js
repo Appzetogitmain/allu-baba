@@ -154,7 +154,8 @@ describe('Fan meeting rooms', () => {
     const room = await open()
     const outsider = await member('Outsider')
     await db.removeMany('fan_club_members', { user_id: outsider.id })
-    assert.equal((await outsider.post(`/rooms/${room}/enter`, {}, 403)).body.error.code, 'CLUB_MEMBERS_ONLY')
+    const refused = (await outsider.post(`/rooms/${room}/enter`, {}, 403)).body.error
+    assert.deepEqual([refused.code, refused.details], ['CLUB_MEMBERS_ONLY', { club_id: star.club }])
     await guest.post(`/rooms/${room}/enter`, {}, 401)
     const limited = await member('Limited')
     await limited.post(`/rooms/${room}/enter`, {}, 200)

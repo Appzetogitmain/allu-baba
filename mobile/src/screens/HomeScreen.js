@@ -22,6 +22,7 @@ import { NearbyStrip } from './NearbyScreen';
 import { RoomCard } from './RoomScreens';
 import { Avatar, Fade, GoldFill, Icon, Loading, MenuItem, Problem, Txt } from '../components/ui';
 import { useApp } from '../context/AppContext';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAction, useGet, useMemberOnly, usePaged } from '../hooks';
 import { api } from '../lib/api';
 import { openLink } from '../lib/links';
@@ -646,6 +647,13 @@ export function HomeScreen() {
   const offerPremium = Boolean(settings.subscriptions_enabled) && !(ready && user.subscription);
   const choose = next => (next === 'following' && !ready ? memberOnly(() => setFeed(next)) : setFeed(next));
 
+  const queryClient = useQueryClient();
+  // Pulling down refreshes everything on Home, such as live meetings and scores, not just the posts.
+  const refreshAll = async () => {
+    queryClient.invalidateQueries({ refetchType: 'active', predicate: q => q.queryKey[1] !== '/posts' });
+    await result.refetch();
+  };
+
   const renderItem = ({ item, index }) => (
     <>
       {renderPost({ item })}
@@ -669,7 +677,7 @@ export function HomeScreen() {
   return (
     <View style={s.page}>
       <PagedList
-        result={result}
+        result={{ ...result, refetch: refreshAll }}
         gap={false}
         renderItem={renderItem}
         empty={feed === 'tags' && !tags.length ? t('feed.noTags') : t(feed === 'following' ? 'feed.emptyFollowing' : 'feed.empty')}

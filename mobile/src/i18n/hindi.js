@@ -973,4 +973,5 @@ export const hindi = {
   'papers.browser': 'ब्राउज़र में खोलें',
   'discover.Papers': 'अख़बार',
   'discover.PapersHint': 'आज के ई-पेपर',
+  'room.join': 'क्लब से जुड़ें और अंदर आएँ',
 };

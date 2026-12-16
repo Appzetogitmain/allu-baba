@@ -164,7 +164,7 @@ function useMeeting(id) {
 
   return {
     room, voice, over, setRoom, finish, failed, setMic: (on) => line.current?.setMic(on), startAudio: () => line.current?.startAudio(),
-    reconnect: () => { setVoice(NO_VOICE); setAttempt((n) => n + 1) },
+    reconnect: () => { setOver(null); setVoice(NO_VOICE); setAttempt((n) => n + 1) },
   }
 }
 
@@ -193,9 +193,17 @@ export function RoomPage() {
   const act = useAction((run) => run(), { onSuccess: (next) => next && setRoom(next), refresh: ['/rooms'], quiet: true })
   const send = (run) => act.mutate(run, { onError: (error) => { failed(error); Alert.alert(errorText(error)) } })
 
+  const clubId = over?.code === 'CLUB_MEMBERS_ONLY' ? over.details?.club_id : null
+  const join = useAction(() => api.put(`/fan-clubs/${clubId}/membership`), {
+    refresh: ['/fan-clubs'],
+    // A private club's admins have to say yes first.
+    onSuccess: ({ status }) => (status === 'active' ? reconnect() : navigate(`/clubs/${clubId}`, { replace: true })),
+  })
+
   if (over) {
     return (
       <Empty text={over.code === 'ROOM_ENDED' ? t('room.ended') : errorText(over)}>
+        {clubId ? <Button icon="user-plus" title={t('room.join')} busy={join.isPending} onClick={() => join.mutate()} /> : null}
         {over.code === 'REMOVED_FROM_ROOM' ? null : <Button kind="secondary" title={t('room.more')} to="/rooms" />}
       </Empty>
     )

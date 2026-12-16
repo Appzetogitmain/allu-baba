@@ -994,4 +994,5 @@ export const strings = {
   'papers.browser': ['Open in browser', 'బ్రౌజర్‌లో తెరవండి'],
   'discover.Papers': ['Newspapers', 'వార్తాపత్రికలు'],
   'discover.PapersHint': ['Today\'s e-papers', 'ఈ రోజు ఈ-పేపర్లు'],
+  'room.join': ['Join the club and enter', 'క్లబ్‌లో చేరి లోపలికి రండి'],
 };

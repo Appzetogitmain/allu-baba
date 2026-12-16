@@ -31,7 +31,8 @@ async function liveRoom(tx, roomId, userId) {
   if (!room) throw new ApiError(404, 'ROOM_ENDED', 'This meeting has ended.')
   if (!(await tx.exists('fan_clubs', { id: room.club_id, status: 'approved' }))) throw new ApiError(404, 'ROOM_ENDED', 'This meeting has ended.')
   const member = await tx.one('fan_club_members', { club_id: room.club_id, user_id: userId, status: 'active' })
-  if (!member) throw forbidden('Join this fan club to enter its meeting room.', 'CLUB_MEMBERS_ONLY')
+  // The club is sent along, so the apps can offer to join it and come straight in.
+  if (!member) throw new ApiError(403, 'CLUB_MEMBERS_ONLY', 'Join this fan club to enter its meeting room.', { club_id: room.club_id })
   return { room, member }
 }
 const runsClub = (member) => member?.role === 'admin' && member.permissions.includes('publish')

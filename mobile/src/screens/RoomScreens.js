@@ -188,6 +188,7 @@ function useMeeting(id) {
     failed,
     setMic: on => line.current?.setMic(on),
     reconnect: () => {
+      setOver(null);
       setVoice(NO_VOICE);
       setAttempt(n => n + 1);
     },
@@ -255,7 +256,8 @@ export function RoomScreen() {
     try {
       if (!voice.micOn && !(await askForMicrophone())) Alert.alert(t('room.micBlocked'));
       else await setMic(!voice.micOn);
-    } catch {
+    } catch (error) {
+      console.warn('microphone', error?.name, error?.message, error?.stack);
       Alert.alert(t('room.micBlocked'));
     }
     setMicBusy(false);
@@ -284,10 +286,17 @@ export function RoomScreen() {
     if (over) exit.current?.();
   }, [over]);
 
+  const clubId = over?.code === 'CLUB_MEMBERS_ONLY' ? over.details?.club_id : null;
+  const join = useAction(() => api.put(`/fan-clubs/${clubId}/membership`), {
+    refresh: ['/fan-clubs'],
+    // A private club's admins have to say yes first.
+    onSuccess: ({ status }) => (status === 'active' ? reconnect() : navigation.replace('Club', { id: clubId })),
+  });
   if (over) {
     const removed = over.code === 'REMOVED_FROM_ROOM';
     return (
       <Empty text={over.code === 'ROOM_ENDED' ? t('room.ended') : errorText(over)}>
+        {clubId ? <Button icon="user-plus" title={t('room.join')} busy={join.isPending} onPress={() => join.mutate()} /> : null}
         {removed ? null : <Button kind="secondary" title={t('room.more')} onPress={() => navigation.replace('Rooms')} />}
       </Empty>
     );
