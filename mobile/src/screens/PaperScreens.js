@@ -87,7 +87,7 @@ function FrontPage({ paper, day, onPress }) {
         </View>
         {paper.top?.image ? <Image source={{ uri: paper.top.image }} style={s.picture} /> : null}
         {paper.top ? (
-          <Txt style={s.story} color="#1A1206" numberOfLines={(paper.top.image ? 4 : 9) - (paper.access === 'login' || paper.access === 'subscription' ? 1 : 0)}>
+          <Txt style={s.story} color="#1A1206" numberOfLines={(paper.top.image ? 3 : 8) - (paper.access === 'login' || paper.access === 'subscription' ? 1 : 0)}>
             {paper.top.title}
           </Txt>
         ) : (
