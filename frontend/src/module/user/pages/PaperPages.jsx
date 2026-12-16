@@ -47,7 +47,7 @@ function FrontPage({ paper, day }) {
         <span className="front-masthead">{paper.logo_url ? <img src={paper.logo_url} alt="" /> : null}<Txt className="front-name" lines={2}>{paper.name}</Txt></span>
         <span className="front-rule">{day}</span>
         {paper.top?.image ? <img src={paper.top.image} alt="" loading="lazy" referrerPolicy="no-referrer" className="front-picture" onError={(e) => { e.currentTarget.hidden = true }} /> : null}
-        {paper.top ? <Txt className="front-story" lines={paper.top.image ? 4 : 9}>{paper.top.title}</Txt> : <span className="front-lines" aria-hidden="true" />}
+        {paper.top ? <Txt className="front-story" lines={(paper.top.image ? 4 : 9) - (access ? 1 : 0)}>{paper.top.title}</Txt> : <span className="front-lines" aria-hidden="true" />}
         {access ? <span className="front-access"><Icon name={paper.access === 'login' ? 'lock' : 'crown'} size={12} color="accent" />{access}</span> : null}
       </Press>
       <div className="front-foot">
