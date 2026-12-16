@@ -1,5 +1,5 @@
 import { Alert } from '@app/lib/alert'
-import { connectVoice, NO_VOICE } from '@app/lib/roomVoice'
+import { connectVoice, micRefused, NO_VOICE } from '@app/lib/roomVoice'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api/client'
@@ -215,7 +215,7 @@ export function RoomPage() {
   const full = room.seats.every(Boolean)
   const toggleMic = async () => {
     setMicBusy(true)
-    try { await setMic(!voice.micOn) } catch { Alert.alert(t('room.micBlocked')) }
+    try { await setMic(!voice.micOn) } catch (error) { Alert.alert(t(micRefused(error) ? 'room.micBlocked' : 'room.micFailed')) }
     setMicBusy(false)
   }
   const ask = () => send(() => api.put(`/rooms/${id}/seat-request`, {}))

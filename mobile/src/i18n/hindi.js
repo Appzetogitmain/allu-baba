@@ -974,4 +974,5 @@ export const hindi = {
   'discover.Papers': 'अख़बार',
   'discover.PapersHint': 'आज के ई-पेपर',
   'room.join': 'क्लब से जुड़ें और अंदर आएँ',
+  'room.micFailed': 'माइक चालू नहीं हो सका। कनेक्शन जाँचकर फिर कोशिश करें।',
 };

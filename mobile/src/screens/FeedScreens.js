@@ -360,7 +360,6 @@ export function PostScreen() {
   return (
     <KeyboardAvoidingView
       behavior="padding"
-      keyboardVerticalOffset={insets.top + 56}
       style={s.screen}
     >
       <PagedList

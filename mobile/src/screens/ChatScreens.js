@@ -299,7 +299,7 @@ export function ChatScreen() {
   const lastMine = messages.find(m => m.mine);
   const canSend = (text.trim() || photo?.id) && !upload.isPending && !send.isPending;
   return (
-    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={insets.top + 56} style={s.page}>
+    <KeyboardAvoidingView behavior="padding" style={s.page}>
       <FlatList
         inverted
         data={messages}

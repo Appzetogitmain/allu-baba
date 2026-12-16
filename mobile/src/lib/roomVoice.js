@@ -37,10 +37,22 @@ export function connectVoice({ Room, RoomEvent }, pass, onChange, { onTrack, onT
   const ready = room.connect(pass.url, pass.token).then(becomes('connected'), becomes('failed'));
   return {
     ready,
-    /** Turns your own microphone on or off. Throws when the phone or browser doesn't allow it. */
+    /**
+     * Turns your own microphone on or off. Throws when the phone or browser doesn't allow it. The connection can drop
+     * while the phone asks for permission, so this waits until it is back and tries again before giving up.
+     */
     setMic: async on => {
-      await room.localParticipant.setMicrophoneEnabled(on);
-      report();
+      for (let tries = 1; ; tries += 1) {
+        for (let waited = 0; status !== 'connected' && status !== 'failed' && waited < 10000; waited += 250) await wait(250);
+        try {
+          await room.localParticipant.setMicrophoneEnabled(on);
+          report();
+          return;
+        } catch (error) {
+          if (micRefused(error) || tries === 3 || closed) throw error;
+          await wait(1500);
+        }
+      }
     },
     startAudio: () => room.startAudio?.(),
     close: () => {
@@ -49,5 +61,9 @@ export function connectVoice({ Room, RoomEvent }, pass, onChange, { onTrack, onT
     },
   };
 }
+
+const wait = ms => new Promise(done => setTimeout(done, ms));
+/** True when the microphone itself was refused, and not just the connection. */
+export const micRefused = error => error?.name === 'NotAllowedError' || error?.name === 'SecurityError';
 
 export const NO_VOICE = { status: 'connecting', canSpeak: false, micOn: false, speaking: [], muted: [] };

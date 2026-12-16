@@ -9,7 +9,7 @@ import { useApp } from '../context/AppContext';
 import { useAction, useErrorText, useGet, useMemberOnly } from '../hooks';
 import { Alert } from '../lib/alert';
 import { api } from '../lib/api';
-import { NO_VOICE } from '../lib/roomVoice';
+import { micRefused, NO_VOICE } from '../lib/roomVoice';
 import { askForMicrophone, joinVoice, keepMeetingOpen, meetingClosed } from '../lib/voice';
 import { colors, glow } from '../theme';
 
@@ -257,8 +257,8 @@ export function RoomScreen() {
       if (!voice.micOn && !(await askForMicrophone())) Alert.alert(t('room.micBlocked'));
       else await setMic(!voice.micOn);
     } catch (error) {
-      console.warn('microphone', error?.name, error?.message, error?.stack);
-      Alert.alert(t('room.micBlocked'));
+      if (__DEV__) console.warn('microphone', error?.name, error?.message);
+      Alert.alert(t(micRefused(error) ? 'room.micBlocked' : 'room.micFailed'));
     }
     setMicBusy(false);
   };

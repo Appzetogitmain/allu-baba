@@ -995,4 +995,5 @@ export const strings = {
   'discover.Papers': ['Newspapers', 'వార్తాపత్రికలు'],
   'discover.PapersHint': ['Today\'s e-papers', 'ఈ రోజు ఈ-పేపర్లు'],
   'room.join': ['Join the club and enter', 'క్లబ్‌లో చేరి లోపలికి రండి'],
+  'room.micFailed': ['The microphone could not start. Check your connection and try again.', 'మైక్ ప్రారంభం కాలేదు. కనెక్షన్ చూసి మళ్లీ ప్రయత్నించండి.'],
 };
