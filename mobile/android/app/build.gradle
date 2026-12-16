@@ -93,7 +93,7 @@ android {
         applicationId "com.allubaba.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 11
+        versionCode 12
         versionName "1.9"
     }
     signingConfigs {

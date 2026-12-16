@@ -553,10 +553,10 @@
 
   /* brand.js */
   .script { font-family: KaushanScript, cursive; color: var(--accent); text-shadow: 0 0 10px rgba(245, 184, 58, .55); white-space: pre-line; }
-  .logo { display: flex; flex-direction: column; align-items: flex-start; .icon { color: var(--accent); } }
+  .logo { display: flex; flex-direction: column; align-items: center; }
+  .logo-picture { display: block; height: auto; }
   .logo-image { object-fit: contain; object-position: left center; display: block; }
-  .logo-second { margin-top: -8px; }
-  .logo-tagline { margin: 2px 0 0 6px; color: var(--accentLight); text-shadow: none; }
+  .logo-tagline { margin: 2px 0 0; color: var(--accentLight); text-shadow: none; }
   .seal { display: flex; flex: none; align-items: center; justify-content: center; border-radius: 50%; background: var(--accent); }
   .pill-button {
     flex-direction: row; align-items: center; justify-content: center; gap: 5px; min-height: 30px; padding: 0 14px; overflow: hidden;
@@ -621,7 +621,7 @@
     position: absolute; top: -4px; right: -4px; display: flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px;
     border-radius: 10px; background: var(--red); color: var(--onRed); font-size: 11px; line-height: 14px; font-weight: 700;
   }
-  .hero-logo { position: absolute; top: calc(env(safe-area-inset-top) + 46px); left: 40%; pointer-events: none; .script:not(.logo-tagline) { font-size: min(44px, 11vw) !important; } }
+  .hero-logo { position: absolute; top: calc(env(safe-area-inset-top) + 50px); left: 0; display: flex; justify-content: center; width: calc(100% - 158px); pointer-events: none; .logo-picture { width: min(119px, 30vw) !important; } }
   .hero-fan { position: absolute; top: calc(env(safe-area-inset-top) + 62px); right: 10px; }
   .fan-card { gap: 7px; width: 148px; padding: 10px; border: 1px solid rgba(245, 184, 58, .6); border-radius: 16px; background: rgba(11, 8, 5, .72); box-shadow: var(--glow-soft); }
   .fan-card-title { flex-direction: row; align-items: center; gap: 5px; }
@@ -738,7 +738,7 @@
   /* Desktop: the banners keep a fixed height, and cards line up with the column. */
   @media (min-width: 1000px) {
     .home-hero { height: 340px; }
-    .hero-logo .script:not(.logo-tagline) { font-size: 52px !important; }
+    .hero-logo .logo-picture { width: 150px !important; }
     .card { margin-left: 0; margin-right: 0; }
     .composer, .feed-tabs, .premium { margin-left: 0; margin-right: 0; }
     .club-strip, .section-head, .tag-strip { padding-left: 0; padding-right: 0; }

@@ -7,8 +7,12 @@ import { GoldFill, Icon, Txt } from './ui';
 
 // The black and gold look from the client's designs. Matches module/user/components/brand.jsx on the website.
 
+/** The logo picture's width for each unit of size, and its width over height. */
+const LOGO_WIDTH = 2.7;
+const LOGO_SHAPE = 728 / 711;
+
 /**
- * "Allu Baba" in gold script, with a crown, as in the client's designs. When an admin uploads a logo
+ * ALLU above BABA in tall gold capitals (docs/brand, the client's request of 16 Dec 2026). When an admin uploads a logo
  * (Banners, "App logo"), that picture is shown instead.
  */
 export function Logo({ size = 40, tagline }) {
@@ -27,21 +31,9 @@ export function Logo({ size = 40, tagline }) {
   }
   return (
     <View style={s.logo} accessibilityRole="header" accessibilityLabel="Allu Baba">
-      <Icon name="crown" size={size * 0.62} color={colors.accent} />
-      <Text style={[s.script, { fontSize: size, lineHeight: size * 1.15 }]}>
-        Allu
-      </Text>
-      <Text
-        style={[
-          s.script,
-          s.second,
-          { fontSize: size, lineHeight: size * 1.15, marginLeft: size * 0.7 },
-        ]}
-      >
-        Baba
-      </Text>
+      <Image source={require('../assets/brands/logo.png')} style={{ width: size * LOGO_WIDTH, height: (size * LOGO_WIDTH) / LOGO_SHAPE }} />
       {tagline ? (
-        <Text style={[s.tagline, { fontSize: size * 0.3 }]}>{tagline}</Text>
+        <Text style={[s.tagline, { fontSize: Math.max(10, size * 0.3) }]}>{tagline}</Text>
       ) : null}
     </View>
   );
@@ -126,14 +118,13 @@ export const GoldCard = ({ style, children, ...props }) => (
 );
 
 const s = StyleSheet.create({
-  logo: { alignItems: 'flex-start' },
+  logo: { alignItems: 'center' },
   script: {
     fontFamily: fonts.script,
     color: colors.accent,
     textShadowColor: 'rgba(245, 184, 58, 0.55)',
     textShadowRadius: 10,
   },
-  second: { marginTop: -8 },
   tagline: {
     marginTop: 2,
     marginLeft: 6,

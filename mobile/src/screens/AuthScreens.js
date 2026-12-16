@@ -148,9 +148,7 @@ export function LoginScreen() {
     <Page style={s.loginPage}>
       <LoginBanners />
       <View style={s.brand}>
-        <Txt style={s.brandName} color={colors.accent}>
-          ALLU BABA
-        </Txt>
+        <Logo size={40} />
         <Txt style={s.brandTag} color={colors.accent}>
           FANS • CONNECT • CELEBRATE
         </Txt>
@@ -377,7 +375,6 @@ const s = StyleSheet.create({
   bannerDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255, 243, 214, 0.5)' },
   bannerDotOn: { width: 16, backgroundColor: colors.accent },
   brand: { alignItems: 'center', gap: 2 },
-  brandName: { fontSize: 24, lineHeight: 30, fontWeight: '800', letterSpacing: 1 },
   brandTag: { fontSize: 11, lineHeight: 15, fontWeight: '700', letterSpacing: 1 },
   center: { textAlign: 'center' },
   bold: { fontWeight: '700' },

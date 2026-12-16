@@ -1,4 +1,5 @@
 import instagramIcon from '@app/assets/brands/instagram.png'
+import logoPicture from '@app/assets/brands/logo.png'
 import youtubeIcon from '@app/assets/brands/youtube.png'
 import { useApp } from '../context/appContext'
 import { Icon, Press, Spinner, Txt } from './ui'
@@ -6,7 +7,7 @@ import { Icon, Press, Spinner, Txt } from './ui'
 // The black and gold look from the client's designs. Matches mobile/src/components/brand.js.
 
 /**
- * "Allu Baba" in gold script, with a crown, as in the client's designs. When an admin uploads a logo
+ * ALLU above BABA in tall gold capitals (docs/brand, the client's request of 16 Dec 2026). When an admin uploads a logo
  * (Banners, "App logo"), that picture is shown instead.
  */
 export function Logo({ size = 40, tagline }) {
@@ -15,10 +16,8 @@ export function Logo({ size = 40, tagline }) {
   if (custom) return <img className="logo-image" src={custom.image_url} alt="Allu Baba" style={{ width: size * 3.4, height: size * (tagline ? 2.6 : 2.2) }} />
   return (
     <div className="logo" role="img" aria-label="Allu Baba">
-      <Icon name="crown" size={size * 0.62} color="accent" />
-      <span className="script" style={{ fontSize: size, lineHeight: `${size * 1.15}px` }}>Allu</span>
-      <span className="script logo-second" style={{ fontSize: size, lineHeight: `${size * 1.15}px`, marginLeft: size * 0.7 }}>Baba</span>
-      {tagline ? <span className="script logo-tagline" style={{ fontSize: size * 0.3 }}>{tagline}</span> : null}
+      <img src={logoPicture} alt="" className="logo-picture" style={{ width: size * 2.7 }} />
+      {tagline ? <span className="script logo-tagline" style={{ fontSize: Math.max(10, size * 0.3) }}>{tagline}</span> : null}
     </div>
   )
 }

@@ -202,7 +202,8 @@ function Hero({ onMenu }) {
         <TopButton icon="crown" gold label={t('home.premium')} onPress={() => memberOnly(() => navigation.navigate('Membership'))} />
       </View>
 
-      <View style={[s.logo, { top: insets.top + 46, left: width * 0.4 }]} pointerEvents="none">
+      {/* In the middle of the space beside the Fan of the Day card. */}
+      <View style={[s.logo, { top: insets.top + 50, width: width - 158 }]} pointerEvents="none">
         <Logo size={Math.min(44, width * 0.11)} tagline="Fans • Connect • Celebrate" />
       </View>
       <View style={[s.fanCardPlace, { top: insets.top + 62 }]}>
@@ -736,7 +737,7 @@ const s = StyleSheet.create({
     backgroundColor: colors.red,
   },
   countText: { fontSize: 11, lineHeight: 14, fontWeight: '700' },
-  logo: { position: 'absolute' },
+  logo: { position: 'absolute', left: 0, alignItems: 'center' },
   fanCardPlace: { position: 'absolute', right: 10 },
   fanCard: {
     width: 148,

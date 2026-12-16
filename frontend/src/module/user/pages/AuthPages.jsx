@@ -68,7 +68,7 @@ export function LoginPage() {
     <div className="login">
       <LoginBanners />
       <div className="login-brand">
-        <h1 className="login-name">ALLU BABA</h1>
+        <h1 className="login-name"><Logo size={40} /></h1>
         <span className="login-tag">FANS • CONNECT • CELEBRATE</span>
         <Txt kind="small" className="centered">{t('login.welcome')}</Txt>
       </div>
