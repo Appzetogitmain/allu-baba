@@ -33,10 +33,10 @@ import { YouTubeFrame } from './YouTubeFrame';
 
 // Matches module/user/components/PostCard.jsx on the website, so change both together.
 
-// Only one video plays at a time across the whole app.
+// Only one video plays at a time across the whole app, including the Video screen.
 let playing = null;
 const listeners = new Set();
-const setPlaying = id => {
+export const setPlaying = id => {
   playing = id;
   listeners.forEach(listener => listener());
 };
@@ -44,6 +44,8 @@ const subscribe = listener => {
   listeners.add(listener);
   return () => listeners.delete(listener);
 };
+/** Whether the video with this key is the one playing. */
+export const usePlaying = key => useSyncExternalStore(subscribe, () => playing === key);
 
 export const REACTIONS = { like: '👍', love: '❤️', whistle: '😙', fire: '🔥' };
 // Members-only reactions. They bounce, unless the phone asks for less motion.

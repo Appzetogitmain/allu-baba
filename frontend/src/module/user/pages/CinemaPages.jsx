@@ -239,7 +239,7 @@ export function MoviePage() {
             ) : null}
             <FollowButton type="movie" item={movie} refresh={['/movies', '/profiles', '/posts']} />
             {trailer ? (
-              <Press onClick={() => navigate(`/play/${trailer}`, { state: { title: pick(movie, 'title') } })} className="trailer">
+              <Press onClick={() => navigate(`/play/${trailer}`, { state: { title: pick(movie, 'title'), movieId: movie.id } })} className="trailer">
                 <BrandIcon name="youtube" size={28} /><Txt kind="label" className="flex">{t('movies.trailer')}</Txt><Icon name="play" size={18} color="accent" />
               </Press>
             ) : null}
@@ -525,7 +525,7 @@ export function WatchPage() {
         <Section title={t('watch.videos')}>
           <div className="video-strip">
             {videos.map((video) => (
-              <Press key={video.id} label={`${t('player.play')}: ${video.title}`} onClick={() => navigate(`/play/${youtubeId(video.url)}`, { state: { title: video.title } })} className="video-card">
+              <Press key={video.id} label={`${t('player.play')}: ${video.title}`} onClick={() => navigate(`/play/${youtubeId(video.url)}`, { state: { title: video.title, movieId: video.movie_id ?? undefined } })} className="video-card">
                 <span className="video-card-thumb"><img src={youtubeThumb(youtubeId(video.url))} alt="" loading="lazy" /><span className="video-play"><BrandIcon name="youtube" size={40} /></span></span>
                 <Txt kind="small" color="cream" lines={2} className="bold">{video.title}</Txt>
               </Press>
@@ -560,10 +560,18 @@ export function WatchPage() {
 }
 
 /** Plays a YouTube video on the site, with YouTube's own player. Matches PlayerScreen in the app. */
+/**
+ * A trailer, movie video or cricket highlight, with fan posts below it (the client's request of 18 Dec 2026):
+ * posts about the movie, or the latest posts. Matches PlayerScreen in the app.
+ */
 export function PlayerPage() {
-  const { t } = useApp()
+  const { t, language } = useApp()
   const { id } = useParams()
-  const title = useLocation().state?.title
+  const { title, movieId } = useLocation().state ?? {}
+  const about = usePaged('/posts', { feed: 'latest', movie_id: movieId }, { enabled: Boolean(movieId) })
+  const latest = usePaged('/posts', { feed: 'latest', language })
+  // A movie nobody has posted about yet shows the latest posts instead.
+  const own = Boolean(movieId) && !(about.isSuccess && about.items.length === 0)
   return (
     <Page>
       <div className="player-frame">
@@ -571,6 +579,8 @@ export function PlayerPage() {
       </div>
       {title ? <Txt kind="label" color="cream">{title}</Txt> : null}
       <Button kind="secondary" icon="external-link" title={t('player.openYouTube')} href={`https://www.youtube.com/watch?v=${id}`} />
+      <PagedList result={own ? about : latest} gap={false} empty={t('movies.noPosts')} renderItem={(post) => <PostCard post={post} />}
+        header={<Txt kind="heading" as="h2" className="player-posts">{t(own ? 'player.moviePosts' : 'player.fanPosts')}</Txt>} />
     </Page>
   )
 }

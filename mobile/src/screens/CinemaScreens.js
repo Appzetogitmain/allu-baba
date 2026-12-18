@@ -509,7 +509,7 @@ export function MovieScreen() {
           {youtubeId(movie.trailer_url) ? (
             <Pressy
               accessibilityRole="button"
-              onPress={() => navigation.navigate('Player', { id: youtubeId(movie.trailer_url), title: pick(movie, 'title') })}
+              onPress={() => navigation.navigate('Player', { id: youtubeId(movie.trailer_url), title: pick(movie, 'title'), movieId: movie.id })}
               style={s.trailer}
             >
               <BrandIcon name="youtube" size={28} />
@@ -1065,7 +1065,7 @@ export function WatchScreen() {
                 key={video.id}
                 accessibilityRole="button"
                 accessibilityLabel={`${t('player.play')}: ${video.title}`}
-                onPress={() => navigation.navigate('Player', { id: youtubeId(video.url), title: video.title })}
+                onPress={() => navigation.navigate('Player', { id: youtubeId(video.url), title: video.title, movieId: video.movie_id ?? undefined })}
                 style={s.videoCard}
               >
                 <Image source={{ uri: youtubeThumb(youtubeId(video.url)) }} style={s.videoThumb} />
