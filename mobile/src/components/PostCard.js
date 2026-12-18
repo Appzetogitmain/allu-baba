@@ -29,6 +29,7 @@ import { colors, glow } from '../theme';
 import { BrandIcon, Pill, Verified } from './brand';
 import { FadeIn, Pop, PopIn, Pressy } from './motion';
 import { Avatar, Icon, IconButton, Poster, Row, Status, Txt } from './ui';
+import { YouTubeFrame } from './YouTubeFrame';
 
 // Matches module/user/components/PostCard.jsx on the website, so change both together.
 
@@ -260,17 +261,23 @@ export function Stars({ value, size = 16 }) {
   );
 }
 
-/** A YouTube link plays inside the app; an Instagram link shows as a card that opens Instagram. */
-function LinkPreview({ url }) {
+/**
+ * A YouTube link plays right in the post, so the feed carries on above and below (the client's request of
+ * 18 Dec 2026, as on the website). An Instagram link shows as a card that opens Instagram.
+ */
+function LinkPreview({ url, postId }) {
   const { t } = useApp();
-  const navigation = useNavigation();
+  const focused = useIsFocused();
   const video = youtubeId(url);
+  const key = `youtube:${postId}`;
+  const active = useSyncExternalStore(subscribe, () => playing === key);
+  if (video && active && focused) return <YouTubeFrame id={video} style={s.videoLink} />;
   if (video) {
     return (
       <Pressy
         accessibilityRole="button"
         accessibilityLabel={t('player.play')}
-        onPress={() => navigation.navigate('Player', { id: video })}
+        onPress={() => setPlaying(key)}
         scaleTo={0.98}
         style={s.videoLink}
       >
@@ -546,7 +553,7 @@ function PostCard({ post, detail, club }) {
         </Pressable>
       ) : null}
       {post.poll && <Poll post={post} />}
-      {post.link_url && <LinkPreview url={post.link_url} />}
+      {post.link_url && <LinkPreview url={post.link_url} postId={post.id} />}
       {post.kind === 'video' && post.media[0] && (
         <PostVideo media={post.media[0]} />
       )}
