@@ -273,7 +273,8 @@ function LinkPreview({ url, postId }) {
   const video = youtubeId(url);
   const key = `youtube:${postId}`;
   const active = useSyncExternalStore(subscribe, () => playing === key);
-  if (video && active && focused) return <YouTubeFrame id={video} style={s.videoLink} />;
+  // No rounded corners while playing: Android shows a black picture when a video in a web view is clipped.
+  if (video && active && focused) return <YouTubeFrame id={video} style={s.videoFrame} />;
   if (video) {
     return (
       <Pressy
@@ -775,6 +776,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  videoFrame: { marginHorizontal: 12, marginBottom: 10, aspectRatio: 16 / 9 },
   videoPlay: { borderRadius: 14, boxShadow: '0 2px 10px rgba(0, 0, 0, 0.5)' },
   instaLink: { backgroundColor: '#D62976' },
   bodyText: { fontSize: 17, lineHeight: 26 },
