@@ -192,8 +192,9 @@ r.post('/admin/deletions/:id/complete', {
   await tx.updateMany('fan_of_day_bookings', { user_id: userId }, { $set: { message: '' } })
   await tx.updateMany('subscriptions', { user_id: userId, status: { $in: ['pending', 'active'] } }, { $set: { status: 'cancelled' } })
   await tx.updateMany('jobs', { submitted_by: userId, status: { $in: ['pending', 'approved', 'correction_requested'] } }, { $set: { status: 'closed' } })
-  await tx.updateMany('jobs', { submitted_by: userId }, { $set: { organisation: 'Removed', description: 'Removed', apply_method: 'email', apply_value: 'removed' } })
-  await tx.updateMany('media_assets', { owner_id: userId, purpose: { $in: ['avatar', 'post'] } }, { $set: { status: 'removed' } })
+  await tx.updateMany('jobs', { submitted_by: userId }, { $set: { organisation: 'Removed', agent: 'Removed', description: 'Removed', apply_method: 'email', apply_value: 'removed' } })
+  await tx.updateMany('job_applications', { user_id: userId }, { $set: { name: 'Removed' } })
+  await tx.updateMany('media_assets', { owner_id: userId, purpose: { $in: ['avatar', 'post', 'voice'] } }, { $set: { status: 'removed' } })
   // Evidence is cleared here. The report, its decision and the moderation history remain.
   await tx.updateMany('reports', { subject_user_id: userId }, { $set: { evidence: {} } })
   await tx.updateMany('reports', { reporter_id: userId }, { $set: { details: '' } })

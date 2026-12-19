@@ -140,3 +140,16 @@ export const groupName = (group) => {
   const name = (group ?? '').replace(/^(telugu|hindi)\s+/i, '')
   return name.charAt(0).toUpperCase() + name.slice(1)
 }
+
+/** 06:30 → 6:30 AM */
+export function time12(value) {
+  if (!value) return ''
+  const [h, m] = value.split(':').map(Number)
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
+}
+
+/** 75 → 1:15 */
+export function clock(seconds) {
+  const s = Math.max(0, Math.round(seconds || 0))
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}

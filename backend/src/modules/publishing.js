@@ -4,7 +4,8 @@ import { db, isDuplicate, lock, transaction } from '../db/index.js'
 import { notify } from '../lib/notify.js'
 import { api } from '../lib/route.js'
 import { can } from '../lib/permissions.js'
-import { VISIBLE_ACCOUNT } from '../lib/people.js'
+import { attachMedia, publicMediaUrl, releaseMedia } from '../lib/media.js'
+import { VISIBLE_ACCOUNT, cards } from '../lib/people.js'
 import {
   ApiError, assertAllowedUrl, audit, badRequest, byId, conflict, forbidden, httpsUrl, id, idParams, like, log, notFound, pageQuery, paginate, paginatePipeline,
   reasonBody, setting, text, todayIST, urlAllowed, where,
@@ -18,54 +19,73 @@ export const jobsRouter = j.router
 /** Adds days to a YYYY-MM-DD date. Deadlines are Indian calendar days. */
 const addDays = (date, days) => new Date(new Date(`${date}T00:00:00Z`).getTime() + days * 86_400_000).toISOString().slice(0, 10)
 
+// Film jobs as the client's testing sheet (19 Dec 2026) describes them: day jobs on a shoot (junior artists, drivers,
+// catering, helpers…) posted by an agent, with an automatic Job ID. Fans apply inside the app with their name and age,
+// and say whether the amount and timing suit them. The agent sees who applied, by Job ID.
+const TIME = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Choose a time')
 const jobBody = z.object({
-  category_id: id, title: text(120, 5), organisation: text(120, 2), description: text(4000, 30), location: text(120, 2),
-  experience: text(200, 0).default(''), eligibility: text(500, 0).default(''), compensation: text(200, 0).default(''),
-  apply_method: z.enum(['email', 'phone', 'url']), apply_value: text(300, 5), deadline: z.iso.date(),
-}).superRefine((b, ctx) => {
-  const ok = { email: z.email(), phone: z.string().regex(/^\+?[\d\s-]{10,16}$/), url: httpsUrl }[b.apply_method].safeParse(b.apply_value).success
-  if (!ok) ctx.addIssue({ code: 'custom', path: ['apply_value'], message: `Enter a valid ${b.apply_method === 'url' ? 'https link' : b.apply_method}` })
+  category_id: id, movie: text(120, 2), agent: text(80, 2), amount: text(60, 1), work_date: z.iso.date(), location: text(120, 2),
+  pickup_point: text(120, 0).default(''), pickup_time: TIME, drop_time: TIME, description: text(2000, 0).default(''), voice_media_id: id.nullable().default(null),
 })
 const exact = (value) => ({ $regex: `^${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, $options: 'i' })
 
 /** Rule-based warnings for reviewers. They never approve or reject anything. */
 async function riskFlags(tx, job, jobId = null) {
-  const all = `${job.title} ${job.description} ${job.eligibility} ${job.compensation}`.toLowerCase()
+  const all = `${job.movie} ${job.amount} ${job.description}`.toLowerCase()
   const duplicate = await tx.exists('jobs', {
-    status: { $nin: ['rejected', 'closed', 'expired'] }, title: exact(job.title), organisation: exact(job.organisation), ...(jobId && { id: { $ne: jobId } }),
+    status: { $nin: ['rejected', 'closed', 'expired'] }, title: exact(job.title), organisation: exact(job.agent), deadline: job.work_date, ...(jobId && { id: { $ne: jobId } }),
   })
   return [
     /(registration|processing|security|audition|portfolio)\s*(fee|deposit|charge)|pay\s+(rs|₹|inr)|ఫీజు|డిపాజిట్/.test(all) && 'asks_for_money',
     /guaranteed\s+(role|job|selection)|100%\s*(selection|job)/.test(all) && 'unrealistic_promise',
     /aadhaa?r|bank\s+(account|details)|\botp\b|pan\s+card/.test(all) && 'asks_for_sensitive_data',
     duplicate && 'possible_duplicate',
-    (!job.experience || !job.eligibility || job.description.length < 80) && 'incomplete',
+    !job.description.trim() && !job.voice_media_id && 'incomplete',
   ].filter(Boolean)
 }
+/** Checks a job and returns the fields to save. Older screens and the admin panel read title, organisation, compensation and deadline. */
 async function checkJob(tx, body) {
-  if (!(await tx.exists('job_categories', { id: body.category_id, is_active: true }))) throw badRequest('Choose a job category from the list.')
+  const category = await tx.one('job_categories', { id: body.category_id, is_active: true })
+  if (!category) throw badRequest('Choose a job category from the list.')
   const today = todayIST()
-  if (body.deadline < today || body.deadline > addDays(today, 180)) throw badRequest('Choose a deadline within the next 180 days.')
+  if (body.work_date < today || body.work_date > addDays(today, 180)) throw badRequest('Choose a date within the next 180 days.')
   const words = await setting('blocked_words', tx)
   const all = Object.values(body).join(' ').toLowerCase()
   if (words.some((w) => w.trim() && all.includes(w.trim().toLowerCase()))) throw badRequest('This listing contains words that are not allowed.', 'PROHIBITED_CONTENT')
+  return {
+    category_id: body.category_id, movie: body.movie, agent: body.agent, amount: body.amount, work_date: body.work_date, location: body.location,
+    pickup_point: body.pickup_point, pickup_time: body.pickup_time, drop_time: body.drop_time, description: body.description,
+    title: `${category.name} · ${body.movie}`, organisation: body.agent, compensation: body.amount, deadline: body.work_date,
+  }
 }
-const JOB_FIELDS = ['category_id', 'title', 'organisation', 'description', 'location', 'experience', 'eligibility', 'compensation', 'apply_method', 'apply_value', 'deadline']
-const jobFields = (body) => Object.fromEntries(JOB_FIELDS.map((k) => [k, body[k]]))
+/** Swaps the job's voice note, releasing the old one. */
+async function voiceNote(tx, userId, mediaId, current = null) {
+  if (mediaId === current) return current
+  if (current) await releaseMedia(tx, current)
+  if (!mediaId) return null
+  const media = await attachMedia(tx, userId, mediaId, 'voice')
+  if (media.kind !== 'audio') throw badRequest('Record a voice note.')
+  return media.id
+}
+/** The next Job ID. Numbers start at 1001 and are never reused. */
+async function nextJobNo(tx) {
+  const row = await tx.col('locks').findOneAndUpdate({ _id: 'job_no' }, { $inc: { n: 1 } }, { upsert: true, returnDocument: 'after', session: tx.session })
+  return 1000 + row.n
+}
 /** Jobs with their category names. */
 async function withCategory(rows) {
   const categories = await byId('job_categories', rows.map((x) => x.category_id))
   return rows.map((x) => ({ ...x, category: categories.get(x.category_id)?.name, category_te: categories.get(x.category_id)?.name_te }))
 }
-const publicJob = ({ risk_flags: _f, reviewed_by: _b, submitted_by: _s, review_reason: _r, ...job }) => job
-
-/**
- * Members with a plan see the phone number or email to apply with. Everyone else sees that a contact exists.
- * Links to an application page are always shown. Returns a function that hides what the viewer can't see.
- */
-async function contactFor(user) {
-  const open = !(await setting('job_contact_requires_subscription')) || Boolean(user && await currentSubscription(user.id))
-  return (job, mine = false) => (open || mine || job.apply_method === 'url' ? { ...job, contact_locked: false } : { ...job, apply_value: null, contact_locked: true })
+const publicJob = ({ risk_flags: _f, reviewed_by: _b, submitted_by: _s, review_reason: _r, apply_method: _m, apply_value: _v, closed_by_owner: _c, reopen_to: _t, ...job }) => ({
+  ...job, movie: job.movie ?? job.title, agent: job.agent ?? job.organisation, amount: job.amount ?? job.compensation, work_date: job.work_date ?? job.deadline,
+  pickup_point: job.pickup_point ?? '', pickup_time: job.pickup_time ?? null, drop_time: job.drop_time ?? null,
+  voice_media_id: job.voice_media_id ?? null, voice_url: publicMediaUrl(job.voice_media_id), job_no: job.job_no ?? null,
+})
+/** How many applied to each of these jobs. */
+async function applicantCounts(ids) {
+  const rows = await db.aggregate('job_applications', [{ $match: { job_id: { $in: ids } } }, { $group: { _id: '$job_id', n: { $sum: 1 } } }])
+  return new Map(rows.map((r) => [r._id, r.n]))
 }
 
 /** Of the given members, those with an active plan. */
@@ -77,31 +97,63 @@ async function withPlan(tx, userIds) {
 const liveJobs = async () => ({ status: 'approved', deadline: { $gte: todayIST() }, submitted_by: { $nin: await db.distinct('users', 'id', { status: 'suspended' }) } })
 
 j.get('/jobs/categories', { summary: 'Job categories' }, async () => ({
-  items: (await db.find('job_categories', { is_active: true }, { sort: { name: 1 } })).map((c) => ({ id: c.id, name: c.name, name_te: c.name_te })),
+  items: (await db.find('job_categories', { is_active: true }, { sort: { sort_order: 1, name: 1 } })).map((c) => ({ id: c.id, name: c.name, name_te: c.name_te })),
 }))
 
-j.get('/jobs', { summary: 'Open jobs that have been approved', query: pageQuery.extend({ q: text(80, 0).optional(), category_id: id.optional(), location: text(80, 0).optional() }), paginated: true }, async ({ user, query }) => {
-  const contact = await contactFor(user)
+j.get('/jobs', {
+  summary: 'Open jobs that have been approved. q finds a Job ID or a movie.',
+  query: pageQuery.extend({ q: text(80, 0).optional(), category_id: id.optional(), location: text(80, 0).optional() }), paginated: true,
+}, async ({ query }) => {
   const q = like(query.q)
-  const match = { ...await liveJobs(), ...where({ category_id: query.category_id, location: like(query.location) }), ...(q && { $or: [{ title: q }, { organisation: q }] }) }
-  return paginate('jobs', match, query, { sort: { reviewed_at: -1, id: 1 }, map: async (rows) => (await withCategory(rows)).map((job) => contact(publicJob(job))) })
+  const number = /^#?\d{1,9}$/.test(query.q?.trim() ?? '') ? Number(query.q.trim().replace('#', '')) : null
+  const match = {
+    ...await liveJobs(), ...where({ category_id: query.category_id, location: like(query.location) }),
+    ...(q && { $or: [{ title: q }, { organisation: q }, { movie: q }, ...(number ? [{ job_no: number }] : [])] }),
+  }
+  return paginate('jobs', match, query, { sort: { reviewed_at: -1, id: 1 }, map: async (rows) => (await withCategory(rows)).map(publicJob) })
 })
-j.get('/jobs/mine', { summary: 'Jobs you submitted, with review notes', auth: 'member', query: pageQuery, paginated: true }, ({ user, query }) =>
-  paginate('jobs', { submitted_by: user.id }, query, { map: async (rows) => (await withCategory(rows)).map((job) => ({ ...publicJob(job), review_reason: job.review_reason })) }))
-// Members apply on the employer's own email, phone or site. Tapping Apply records the job, so members can keep track.
-j.get('/jobs/applied', { summary: 'Jobs you tapped Apply on, newest first', auth: 'member', query: pageQuery, paginated: true }, async ({ user, query }) => {
-  const contact = await contactFor(user)
-  return paginatePipeline('job_applications', [
+j.get('/jobs/mine', { summary: 'Jobs you posted, with review notes and how many applied', auth: 'member', query: pageQuery, paginated: true }, ({ user, query }) =>
+  paginate('jobs', { submitted_by: user.id }, query, {
+    map: async (rows) => {
+      const counts = await applicantCounts(rows.map((x) => x.id))
+      return (await withCategory(rows)).map((job) => ({ ...publicJob(job), review_reason: job.review_reason, applicants: counts.get(job.id) ?? 0, can_reopen: Boolean(job.closed_by_owner) }))
+    },
+  }))
+j.get('/jobs/applied', { summary: 'Jobs you applied for, newest first', auth: 'member', query: pageQuery, paginated: true }, ({ user, query }) =>
+  paginatePipeline('job_applications', [
     { $match: { user_id: user.id } },
     { $lookup: { from: 'jobs', localField: 'job_id', foreignField: 'id', as: 'job' } },
     { $unwind: '$job' },
     { $replaceRoot: { newRoot: { $mergeObjects: ['$job', { applied_at: '$created_at' }] } } },
     { $sort: { applied_at: -1, id: 1 } },
-  ], query, { map: async (rows) => (await withCategory(rows)).map((job) => contact({ ...publicJob(job), applied_at: job.applied_at })) })
-})
-j.post('/jobs/:id/applied', { summary: 'Record that you applied for a job', auth: 'member', params: idParams }, async ({ user, params }) => {
-  if (!(await db.exists('jobs', { id: params.id, ...await liveJobs() }))) throw notFound('Job')
-  await db.insertIfNew('job_applications', { user_id: user.id, job_id: params.id }, {})
+  ], query, { map: async (rows) => (await withCategory(rows)).map((job) => ({ ...publicJob(job), applied_at: job.applied_at })) }))
+
+const shapeApplication = (a) => ({ name: a.name, age: a.age, amount_ok: a.amount_ok, timing_ok: a.timing_ok, applied_at: a.created_at })
+j.post('/jobs/:id/apply', {
+  summary: 'Apply for a job with your name and age, and say whether the amount and timing suit you. Applying again updates it.', auth: 'member', params: idParams,
+  body: z.object({ name: text(80, 2), age: z.number().int().min(14).max(90), amount_ok: z.boolean(), timing_ok: z.boolean() }),
+}, ({ user, params, body }) => transaction(async (tx) => {
+  const job = await tx.one('jobs', { id: params.id, ...await liveJobs() })
+  if (!job) throw notFound('Job')
+  if (job.submitted_by === user.id) throw badRequest('This is your own job.')
+  if (await setting('job_contact_requires_subscription', tx) && !(await currentSubscription(user.id, tx))) {
+    throw forbidden('Become a member to apply for film jobs.', 'SUBSCRIPTION_REQUIRED')
+  }
+  const fields = { name: body.name, age: body.age, amount_ok: body.amount_ok, timing_ok: body.timing_ok }
+  const row = await tx.insertIfNew('job_applications', { user_id: user.id, job_id: job.id }, fields)
+    ?? await tx.change('job_applications', { user_id: user.id, job_id: job.id }, { $set: fields })
+  await notify(tx, job.submitted_by, 'job_applied', { name: body.name, no: String(job.job_no ?? ''), job: job.title, jobId: job.id }, `job_applied:${job.id}:${user.id}`)
+  return shapeApplication(row)
+}))
+j.get('/jobs/:id/applicants', { summary: 'Who applied for your job, newest first', auth: 'member', params: idParams, query: pageQuery, paginated: true }, async ({ user, params, query }) => {
+  if (!(await db.exists('jobs', { id: params.id, submitted_by: user.id }))) throw notFound('Job')
+  return paginate('job_applications', { job_id: params.id }, query, {
+    sort: { created_at: -1, id: 1 },
+    map: async (rows) => {
+      const people = new Map((await cards(rows.map((a) => a.user_id), user.id)).map((c) => [c.id, c]))
+      return rows.map((a) => ({ id: a.id, ...shapeApplication(a), user: people.get(a.user_id) ?? null }))
+    },
+  })
 })
 
 j.get('/jobs/:id', { summary: 'View a job', params: idParams }, async ({ user, params }) => {
@@ -109,32 +161,47 @@ j.get('/jobs/:id', { summary: 'View a job', params: idParams }, async ({ user, p
   if (!found) throw notFound('Job')
   const [row] = await withCategory([found])
   const mine = row.submitted_by === user?.id
-  const contact = await contactFor(user)
-  return { ...contact(publicJob(row), mine), is_mine: mine, ...(mine && { review_reason: row.review_reason }) }
+  const applied = user && !mine ? await db.one('job_applications', { user_id: user.id, job_id: row.id }) : null
+  return {
+    ...publicJob(row), is_mine: mine, applied: applied ? shapeApplication(applied) : null,
+    ...(mine && { review_reason: row.review_reason, applicants: (await applicantCounts([row.id])).get(row.id) ?? 0, can_reopen: Boolean(row.closed_by_owner) }),
+  }
 })
-j.post('/jobs', { summary: 'Submit a job for Super Admin review', auth: 'contributor', limit: 'strict', status: 201, body: jobBody }, ({ user, body }) => transaction(async (tx) => {
+j.post('/jobs', { summary: 'Post a job. It goes live after Super Admin review.', auth: 'contributor', limit: 'strict', status: 201, body: jobBody }, ({ user, body }) => transaction(async (tx) => {
   if (!(await setting('job_submissions_enabled', tx))) throw forbidden('Job submissions are closed right now.')
   if (await setting('job_posting_requires_subscription', tx) && !(await currentSubscription(user.id, tx))) {
     throw forbidden('Become a member to post film jobs.', 'SUBSCRIPTION_REQUIRED')
   }
   const today = await tx.count('jobs', { submitted_by: user.id, created_at: { $gt: new Date(Date.now() - 86_400_000) } })
-  if (today >= 5) throw new ApiError(429, 'JOB_LIMIT', 'You can submit up to 5 jobs a day.')
-  await checkJob(tx, body)
+  if (today >= 10) throw new ApiError(429, 'JOB_LIMIT', 'You can post up to 10 jobs a day.')
+  const fields = await checkJob(tx, body)
   const row = await tx.insert('jobs', {
-    ...jobFields(body), submitted_by: user.id, risk_flags: await riskFlags(tx, body), status: 'pending', review_reason: null, reviewed_by: null, reviewed_at: null,
+    ...fields, job_no: await nextJobNo(tx), voice_media_id: await voiceNote(tx, user.id, body.voice_media_id), submitted_by: user.id,
+    risk_flags: await riskFlags(tx, { ...fields, voice_media_id: body.voice_media_id }), status: 'pending', review_reason: null, reviewed_by: null, reviewed_at: null,
   })
-  return { id: row.id, status: row.status }
+  return { id: row.id, job_no: row.job_no, status: row.status }
 }))
 j.put('/jobs/:id', { summary: 'Edit a job that is waiting for review or needs changes. It goes back to review.', auth: 'contributor', params: idParams, body: jobBody }, ({ user, params, body }) => transaction(async (tx) => {
-  await checkJob(tx, body)
-  const row = await tx.change('jobs', { id: params.id, submitted_by: user.id, status: { $in: ['pending', 'correction_requested'] } },
-    { $set: { ...jobFields(body), risk_flags: await riskFlags(tx, body, params.id), status: 'pending' } })
-  if (!row) throw conflict('This job can no longer be edited.')
-  return { id: row.id, status: row.status }
+  const job = await tx.one('jobs', { id: params.id, submitted_by: user.id, status: { $in: ['pending', 'correction_requested'] } })
+  if (!job) throw conflict('This job can no longer be edited.')
+  const fields = await checkJob(tx, body)
+  const voice = await voiceNote(tx, user.id, body.voice_media_id, job.voice_media_id ?? null)
+  const row = await tx.change('jobs', { id: job.id }, { $set: { ...fields, voice_media_id: voice, risk_flags: await riskFlags(tx, { ...fields, voice_media_id: voice }, job.id), status: 'pending' } })
+  return { id: row.id, job_no: row.job_no, status: row.status }
 }))
-j.post('/jobs/:id/close', { summary: 'Close your own job', auth: 'member', params: idParams }, async ({ user, params }) => {
-  const row = await db.change('jobs', { id: params.id, submitted_by: user.id, status: { $in: ['pending', 'correction_requested', 'approved'] } }, { $set: { status: 'closed' } })
+j.post('/jobs/:id/close', { summary: 'Close your own job. You can open it again while its date has not passed.', auth: 'member', params: idParams }, async ({ user, params }) => {
+  const job = await db.one('jobs', { id: params.id, submitted_by: user.id, status: { $in: ['pending', 'correction_requested', 'approved'] } })
+  if (!job) throw conflict('This job is already closed.')
+  const row = await db.change('jobs', { id: job.id, status: job.status }, { $set: { status: 'closed', closed_by_owner: true, reopen_to: job.status } })
   if (!row) throw conflict('This job is already closed.')
+  return { id: row.id, status: row.status }
+})
+j.post('/jobs/:id/reopen', { summary: 'Open a job you closed again', auth: 'member', params: idParams }, async ({ user, params }) => {
+  const job = await db.one('jobs', { id: params.id, submitted_by: user.id, status: 'closed', closed_by_owner: true })
+  if (!job) throw conflict('Only a job you closed yourself can be opened again.')
+  if (job.deadline < todayIST()) throw conflict('The date of this job has passed. Post a new job instead.')
+  const row = await db.change('jobs', { id: job.id, status: 'closed' }, { $set: { status: job.reopen_to ?? 'pending', closed_by_owner: false } })
+  if (!row) throw conflict('This job has changed. Please try again.')
   return { id: row.id, status: row.status }
 })
 
@@ -144,7 +211,7 @@ export const publishingAdminRouter = ja.router
 ja.get('/admin/jobs', { summary: 'List jobs, their warnings and open report counts', permission: 'jobs', query: pageQuery.extend({ status: text(30, 0).optional(), q: text(80, 0).optional() }), paginated: true }, ({ query }) => {
   const q = like(query.q)
   return paginatePipeline('jobs', [
-    { $match: { ...where({ status: query.status }), ...(q && { $or: [{ title: q }, { organisation: q }] }) } },
+    { $match: { ...where({ status: query.status }), ...(q && { $or: [{ title: q }, { organisation: q }, { movie: q }, { agent: q }, ...(/^#?\d{1,9}$/.test(query.q.trim()) ? [{ job_no: Number(query.q.trim().replace('#', '')) }] : [])] }) } },
     { $addFields: { waiting: { $cond: [{ $eq: ['$status', 'pending'] }, 1, 0] } } },
     { $sort: { waiting: -1, created_at: -1, id: 1 } },
     { $project: { waiting: 0 } },
@@ -152,7 +219,7 @@ ja.get('/admin/jobs', { summary: 'List jobs, their warnings and open report coun
     map: async (rows) => {
       const [shaped, names] = await Promise.all([withCategory(rows), namesOf(rows.map((x) => x.submitted_by))])
       return Promise.all(shaped.map(async (x) => ({
-        ...x, category_te: undefined, submitter: names.get(x.submitted_by),
+        ...x, category_te: undefined, submitter: names.get(x.submitted_by), voice_url: publicMediaUrl(x.voice_media_id),
         open_reports: await db.count('reports', { target_type: 'job', target_id: x.id, status: { $ne: 'resolved' } }),
       })))
     },

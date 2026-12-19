@@ -134,6 +134,9 @@ const INDEXES = [
   ['post_shares', { post_id: 1, user_id: 1 }, { unique: true }],
   ['job_applications', { user_id: 1, job_id: 1 }, { unique: true }],
   ['job_applications', { user_id: 1, created_at: -1 }],
+  ['job_applications', { job_id: 1, created_at: -1 }],
+  ['jobs', { job_no: 1 }, { unique: true, partialFilterExpression: { job_no: { $exists: true } } }],
+  ['jobs', { submitted_by: 1, created_at: -1 }],
   ['points_rewards', { cost: 1 }],
   ['tv_programmes', { channel_id: 1 }],
   ['grievances', { status: 1, created_at: -1 }],
@@ -187,6 +190,10 @@ const DESIGNATIONS = [
   ['vip_verified_actor', 'VIP Verified Actor', 'VIP వెరిఫైడ్ నటుడు', 'VIP वेरिफ़ाइड अभिनेता', 'super'],
 ]
 
+const JOB_CATEGORIES = [
+  ['Junior Artist', 'జూనియర్ ఆర్టిస్ట్'], ['Assistant Director', 'అసిస్టెంట్ డైరెక్టర్'], ['Assistant', 'అసిస్టెంట్'], ['Driver', 'డ్రైవర్'],
+  ['Food Catering', 'ఫుడ్ క్యాటరింగ్'], ['Helper', 'హెల్పర్'], ['Makeup artist', 'మేకప్ ఆర్టిస్ట్'],
+]
 const REFERENCE = [
   ['languages', ['code'], [
     { code: 'en', name: 'English', native_name: 'English', ui_enabled: true, sort_order: 1 },
@@ -205,10 +212,8 @@ const REFERENCE = [
     ['Action', 'యాక్షన్'], ['Drama', 'డ్రామా'], ['Comedy', 'కామెడీ'], ['Romance', 'రొమాన్స్'],
     ['Thriller', 'థ్రిల్లర్'], ['Family', 'ఫ్యామిలీ'], ['Historical', 'చారిత్రకం'], ['Fantasy', 'ఫాంటసీ'],
   ].map(([name, name_te]) => ({ name, name_te }))],
-  ['job_categories', ['name'], [
-    ['Acting', 'నటన'], ['Direction', 'దర్శకత్వం'], ['Assistant direction', 'సహాయ దర్శకత్వం'], ['Camera', 'కెమెరా'], ['Editing', 'ఎడిటింగ్'],
-    ['Production', 'నిర్మాణం'], ['Writing', 'రచన'], ['Makeup', 'మేకప్'], ['Costume', 'కాస్ట్యూమ్'], ['Sound', 'సౌండ్'], ['Other film roles', 'ఇతర సినిమా ఉద్యోగాలు'],
-  ].map(([name, name_te]) => ({ name, name_te, is_active: true }))],
+  // The client's testing sheet (19 Dec 2026). Admins can add more in Film jobs, Job categories.
+  ['job_categories', ['name'], JOB_CATEGORIES.map(([name, name_te], i) => ({ name, name_te, is_active: true, sort_order: i + 1 }))],
   ['ticket_providers', ['name'], [
     ['BookMyShow', ['bookmyshow.com'], 1, 'https://in.bookmyshow.com', 'https://in.bookmyshow.com/explore/movies-{city}', 'Movie tickets, showtimes and seat selection'],
     ['District', ['district.in'], 2, 'https://www.district.in', 'https://www.district.in/movies/', 'Movie tickets, live showtimes and seat selection'],
@@ -260,7 +265,7 @@ const REFERENCE = [
     ['super_hide_daily_limit', 20, 'Posts a super member can hide in fan clubs each day', false],
     ['job_posting_requires_subscription', true, 'Only members with a plan can post film jobs', true],
     ['job_alerts_require_subscription', true, 'Only members with a plan get alerts about new jobs', true],
-    ['job_contact_requires_subscription', true, 'Only members with a plan see the phone number or email to apply for a job', true],
+    ['job_contact_requires_subscription', true, 'Only members with a plan can apply for film jobs', true],
     ['club_creation_requires_subscription', true, 'Only members with a plan can ask to create a fan club', true],
     ['fotd_subscription_discount_percent', 10, 'Discount on one membership for each Fan of the Day booking (0 turns it off)', true],
   ].map(([key, value, description, is_public]) => ({ key, value, description, is_public }))],
@@ -690,6 +695,20 @@ const ONCE = [
     await db.update('points_rules', { key: 'referral_joined' }, { $set: { points: 50, is_active: true } })
     await db.update('points_rules', { key: 'referral_rewarded', points: 0 }, { $set: { points: 100 } })
     await db.update('points_rules', { key: 'referral_rewarded' }, { $set: { is_active: true } })
+  }],
+  ['2026-12-19-film-jobs', async () => {
+    // Film jobs as the client's testing sheet describes them: the new categories only, a Job ID on every job,
+    // and fans apply inside the app. The membership switch for job contacts now decides who may apply.
+    await db.updateMany('job_categories', { name: { $nin: JOB_CATEGORIES.map(([name]) => name) } }, { $set: { is_active: false } })
+    const jobs = await db.find('jobs', { job_no: { $exists: false } }, { sort: { created_at: 1 } })
+    const counter = await db.col('locks').findOneAndUpdate({ _id: 'job_no' }, { $inc: { n: jobs.length } }, { upsert: true, returnDocument: 'after' })
+    let no = 1000 + counter.n - jobs.length
+    for (const job of jobs) {
+      await db.update('jobs', { id: job.id }, {
+        $set: { job_no: ++no, movie: job.title, agent: job.organisation, amount: job.compensation || '', work_date: job.deadline, pickup_point: '', pickup_time: null, drop_time: null, voice_media_id: null },
+      })
+    }
+    await db.update('app_settings', { key: 'job_contact_requires_subscription' }, { $set: { description: 'Only members with a plan can apply for film jobs' } })
   }],
 ]
 

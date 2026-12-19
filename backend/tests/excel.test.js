@@ -60,7 +60,7 @@ describe('Clubs by category', () => {
 })
 
 describe('Film jobs', () => {
-  test('posting needs a plan, contacts are for members with a plan, and so are alerts', async () => {
+  test('posting needs a plan, applying is for members with a plan, and so are alerts', async () => {
     await set('job_posting_requires_subscription', true)
     await set('job_contact_requires_subscription', true)
     await set('job_alerts_require_subscription', true)
@@ -68,21 +68,56 @@ describe('Film jobs', () => {
     const category = (await guest.get('/jobs/categories', 200)).body.items[0]
     for (const who of [free, paid]) await who.patch('/users/me', { job_category_ids: [category.id] }, 200)
     const job = {
-      category_id: category.id, title: 'Video editor wanted', organisation: 'Edit House', location: 'Hyderabad', deadline: future(10),
-      description: 'We need an editor for a short film shooting next month in the city.', apply_method: 'phone', apply_value: '+91 98765 43210',
+      category_id: category.id, movie: 'Edit House', agent: 'Ravi', amount: '₹1,500', location: 'Hyderabad', work_date: future(10),
+      pickup_point: 'Ameerpet', pickup_time: '06:30', drop_time: '21:00', description: 'Day shoot for a short film.',
     }
     assert.equal((await poster.post('/jobs', job, 403)).body.error.code, 'SUBSCRIPTION_REQUIRED')
     await subscribe(poster)
     await subscribe(paid)
     const { id } = (await poster.post('/jobs', job, 201)).body
     await admin.post(`/admin/jobs/${id}/decision`, { status: 'approved', reason: 'Looks fine' }, 200)
-    const seen = async (who) => (await who.get(`/jobs/${id}`, 200)).body
-    assert.deepEqual([(await seen(free)).apply_value, (await seen(free)).contact_locked], [null, true])
-    assert.deepEqual([(await seen(paid)).apply_value, (await seen(poster)).apply_value], ['+91 98765 43210', '+91 98765 43210'])
-    assert.equal((await free.get('/jobs', 200)).body.items.find((x) => x.id === id).apply_value, null)
+    const application = { name: 'Free Seeker', age: 24, amount_ok: true, timing_ok: false }
+    assert.equal((await free.post(`/jobs/${id}/apply`, application, 403)).body.error.code, 'SUBSCRIPTION_REQUIRED')
+    await paid.post(`/jobs/${id}/apply`, { ...application, name: 'Paid Seeker' }, 200)
     const alerted = async (who) => (await who.get('/notifications', 200)).body.items.some((n) => n.type === 'job_match')
     assert.deepEqual([await alerted(free), await alerted(paid)], [false, true])
     for (const name of ['job_posting_requires_subscription', 'job_contact_requires_subscription', 'job_alerts_require_subscription']) await set(name, false)
+  })
+  test('a job gets a Job ID, the agent sees who applied, and can close and open it again', async () => {
+    const [agent, fan] = [await member('Agent'), await member('Junior Artist Fan')]
+    const names = (await guest.get('/jobs/categories', 200)).body.items.map((c) => c.name)
+    assert.deepEqual(names, ['Junior Artist', 'Assistant Director', 'Assistant', 'Driver', 'Food Catering', 'Helper', 'Makeup artist'])
+    const category = (await guest.get('/jobs/categories', 200)).body.items[0]
+    const job = {
+      category_id: category.id, movie: 'Pushpa 3', agent: 'Ravi', amount: '₹1,200 a day', location: 'Ramoji Film City', work_date: future(5),
+      pickup_point: 'Ameerpet metro', pickup_time: '06:00', drop_time: '20:00', description: 'Crowd scene, food on set.',
+    }
+    const first = (await agent.post('/jobs', job, 201)).body
+    const second = (await agent.post('/jobs', { ...job, movie: 'Another film' }, 201)).body
+    assert.ok(first.job_no > 1000 && second.job_no === first.job_no + 1)
+    await fan.post(`/jobs/${first.id}/apply`, { name: 'Sai', age: 22, amount_ok: true, timing_ok: true }, 404) // not approved yet
+    await admin.post(`/admin/jobs/${first.id}/decision`, { status: 'approved', reason: 'Looks fine' }, 200)
+    const shown = (await fan.get(`/jobs/${first.id}`, 200)).body
+    assert.deepEqual([shown.movie, shown.agent, shown.amount, shown.pickup_point, shown.pickup_time, shown.drop_time, shown.job_no, shown.applied],
+      ['Pushpa 3', 'Ravi', '₹1,200 a day', 'Ameerpet metro', '06:00', '20:00', first.job_no, null])
+    assert.equal(shown.submitted_by, undefined)
+    assert.equal((await fan.get(`/jobs?q=${first.job_no}`, 200)).body.items[0].id, first.id)
+    await agent.post(`/jobs/${first.id}/apply`, { name: 'Me', age: 30, amount_ok: true, timing_ok: true }, 400)
+    await fan.post(`/jobs/${first.id}/apply`, { name: 'Sai', age: 22, amount_ok: true, timing_ok: false }, 200)
+    await fan.post(`/jobs/${first.id}/apply`, { name: 'Sai Kumar', age: 22, amount_ok: true, timing_ok: true }, 200)
+    assert.equal((await fan.get(`/jobs/${first.id}`, 200)).body.applied.name, 'Sai Kumar')
+    await fan.get(`/jobs/${first.id}/applicants`, 404)
+    const applicants = (await agent.get(`/jobs/${first.id}/applicants`, 200)).body.items
+    assert.deepEqual(applicants.map((a) => [a.name, a.age, a.amount_ok, a.timing_ok, a.user.display_name]), [['Sai Kumar', 22, true, true, 'Junior Artist Fan']])
+    assert.equal((await agent.get('/jobs/mine', 200)).body.items.find((x) => x.id === first.id).applicants, 1)
+    assert.ok((await agent.get('/notifications', 200)).body.items.some((n) => n.type === 'job_applied'))
+    assert.equal((await fan.get('/jobs/applied', 200)).body.items[0].id, first.id)
+    await agent.post(`/jobs/${first.id}/close`, {}, 200)
+    await fan.get(`/jobs/${first.id}`, 404)
+    assert.equal((await agent.post(`/jobs/${first.id}/reopen`, {}, 200)).body.status, 'approved')
+    await fan.get(`/jobs/${first.id}`, 200)
+    await admin.post(`/admin/jobs/${first.id}/decision`, { status: 'closed', reason: 'Filled' }, 200)
+    await agent.post(`/jobs/${first.id}/reopen`, {}, 409)
   })
 })
 

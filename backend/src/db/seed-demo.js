@@ -144,14 +144,18 @@ async function seed() {
   })
 
   const category = async (name) => (await db.one('job_categories', { name })).id
-  const job = async (categoryName, title, status, flags) => db.insert('jobs', {
-    submitted_by: kiran, category_id: await category(categoryName), title, organisation: 'Demo Films',
-    description: 'Fictional listing used for demos. The team needs someone for a schedule lasting six weeks in Hyderabad.', location: 'Hyderabad',
-    experience: '2 years', eligibility: 'Telugu speaker', compensation: '', apply_method: 'email', apply_value: 'jobs@example.com', deadline: day(21),
+  let jobNo = 1000
+  const job = async (categoryName, movie, amount, status, flags) => db.insert('jobs', {
+    submitted_by: kiran, category_id: await category(categoryName), title: `${categoryName} · ${movie}`, organisation: 'Ravi (agent)', agent: 'Ravi (agent)',
+    movie, amount, compensation: amount, work_date: day(21), deadline: day(21), location: 'Ramoji Film City, Hyderabad', pickup_point: 'Ameerpet metro station',
+    pickup_time: '06:00', drop_time: '20:00', voice_media_id: null, job_no: ++jobNo,
+    description: 'Fictional listing used for demos. Day shoot, food provided on set.',
     status, risk_flags: flags, review_reason: null, reviewed_by: null, reviewed_at: now,
   })
-  await job('Assistant direction', 'Assistant director for a feature film', 'approved', [])
-  await job('Acting', 'Open auditions, registration fee needed', 'pending', ['asks_for_money'])
+  await job('Junior Artist', 'Demo Movie', '₹1,200 a day', 'approved', [])
+  await job('Driver', 'Demo Movie', '₹1,000 a day', 'approved', [])
+  await job('Helper', 'Demo Movie', 'Registration fee ₹500, pay ₹800', 'pending', ['asks_for_money'])
+  await db.col('locks').updateOne({ _id: 'job_no' }, { $set: { n: jobNo - 1000 } }, { upsert: true })
 
   // Paid features are switched on for the demo, with placeholder prices and terms.
   await db.updateMany('subscription_plans', {}, { $set: { is_active: true, terms: 'Demo terms. Prices and benefits are not final.' } })

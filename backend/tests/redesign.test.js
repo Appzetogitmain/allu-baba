@@ -25,7 +25,7 @@ describe('Registration', () => {
     const [movie, genre, category] = [
       (await admin.post('/admin/movies', { title: 'Form Movie', language: 'te' }, 201)).body,
       await db.one('genres', { name: 'Comedy' }),
-      await db.one('job_categories', { name: 'Acting' }),
+      await db.one('job_categories', { name: 'Junior Artist' }),
     ]
     const fan = await designation('Fan')
     const api = as((await signIn(nextPhone())).body.accessToken)
@@ -98,18 +98,18 @@ describe('Home', () => {
 describe('My profile and About me', () => {
   test('jobs I applied for are kept, and only live jobs can be recorded', async () => {
     const [poster, seeker] = [await member('Poster'), await member('Seeker')]
-    const category = await db.one('job_categories', { name: 'Acting' })
+    const category = await db.one('job_categories', { name: 'Junior Artist' })
     const deadline = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10)
     const job = (await poster.post('/jobs', {
-      category_id: category.id, title: 'Lead role audition', organisation: 'Test Films', location: 'Hyderabad',
-      description: 'A long enough description for this test job posting.', apply_method: 'email', apply_value: 'jobs@example.com', deadline,
+      category_id: category.id, movie: 'Lead role audition', agent: 'Test Films', amount: '₹900', location: 'Hyderabad', work_date: deadline, pickup_time: '08:00', drop_time: '18:00',
     }, 201)).body
-    await seeker.post(`/jobs/${job.id}/applied`, {}, 404) // not approved yet
+    const application = { name: 'Seeker', age: 25, amount_ok: true, timing_ok: true }
+    await seeker.post(`/jobs/${job.id}/apply`, application, 404) // not approved yet
     await admin.post(`/admin/jobs/${job.id}/decision`, { status: 'approved', reason: 'Looks fine' }, 200)
-    await seeker.post(`/jobs/${job.id}/applied`, {}, 204)
-    await seeker.post(`/jobs/${job.id}/applied`, {}, 204)
+    await seeker.post(`/jobs/${job.id}/apply`, application, 200)
+    await seeker.post(`/jobs/${job.id}/apply`, application, 200)
     const applied = (await seeker.get('/jobs/applied', 200)).body.items
-    assert.deepEqual(applied.map((x) => [x.id, x.title, Boolean(x.applied_at)]), [[job.id, 'Lead role audition', true]])
+    assert.deepEqual(applied.map((x) => [x.id, x.movie, Boolean(x.applied_at)]), [[job.id, 'Lead role audition', true]])
     assert.equal(applied[0].submitted_by, undefined)
     assert.equal((await poster.get('/jobs/applied', 200)).body.items.length, 0)
   })

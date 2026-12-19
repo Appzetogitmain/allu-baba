@@ -12,21 +12,24 @@ export function JobsPage() {
     label: text, danger, dialog: { title: `${text}: ${job.title}`, intro, fields: [reason], success: 'Job updated', onSubmit: (body) => api.post(`/admin/jobs/${job.id}/decision`, { ...body, status }) },
   })
   return (
-    <ListPage title="Film jobs" description="Warnings come from automatic rules and can be wrong. Read each job before deciding." path="/admin/jobs" search="Search by title or organisation"
+    <ListPage title="Film jobs" description="Warnings come from automatic rules and can be wrong. Read each job before deciding." path="/admin/jobs" search="Search by movie or agent"
       filters={[{ name: 'status', label: 'Status', options: ['pending', 'correction_requested', 'approved', 'rejected', 'closed', 'expired'] }]}
       columns={[
-        { key: 'title', label: 'Job', render: (j) => <><strong>{j.title}</strong><br /><small>{j.organisation}</small></> }, { key: 'category', label: 'Category' }, { key: 'location', label: 'Location' },
+        { key: 'job_no', label: 'Job ID', render: (j) => (j.job_no ? `#${j.job_no}` : '') },
+        { key: 'title', label: 'Job', render: (j) => <><strong>{j.movie ?? j.title}</strong><br /><small>{j.agent ?? j.organisation}</small></> }, { key: 'category', label: 'Category' }, { key: 'location', label: 'Location' },
         { key: 'risk_flags', label: 'Warnings', render: (j) => j.risk_flags.length ? <span className="warn">{j.risk_flags.map(label).join(', ')}</span> : 'None' },
-        { key: 'open_reports', label: 'Reports', type: 'number' }, { key: 'deadline', label: 'Deadline', type: 'date' }, { key: 'status', label: 'Status', type: 'status' },
+        { key: 'open_reports', label: 'Reports', type: 'number' }, { key: 'deadline', label: 'Date', type: 'date' }, { key: 'status', label: 'Status', type: 'status' },
       ]}
       details={(j) => [
-        ['Description', j.description], ['Experience', j.experience], ['Eligibility', j.eligibility], ['Pay', j.compensation], ['How to apply', `${label(j.apply_method)}: ${j.apply_value}`],
+        ['Amount', j.amount ?? j.compensation], ['Pickup and drop place', j.pickup_point], ['Pickup and drop time', j.pickup_time ? `${j.pickup_time} to ${j.drop_time}` : ''],
+        ['Description', j.description], ['Voice note', j.voice_url ? <audio controls preload="none" src={j.voice_url} /> : ''],
+        ...(j.apply_value ? [['How to apply', `${label(j.apply_method)}: ${j.apply_value}`]] : []),
         ['Submitted by', j.submitter], ['Submitted', dateTime(j.created_at)], ['Review reason', j.review_reason],
       ]}
       actions={(j) => ({
         pending: [decide(j, 'approved', 'Approve'), decide(j, 'correction_requested', 'Ask for changes'), decide(j, 'rejected', 'Reject', true)],
         correction_requested: [decide(j, 'rejected', 'Reject', true)],
-        approved: [decide(j, 'closed', 'Close'), decide(j, 'expired', 'Expire', false, 'Use this if the job is out of date before its deadline.'), decide(j, 'rejected', 'Take down', true)],
+        approved: [decide(j, 'closed', 'Close'), decide(j, 'expired', 'Expire', false, 'Use this if the job is out of date before its date.'), decide(j, 'rejected', 'Take down', true)],
       }[j.status] ?? [])} />
   )
 }

@@ -252,10 +252,10 @@ describe('AC 6, 11, 12 and 13: content approval and links', () => {
     const category = (await guest.get('/jobs/categories', 200)).body.items[0]
     await other.patch('/users/me', { job_category_ids: [category.id] }, 200)
     const job = {
-      category_id: category.id, title: 'Lead role auditions', organisation: 'Test Films', location: 'Hyderabad', deadline: future(10),
-      description: 'Open audition for a feature film. A registration fee is needed and selection is guaranteed role.', apply_method: 'email', apply_value: 'cast@example.com',
+      category_id: category.id, movie: 'Lead role auditions', agent: 'Test Films', amount: '₹1,000', location: 'Hyderabad', work_date: future(10), pickup_time: '07:00', drop_time: '19:00',
+      description: 'Open audition for a feature film. A registration fee is needed and selection is guaranteed role.',
     }
-    await user.post('/jobs', { ...job, deadline: future(-3) }, 400)
+    await user.post('/jobs', { ...job, work_date: future(-3) }, 400)
     const { id } = (await user.post('/jobs', job, 201)).body
     await other.get(`/jobs/${id}`, 404)
     const row = (await admin.get('/admin/jobs?status=pending', 200)).body.items.find((x) => x.id === id)

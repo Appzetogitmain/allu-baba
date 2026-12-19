@@ -311,6 +311,17 @@
   .discussion { gap: 10px; margin: 0 -16px; }
   .watch { flex-direction: row; align-items: center; gap: 14px; min-height: 68px; padding: 12px 0; border-bottom-width: 1px; &:active { opacity: .6; } &:focus-visible { outline-offset: -3px; } }
   .job { gap: 4px; padding: 16px; background: var(--surface); &:focus-visible { outline-offset: -3px; } }
+  .job-top { gap: 8px; align-items: center; }
+  .job-details { display: flex; flex-direction: column; gap: 12px; padding: 4px 0; }
+  .job-detail, .job-applicant { gap: 12px; align-items: center; }
+  .job-applicant { padding: 6px 0; }
+  .job-answers { gap: 14px; flex-wrap: wrap; }
+  .job-answer, .job-applied { gap: 4px; align-items: center; }
+  .job-applied { gap: 8px; }
+  .voice-player { gap: 10px; align-items: center; }
+  .voice-track { flex: 1; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; & > span { display: block; height: 4px; background: var(--accent); } }
+  .voice-recorder { gap: 12px; align-items: center; padding: 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); }
+  .voice-dot { width: 12px; height: 12px; border-radius: 6px; background: var(--bad); margin-left: 6px; animation: user-pulse 1s ease-in-out infinite alternate; }
 
   /* ── FanOfTheDayScreens.js and AccountScreens.js ── */
   .fan-banner { min-height: 150px; margin: 8px 16px; }
@@ -1199,3 +1210,4 @@
 .tile-rooms { background: linear-gradient(135deg, #7048E8, #2B1773); }
 .tile-fotd { background: linear-gradient(135deg, #F08C00, #7A3A00); }
 .tile-market { background: linear-gradient(135deg, #0CA678, #04533A); }
+@keyframes user-pulse { to { opacity: .35; } }

@@ -106,9 +106,9 @@ const uploadSlot = (_req, res, next) => {
 m.post('/media', {
   summary: 'Upload a file, then attach the returned id. Unused uploads are deleted after a day.', auth: 'user', limit: 'strict', status: 201,
   before: [uploadSlot, upload.single('file')],
-  multipart: { type: 'object', required: ['file', 'purpose'], properties: { file: { type: 'string', format: 'binary' }, purpose: { type: 'string', enum: ['avatar', 'post', 'club_cover', 'catalogue'] } } },
+  multipart: { type: 'object', required: ['file', 'purpose'], properties: { file: { type: 'string', format: 'binary' }, purpose: { type: 'string', enum: ['avatar', 'post', 'club_cover', 'catalogue', 'voice'] } } },
 }, async ({ req, user }) => {
-  const purpose = z.enum(['avatar', 'post', 'club_cover', 'catalogue']).parse(req.body?.purpose)
+  const purpose = z.enum(['avatar', 'post', 'club_cover', 'catalogue', 'voice']).parse(req.body?.purpose)
   if (!req.file) throw badRequest('Choose a file to upload.')
   if (purpose === 'catalogue') {
     if (user.client !== 'admin' || !user.permissions.size) throw forbidden()

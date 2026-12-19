@@ -38,6 +38,7 @@ const T = {
   job_correction_requested: ['jobs', 'Job needs changes', '{job}: {reason}', 'ఉద్యోగంలో మార్పులు అవసరం', '{job}: {reason}'],
   job_closed: ['jobs', 'Job closed', '{job} is closed', 'ఉద్యోగం ముగిసింది', '{job} ముగిసింది'],
   job_match: ['jobs', 'New job for you', '{job}', 'మీ కోసం కొత్త ఉద్యోగం', '{job}'],
+  job_applied: ['jobs', 'New applicant for job #{no}', '{name} applied for {job}', 'ఉద్యోగం #{no}కి కొత్త దరఖాస్తు', '{name} {job}కి దరఖాస్తు చేశారు'],
   news: ['news', 'Cinema news', '{title}', 'సినిమా వార్తలు', '{title}'],
   featured: ['featured', '{title}', '{message}', '{title}', '{message}'],
   fotd_confirmed: ['payments', 'Fan of the Day booked', 'Your slot on {date} is confirmed', 'ఫ్యాన్ ఆఫ్ ది డే బుక్ అయింది', '{date}న మీ స్లాట్ నిర్ధారించబడింది'],

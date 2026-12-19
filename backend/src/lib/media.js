@@ -24,6 +24,11 @@ export const signatureValid = (id, exp, sig) => Number(exp) > Date.now() && safe
 const IMAGE = new Set(['image/jpeg', 'image/png', 'image/webp'])
 // Pictures from the admin panel may also be GIFs, and keep their animation (for stickers).
 const ADMIN_IMAGE = new Set([...IMAGE, 'image/gif'])
+/** Voice note types, and the type and extension they are stored with. */
+const VOICE = {
+  'audio/mp4': ['audio/mp4', 'm4a'], 'audio/x-m4a': ['audio/mp4', 'm4a'], 'video/mp4': ['audio/mp4', 'm4a'], 'audio/aac': ['audio/aac', 'aac'],
+  'audio/webm': ['audio/webm', 'webm'], 'video/webm': ['audio/webm', 'webm'], 'audio/ogg': ['audio/ogg', 'ogg'], 'audio/opus': ['audio/ogg', 'ogg'], 'audio/mpeg': ['audio/mpeg', 'mp3'],
+}
 
 /** Checks the real file content, not its name or the declared type, then stores a cleaned copy. */
 export async function saveUpload(ownerId, purpose, buffer) {
@@ -45,8 +50,13 @@ export async function saveUpload(ownerId, purpose, buffer) {
     kind = 'image'; mime = 'image/webp'; ext = 'webp'
   } else if (type?.mime === 'video/mp4' && purpose === 'post') {
     kind = 'video'; mime = 'video/mp4'; ext = 'mp4'
+  } else if (purpose === 'voice' && type && VOICE[type.mime]) {
+    // Voice notes for film jobs. Phones record AAC in an MP4 box, browsers record WebM or Ogg.
+    if (buffer.length > 5 * 1024 * 1024) throw badRequest('Voice notes can be up to 5 MB.', 'FILE_TOO_LARGE')
+    kind = 'audio'; [mime, ext] = VOICE[type.mime]
   } else {
-    throw badRequest(purpose === 'post' ? 'Upload a JPG, PNG or WebP image, or an MP4 video.' : 'Upload a JPG, PNG or WebP image.', 'INVALID_FILE')
+    const message = { post: 'Upload a JPG, PNG or WebP image, or an MP4 video.', voice: 'Record a voice note.' }[purpose] ?? 'Upload a JPG, PNG or WebP image.'
+    throw badRequest(message, 'INVALID_FILE')
   }
   const id = crypto.randomUUID()
   const key = `${kind}/${id.slice(0, 2)}/${id}.${ext}`
