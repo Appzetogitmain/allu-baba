@@ -122,7 +122,6 @@ export function DiscoverScreen() {
         <MenuItem icon="map-pin" title={t('nearby.title')} detail={t('nearby.hint')} onPress={go('Nearby')} />
         {settings.rooms_enabled ? <MenuItem icon="mic" title={t('room.title')} detail={t('room.hint')} onPress={go('Rooms')} /> : null}
         <MenuItem icon="trophy" title={t('discover.FanOfTheDay')} detail={t('discover.FanOfTheDayHint')} onPress={go('FanOfTheDay')} />
-        <MenuItem icon="star" title={t('discover.Celebrities')} detail={t('discover.CelebritiesHint')} onPress={go('Celebrities')} />
         <MenuItem icon="newspaper" title={t('discover.News')} detail={t('discover.NewsHint')} onPress={go('News')} />
       </View>
     </Page>

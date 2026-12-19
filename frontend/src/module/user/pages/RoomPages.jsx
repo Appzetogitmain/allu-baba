@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { GoldCard, Verified } from '../components/brand'
-import { Avatar, Button, Choices, Empty, Field, Icon, Loading, Page, Press, Row, Txt } from '../components/ui'
+import { Avatar, Button, Empty, Field, Icon, Loading, Page, Press, Row, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
 import { useAction, useErrorText, useGet, useMemberOnly } from '../hooks'
 
@@ -80,15 +80,14 @@ export function StartRoomPage() {
   const navigate = useNavigate()
   const club = useGet(`/fan-clubs/${id}`)
   const [title, setTitle] = useState('')
-  const [seats, setSeats] = useState(8)
-  const start = useAction(() => api.post(`/fan-clubs/${id}/rooms`, { title: title.trim(), seats }), {
+  // One seat: only the host and one fan talk at a time; others raise a hand (the client's testing sheet, 19 Dec 2026).
+  const start = useAction(() => api.post(`/fan-clubs/${id}/rooms`, { title: title.trim(), seats: 1 }), {
     refresh: ['/rooms'], onSuccess: (room) => navigate(`/rooms/${room.id}`, { replace: true }),
   })
   return (
     <Page result={club}>
       <Txt color="muted">{t('room.startHint', { club: club.data?.name ?? '' })}</Txt>
       <Field label={t('room.topic')} placeholder={t('room.topicHint')} value={title} onChange={setTitle} maxLength={80} />
-      <Choices label={t('room.seats')} options={[4, 8, 12].map((n) => ({ id: n, name: String(n) }))} value={seats} onChange={setSeats} />
       <Txt kind="small" color="muted">{t('room.seatsHint')}</Txt>
       <Button icon="mic" title={t('room.startNow')} busy={start.isPending} disabled={title.trim().length < 3} onClick={() => start.mutate()} />
     </Page>
@@ -212,7 +211,8 @@ export function RoomPage() {
 
   const mine = room.me
   const seated = mine.is_host || mine.seat !== null
-  const full = room.seats.every(Boolean)
+  // With one seat the mic passes to the new fan, so it's never "full" (the client's testing sheet, 19 Dec 2026).
+  const full = room.seats.length > 1 && room.seats.every(Boolean)
   const toggleMic = async () => {
     setMicBusy(true)
     try { await setMic(!voice.micOn) } catch (error) { Alert.alert(t(micRefused(error) ? 'room.micBlocked' : 'room.micFailed')) }

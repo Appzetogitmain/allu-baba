@@ -7,46 +7,17 @@ import PagedList from '../components/PagedList'
 import { PersonRow } from '../components/shared'
 import { Avatar, Button, Icon, IconButton, Loading, Press, Problem, Row, Spinner, TextTabs, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
-import { useAction, useFormat, useGet, useMemberOnly, usePaged } from '../hooks'
+import { useAction, useFormat, useGet, usePaged, useStartChat } from '../hooks'
+import { NearbyPage } from './NearbyPage'
 import { shrinkPhoto } from '../utils'
 
 // Friends and private chat (the client's request of 16 Dec 2026). Matches ChatScreens.js in the app.
 
-const REFRESH = ['/profiles', '/friends', '/chats']
-
-/** On someone's profile: add as a friend, answer their request, or write to them. */
+/** On someone's profile: write to them. Following is enough (the client's testing sheet, 19 Dec 2026). */
 export function FriendActions({ profile }) {
   const { t } = useApp()
-  const memberOnly = useMemberOnly()
-  const ask = useAction(() => api.put(`/friends/${profile.id}`, {}), { refresh: REFRESH })
-  const remove = useAction(() => api.del(`/friends/${profile.id}`), { refresh: REFRESH })
-  const decline = useAction(() => api.post(`/friends/requests/${profile.id}`, { accept: false }), { refresh: REFRESH })
-  const status = profile.friend_status ?? 'none'
-  const confirm = (title, hint) => Alert.alert(t(title), hint && t(hint, { name: profile.display_name }), [
-    { text: t('common.cancel'), style: 'cancel' }, { text: t(title), style: 'destructive', onPress: () => remove.mutate() },
-  ])
-  if (status === 'friends') {
-    return (
-      <div className="profile-actions">
-        <Button icon="message-circle" title={t('chat.message')} to={`/chats/${profile.id}`} className="profile-action" />
-        <Button kind="secondary" icon="user-check" title={t('friend.friends')} busy={remove.isPending} onClick={() => confirm('friend.remove', 'friend.removeHint')} className="profile-action" />
-      </div>
-    )
-  }
-  if (status === 'asking') {
-    return (
-      <>
-        <Txt kind="small" color="accent">{t('friend.wants', { name: profile.display_name })}</Txt>
-        <div className="profile-actions">
-          <Button icon="user-check" title={t('common.accept')} busy={ask.isPending} onClick={() => ask.mutate()} className="profile-action" />
-          <Button kind="secondary" title={t('common.decline')} busy={decline.isPending} onClick={() => decline.mutate()} className="profile-action" />
-        </div>
-      </>
-    )
-  }
-  return status === 'asked'
-    ? <Button kind="secondary" icon="check" title={t('friend.asked')} busy={remove.isPending} onClick={() => confirm('friend.cancel')} />
-    : <Button icon="user-plus" title={t('friend.add')} busy={ask.isPending} onClick={() => memberOnly(() => ask.mutate())} />
+  const startChat = useStartChat()
+  return <Button icon="message-circle" title={t('chat.message')} onClick={() => startChat(profile)} />
 }
 
 /** What a chat's last message says in the list. */
@@ -60,21 +31,17 @@ export function ChatsPage() {
   const { t } = useApp()
   const { ago } = useFormat()
   const [params, setParams] = useSearchParams()
-  const tab = ['friends', 'requests'].includes(params.get('tab')) ? params.get('tab') : 'chats'
+  const tab = ['people', 'near'].includes(params.get('tab')) ? params.get('tab') : 'chats'
   const setTab = (next) => setParams({ tab: next }, { replace: true })
-  const counts = useGet('/chats/unread', { refetchInterval: 15_000 }).data
-  const answer = useAction(({ id, accept }) => api.post(`/friends/requests/${id}`, { accept }), { refresh: REFRESH })
   const chats = usePaged('/chats', {}, { enabled: tab === 'chats', refetchInterval: 10_000 })
-  const friends = usePaged('/friends', {}, { enabled: tab === 'friends' })
-  const requests = usePaged('/friends/requests', {}, { enabled: tab === 'requests' })
+  // Everyone you follow or who follows you (no friend requests), and fans near you. The client's testing sheet.
+  const people = usePaged('/chats/people', {}, { enabled: tab === 'people' })
+  const startChat = useStartChat()
   return (
     <>
-      <TextTabs value={tab} onChange={setTab} options={[
-        { id: 'chats', name: t('chat.title') }, { id: 'friends', name: t('friend.friends') },
-        { id: 'requests', name: counts?.requests ? `${t('friend.requests')} (${counts.requests})` : t('friend.requests') },
-      ]} />
+      <TextTabs value={tab} onChange={setTab} options={[['chats', 'chat.title'], ['people', 'chat.people'], ['near', 'chat.near']].map(([id, key]) => ({ id, name: t(key) }))} />
       {tab === 'chats' && (
-        <PagedList result={chats} gap={false} empty={t('chat.empty')} emptyAction={<Button kind="secondary" icon="users-round" title={t('friend.see')} onClick={() => setTab('friends')} />}
+        <PagedList result={chats} gap={false} empty={t('chat.empty')} emptyAction={<Button kind="secondary" icon="users-round" title={t('chat.people')} onClick={() => setTab('people')} />}
           renderItem={(item) => (
             <Press to={`/chats/${item.person.id}`} className="chat-row">
               <Avatar person={item.person} size={50} />
@@ -88,21 +55,11 @@ export function ChatsPage() {
             </Press>
           )} />
       )}
-      {tab === 'friends' && (
-        <PagedList result={friends} gap={false} empty={t('friend.empty')} emptyAction={<Button kind="secondary" icon="map-pin" title={t('nearby.title')} to="/nearby" />}
-          renderItem={(person) => <PersonRow person={person}><IconButton icon="message-circle" color="accent" label={t('chat.with', { name: person.display_name })} to={`/chats/${person.id}`} /></PersonRow>} />
+      {tab === 'people' && (
+        <PagedList result={people} gap={false} empty={t('chat.noPeople')} emptyAction={<Button kind="secondary" icon="map-pin" title={t('chat.near')} onClick={() => setTab('near')} />}
+          renderItem={(person) => <PersonRow person={person}><IconButton icon="message-circle" color="accent" label={t('chat.with', { name: person.display_name })} onClick={() => startChat(person)} /></PersonRow>} />
       )}
-      {tab === 'requests' && (
-        <PagedList result={requests} gap={false} empty={t('friend.noRequests')} renderItem={(person) => (
-          <div>
-            <PersonRow person={person} />
-            <Row className="person-actions">
-              <Button title={t('common.accept')} disabled={answer.isPending} onClick={() => answer.mutate({ id: person.id, accept: true })} />
-              <Button kind="secondary" title={t('common.decline')} disabled={answer.isPending} onClick={() => answer.mutate({ id: person.id, accept: false })} />
-            </Row>
-          </div>
-        )} />
-      )}
+      {tab === 'near' && <NearbyPage />}
     </>
   )
 }

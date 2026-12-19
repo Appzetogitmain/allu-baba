@@ -17,7 +17,9 @@ import { allowSpeaking, closeRoom, connectedIds, disconnect, roomPass } from '..
 const r = api('rooms')
 export default r.router
 
-export const SEAT_CHOICES = [4, 8, 12]
+// One seat: only the host and one fan talk at a time, and fans raise a hand (the client's testing sheet, 19 Dec 2026).
+// Rooms started before that kept 4, 8 or 12 seats.
+export const SEAT_CHOICES = [1, 4, 8, 12]
 const AWAY = 45_000 // without a sign of life for this long, someone has left
 const HOST_AWAY = 3 * 60_000 // a room closes when its host has been gone this long
 const IN = 'in'
@@ -146,7 +148,7 @@ r.get('/rooms', {
 // ── Running a room ──
 r.post('/fan-clubs/:id/rooms', {
   summary: 'Start a meeting room in a club you run. Each club has one at a time. Members of the club are told.', auth: 'contributor', limit: 'strict', status: 201, params: idParams,
-  body: z.object({ title: text(80, 3), seats: z.number().int().refine((n) => SEAT_CHOICES.includes(n), 'Choose 4, 8 or 12 seats').default(8) }),
+  body: z.object({ title: text(80, 3), seats: z.number().int().refine((n) => SEAT_CHOICES.includes(n), 'Choose 1, 4, 8 or 12 seats').default(1) }),
 }, async ({ req, user, params, body }) => {
   if (!config.roomsEnabled) throw new ApiError(503, 'ROOMS_NOT_READY', 'Meeting rooms are not switched on yet. Please try again later.')
   const member = await db.one('fan_club_members', { club_id: params.id, user_id: user.id, status: 'active' })
@@ -269,6 +271,14 @@ r.post('/rooms/:id/people/:userId', {
   if (params.userId === room.host_id) throw forbidden('This is the host.')
   const person = { room_id: room.id, user_id: params.userId, status: IN }
   if (body.action === 'accept') {
+    // With one seat, giving the mic to someone new moves the fan who was talking back to listening.
+    if (room.seats === 1) {
+      const talking = await db.one('club_room_people', { room_id: room.id, seat: { $exists: true }, user_id: { $ne: params.userId } })
+      if (talking) {
+        await db.update('club_room_people', { room_id: room.id, user_id: talking.user_id }, { $unset: { seat: '' } })
+        await quietly(allowSpeaking(room.id, talking.user_id, false))
+      }
+    }
     await giveSeat(room, params.userId)
     await quietly(allowSpeaking(room.id, params.userId, true))
   } else if (body.action === 'decline') {

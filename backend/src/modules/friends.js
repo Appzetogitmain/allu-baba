@@ -6,8 +6,8 @@ import { blockedIds, cards, VISIBLE_ACCOUNT } from '../lib/people.js'
 import { api } from '../lib/route.js'
 import { badRequest, byId, conflict, forbidden, id, idParams, notFound, pageQuery, paginate, text } from '../lib/util.js'
 
-// Friends and private chat (the client's request of 16 Dec 2026). Two fans become friends when one asks and the other
-// accepts, and only friends can write to each other. Following someone is separate and needs no answer.
+// Friends and private chat (the client's request of 16 Dec 2026). Since the testing sheet of 19 Dec 2026, fans can also
+// write to anyone they follow or who follows them, without a friend request. Friends from before can still write.
 
 const r = api('friends')
 export default r.router
@@ -91,9 +91,30 @@ const c = api('chats')
 export const chatsRouter = c.router
 const person = z.object({ userId: id })
 
-/** Whether these two can write to each other right now. */
-const canWrite = async (tx, userId, otherId) => (await friendStatus(userId, otherId, tx)) === 'friends'
+/** Whether one follows the other (an accepted follow, either way). */
+const follows = (tx, a, b) => tx.exists('follows', { status: 'accepted', $or: [{ follower_id: a, followee_id: b }, { follower_id: b, followee_id: a }] })
+
+/** Whether these two can write to each other right now: friends, or one follows the other. */
+const canWrite = async (tx, userId, otherId) => ((await friendStatus(userId, otherId, tx)) === 'friends' || await follows(tx, userId, otherId))
   && await tx.exists('users', { id: otherId, ...VISIBLE_ACCOUNT }) && !(await blockedIds(userId, tx)).includes(otherId)
+
+c.get('/chats/people', {
+  summary: 'People you can write to: everyone you follow or who follows you, and friends, newest first', auth: 'member', query: pageQuery, paginated: true,
+}, async ({ user, query }) => {
+  const blocked = new Set(await blockedIds(user.id))
+  const [out, back, friends] = await Promise.all([
+    db.find('follows', { follower_id: user.id, status: 'accepted' }, { sort: { created_at: -1 } }),
+    db.find('follows', { followee_id: user.id, status: 'accepted' }, { sort: { created_at: -1 } }),
+    db.find('friendships', { user_ids: user.id, status: 'accepted' }, { sort: { created_at: -1 } }),
+  ])
+  const rows = [...out.map((f) => [f.followee_id, f.created_at]), ...back.map((f) => [f.follower_id, f.created_at]), ...friends.map((f) => [otherOf(f, user.id), f.created_at])]
+    .sort((a, b) => b[1] - a[1])
+  const ids = [...new Set(rows.map(([id]) => id))].filter((id) => !blocked.has(id))
+  const start = (query.page - 1) * query.limit
+  const page = ids.slice(start, start + query.limit)
+  const people = (await cards(page, user.id)).filter(Boolean)
+  return { items: people, page: query.page, limit: query.limit, hasMore: ids.length > start + query.limit }
+})
 
 const shapeMessage = (m, media, stickers, userId) => {
   const gone = m.status !== 'published'
@@ -132,11 +153,9 @@ c.get('/chats', { summary: 'Your chats, newest first, with the last message and 
 
 c.get('/chats/unread', { summary: 'Counts for the chat button: chats with unread messages, and friend requests', auth: 'member' }, async ({ user }) => {
   const blocked = await blockedIds(user.id)
-  const [chats, requests] = await Promise.all([
-    db.count('chats', { user_ids: user.id, [`unread.${user.id}`]: { $gt: 0 }, ...(blocked.length && { $nor: [{ user_ids: { $in: blocked } }] }) }),
-    db.count('friendships', { user_ids: user.id, status: 'pending', asked_by: { $ne: user.id } }),
-  ])
-  return { chats, requests }
+  const chats = await db.count('chats', { user_ids: user.id, [`unread.${user.id}`]: { $gt: 0 }, ...(blocked.length && { $nor: [{ user_ids: { $in: blocked } }] }) })
+  // Friend requests are no longer shown (the client's testing sheet), so they don't count.
+  return { chats, requests: 0 }
 })
 
 c.get('/chats/with/:userId', { summary: 'One chat: the person, whether you can write, and up to when they have read', auth: 'member', params: person }, async ({ user, params }) => {
@@ -167,7 +186,7 @@ c.post('/chats/with/:userId/messages', {
     .refine((b) => !(b.media_id && b.sticker_id), 'Add a photo or a sticker, not both'),
 }, async ({ user, params, body }) => {
   const row = await transaction(async (tx) => {
-    if (!(await canWrite(tx, user.id, params.userId))) throw forbidden('You can only write to your friends.', 'NOT_FRIENDS')
+    if (!(await canWrite(tx, user.id, params.userId))) throw forbidden('You can only write to people you follow or who follow you.', 'NOT_FRIENDS')
     if (body.sticker_id && !(await tx.exists('stickers', { id: body.sticker_id, is_active: true }))) throw notFound('Sticker')
     const media = await attachMedia(tx, user.id, body.media_id, 'post')
     if (media && media.kind !== 'image') throw badRequest('Messages can have a photo, not a video.')

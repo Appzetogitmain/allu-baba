@@ -82,6 +82,16 @@ describe('Fan meeting rooms', () => {
     assert.equal(calls.at(-1)[1].permission.can_publish, false)
   })
 
+  test('with one seat, only the host and one fan talk, and the host can pass the mic', async () => {
+    const room = await open(1)
+    const [first, second] = await Promise.all([member('Hand One'), member('Hand Two')])
+    for (const fan of [first, second]) await asks(fan, room)
+    await decide(first, room, 'accept')
+    const state = (await decide(second, room, 'accept')).body
+    assert.deepEqual(state.seats.map((x) => x?.id), [second.id])
+    assert.equal((await first.post(`/rooms/${room}/update`, {}, 200)).body.me.can_speak, false)
+    await host.post(`/rooms/${room}/end`, {}, 204)
+  })
   test('when the seats are full others wait, and a seat someone leaves goes to the next fan', async () => {
     const room = await open(4)
     const fans = []

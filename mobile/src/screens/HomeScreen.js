@@ -508,7 +508,6 @@ const MENU = [
   ['bell', 'tabs.Alerts', 'Alerts', true],
   ['settings', 'settings.title', 'Settings'],
   ['life-buoy', 'grievance.title', 'Grievance'],
-  ['star', 'discover.Celebrities', 'Celebrities'],
   ['newspaper', 'discover.News', 'News'],
   ['bookmark', 'post.saved', 'Saved', true],
 ];

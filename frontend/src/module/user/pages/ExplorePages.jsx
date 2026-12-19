@@ -59,7 +59,6 @@ export function DiscoverPage() {
         <MenuItem icon="map-pin" title={t('nearby.title')} detail={t('nearby.hint')} to="/nearby" />
         {settings.rooms_enabled ? <MenuItem icon="mic" title={t('room.title')} detail={t('room.hint')} to="/rooms" /> : null}
         <MenuItem icon="trophy" title={t('discover.FanOfTheDay')} detail={t('discover.FanOfTheDayHint')} to="/fan-of-the-day" />
-        <MenuItem icon="star" title={t('discover.Celebrities')} detail={t('discover.CelebritiesHint')} to="/stars" />
         <MenuItem icon="newspaper" title={t('discover.News')} detail={t('discover.NewsHint')} to="/news" />
       </div>
     </Page>

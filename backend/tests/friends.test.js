@@ -22,7 +22,8 @@ describe('Friends', () => {
     assert.equal((await a.put(`/friends/${b.id}`, {}, 200)).body.friend_status, 'asked')
     assert.equal((await b.get(`/profiles/${a.id}`, 200)).body.friend_status, 'asking')
     assert.deepEqual((await b.get('/friends/requests', 200)).body.items.map((x) => x.id), [a.id])
-    assert.equal((await b.get('/chats/unread', 200)).body.requests, 1)
+    // Friend requests are no longer shown in the app (the client's testing sheet, 19 Dec 2026), so they don't count.
+    assert.equal((await b.get('/chats/unread', 200)).body.requests, 0)
     assert.ok(await db.exists('notifications', { user_id: b.id, type: 'friend_request' }))
     await a.post(`/friends/requests/${b.id}`, { accept: true }, 404) // nobody accepts their own request
     await b.post(`/friends/requests/${a.id}`, { accept: true }, 200)
@@ -55,6 +56,11 @@ describe('Chat', () => {
     assert.deepEqual(seen.map((m) => [m.body, m.mine]), [['Yes!', true], ['First day first show?', false]])
     assert.deepEqual(await messages(stranger, a), [])
     await write(a, b, '   ', 400)
+    // Following someone is enough to write to them, and they can write back (the client's testing sheet, 19 Dec 2026).
+    await stranger.put(`/follows/${a.id}`, {}, 200)
+    await write(stranger, a, 'hello now', 201)
+    await write(a, stranger, 'hi back', 201)
+    assert.ok((await a.get('/chats/people', 200)).body.items.some((x) => x.id === stranger.id))
   })
 
   test('unread counts, one notice until the chat is read, and read receipts', async () => {

@@ -16,7 +16,7 @@ const MENU = [
   ['/chats', 'chat.title', 'message-circle'], ['/alerts', 'tabs.Alerts', 'bell'], ['/me', 'me.title', 'user'],
   null,
   ['/live/tv', 'discover.LiveTv', 'tv'], ['/live/fm', 'discover.LiveRadio', 'radio'], ['/movie-news', 'discover.MovieNews', 'file-text'], ['/papers', 'papers.title', 'newspaper'], ['/ott', 'discover.Ott', 'tv-minimal-play'], ['/news', 'discover.News', 'newspaper'], ['/cricket', 'discover.Cricket', 'trophy'], ['/nearby', 'nearby.title', 'map-pin'], ['/watch', 'discover.Watch', 'circle-play'],
-  ['/jobs', 'discover.Jobs', 'briefcase'], ['/fan-of-the-day', 'discover.FanOfTheDay', 'trophy'], ['/movies', 'discover.Movies', 'clapperboard'], ['/stars', 'discover.Celebrities', 'star'],
+  ['/jobs', 'discover.Jobs', 'briefcase'], ['/fan-of-the-day', 'discover.FanOfTheDay', 'trophy'], ['/movies', 'discover.Movies', 'clapperboard'],
 ]
 
 const Badge = ({ count }) => (count > 0 ? <span className="badge">{count > 99 ? '99+' : count}</span> : null)

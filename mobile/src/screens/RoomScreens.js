@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GoldCard, Verified } from '../components/brand';
 import { FadeIn, Pressy } from '../components/motion';
-import { Avatar, Button, Choices, Empty, Field, Icon, Loading, Page, Row, Txt } from '../components/ui';
+import { Avatar, Button, Empty, Field, Icon, Loading, Page, Row, Txt } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { useAction, useErrorText, useGet, useMemberOnly } from '../hooks';
 import { Alert } from '../lib/alert';
@@ -94,8 +94,8 @@ export function StartRoomScreen() {
   const navigation = useNavigation();
   const { club } = useRoute().params;
   const [title, setTitle] = useState('');
-  const [seats, setSeats] = useState(8);
-  const start = useAction(() => api.post(`/fan-clubs/${club.id}/rooms`, { title: title.trim(), seats }), {
+  // One seat: only the host and one fan talk at a time; others raise a hand (the client's testing sheet, 19 Dec 2026).
+  const start = useAction(() => api.post(`/fan-clubs/${club.id}/rooms`, { title: title.trim(), seats: 1 }), {
     refresh: ['/rooms'],
     onSuccess: room => navigation.replace('Room', { id: room.id }),
   });
@@ -103,7 +103,6 @@ export function StartRoomScreen() {
     <Page>
       <Txt color={colors.muted}>{t('room.startHint', { club: club.name })}</Txt>
       <Field label={t('room.topic')} placeholder={t('room.topicHint')} value={title} onChangeText={setTitle} maxLength={80} />
-      <Choices label={t('room.seats')} options={[4, 8, 12].map(n => ({ id: n, name: String(n) }))} value={seats} onChange={setSeats} />
       <Txt kind="small" color={colors.muted}>
         {t('room.seatsHint')}
       </Txt>
@@ -329,7 +328,8 @@ export function RoomScreen() {
     ]);
   };
   const isMuted = person => (person.id === user.id ? !voice.micOn : voice.muted.includes(person.id));
-  const full = room.seats.every(Boolean);
+  // With one seat the mic passes to the new fan, so it's never "full" (the client's testing sheet, 19 Dec 2026).
+  const full = room.seats.length > 1 && room.seats.every(Boolean);
 
   return (
     <View style={s.page}>

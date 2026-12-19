@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { GoldCard } from '../components/brand'
 import PagedList from '../components/PagedList'
 import { PersonRow } from '../components/shared'
-import { Avatar, Button, Choices, Empty, Icon, Press, Txt } from '../components/ui'
+import { Avatar, Button, Choices, Empty, Icon, IconButton, Press, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
-import { useGet, usePaged } from '../hooks'
+import { useGet, usePaged, useStartChat } from '../hooks'
 
 // "Fans near you" (the client's request of 16 Dec 2026), from the pincode in each member's address.
 // Nobody sees an address: only the city and a rough distance. Matches NearbyScreen.js in the app.
@@ -49,6 +49,7 @@ export function NearbyStrip() {
 
 export function NearbyPage() {
   const { t, user, pick } = useApp()
+  const startChat = useStartChat()
   const [within, setWithin] = useState(50)
   const [who, setWho] = useState('all')
   const result = usePaged('/profiles/nearby', { within, ...(who === 'star' && { same_star: 'true' }) }, { retry: false })
@@ -70,6 +71,8 @@ export function NearbyPage() {
           <Txt kind="small" color="accent">{t('nearby.within', { n: fan.within_km })}</Txt>
           {fan.fan_of ? <Txt className="nearby-distance" color="muted" lines={1}>{pick(fan.fan_of, 'name')}</Txt> : null}
         </span>
+        {/* Message straight away: it follows them first if needed (the client's testing sheet, 19 Dec 2026). */}
+        <IconButton icon="message-circle" color="accent" label={t('chat.with', { name: fan.display_name })} onClick={() => startChat(fan)} />
       </PersonRow>
     )} />
   )

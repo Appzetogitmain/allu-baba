@@ -8,63 +8,30 @@ import PagedList from '../components/PagedList';
 import { Pressy } from '../components/motion';
 import { Avatar, Button, Icon, IconButton, Loading, Problem, Row, TextTabs, Txt } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { useAction, useFormat, useGet, useMemberOnly, usePaged } from '../hooks';
+import { useAction, useFormat, useGet, usePaged } from '../hooks';
 import { Alert } from '../lib/alert';
 import { api, query } from '../lib/api';
 import { colors } from '../theme';
 import { PersonRow } from './FeedScreens';
+import { NearbyScreen } from './NearbyScreen';
+import { useStartChat } from './startChat';
 
 // Friends and private chat (the client's request of 16 Dec 2026). Matches ChatPages.jsx on the website.
 
-/** Chats with unread messages plus friend requests, for the chat button on Home. */
+/** Chats with unread messages, for the chat button on Home. */
 export function useChatCount() {
   const { ready } = useApp();
   const counts = useGet('/chats/unread', { enabled: ready, refetchInterval: 30000 }).data;
-  return ready && counts ? counts.chats + counts.requests : 0;
+  return ready && counts ? counts.chats : 0;
 }
 
-const REFRESH = ['/profiles', '/friends', '/chats'];
 
-/** On someone's profile: add as a friend, answer their request, or write to them. */
+
+/** On someone's profile: write to them. */
 export function FriendActions({ profile }) {
   const { t } = useApp();
-  const navigation = useNavigation();
-  const memberOnly = useMemberOnly();
-  const ask = useAction(() => api.put(`/friends/${profile.id}`, {}), { refresh: REFRESH });
-  const remove = useAction(() => api.del(`/friends/${profile.id}`), { refresh: REFRESH });
-  const decline = useAction(() => api.post(`/friends/requests/${profile.id}`, { accept: false }), { refresh: REFRESH });
-  const status = profile.friend_status ?? 'none';
-  const confirm = (title, hint) =>
-    Alert.alert(t(title), hint && t(hint, { name: profile.display_name }), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t(title), style: 'destructive', onPress: () => remove.mutate() },
-    ]);
-  if (status === 'friends') {
-    return (
-      <Row style={s.actions}>
-        <Button icon="message-circle" title={t('chat.message')} onPress={() => navigation.navigate('Chat', { id: profile.id, name: profile.display_name })} style={s.flex} />
-        <Button kind="secondary" icon="user-check" title={t('friend.friends')} busy={remove.isPending} onPress={() => confirm('friend.remove', 'friend.removeHint')} style={s.flex} />
-      </Row>
-    );
-  }
-  if (status === 'asking') {
-    return (
-      <View style={s.asking}>
-        <Txt kind="small" color={colors.accent}>
-          {t('friend.wants', { name: profile.display_name })}
-        </Txt>
-        <Row style={s.actions}>
-          <Button icon="user-check" title={t('common.accept')} busy={ask.isPending} onPress={() => ask.mutate()} style={s.flex} />
-          <Button kind="secondary" title={t('common.decline')} busy={decline.isPending} onPress={() => decline.mutate()} style={s.flex} />
-        </Row>
-      </View>
-    );
-  }
-  return status === 'asked' ? (
-    <Button kind="secondary" icon="check" title={t('friend.asked')} busy={remove.isPending} onPress={() => confirm('friend.cancel')} />
-  ) : (
-    <Button icon="user-plus" title={t('friend.add')} busy={ask.isPending} onPress={() => memberOnly(() => ask.mutate())} />
-  );
+  const startChat = useStartChat();
+  return <Button icon="message-circle" title={t('chat.message')} onPress={() => startChat(profile)} />;
 }
 
 /** What a chat's last message says in the list. */
@@ -80,18 +47,14 @@ export function ChatsScreen() {
   const navigation = useNavigation();
   const focused = useIsFocused();
   const [tab, setTab] = useState(useRoute().params?.tab ?? 'chats');
-  const counts = useGet('/chats/unread', { refetchInterval: focused ? 15000 : false }).data;
-  const answer = useAction(({ id, accept }) => api.post(`/friends/requests/${id}`, { accept }), { refresh: REFRESH });
   const chats = usePaged('/chats', {}, { enabled: tab === 'chats', refetchInterval: focused ? 10000 : false });
-  const friends = usePaged('/friends', {}, { enabled: tab === 'friends' });
-  const requests = usePaged('/friends/requests', {}, { enabled: tab === 'requests' });
+  // Everyone you follow or who follows you (the client's testing sheet: no friend requests), and fans near you.
+  const people = usePaged('/chats/people', {}, { enabled: tab === 'people' });
+  const startChat = useStartChat();
   const openChat = person => navigation.navigate('Chat', { id: person.id, name: person.display_name });
   const tabs = (
     <TextTabs
-      options={['chats', 'friends', 'requests'].map(id => ({
-        id,
-        name: id === 'requests' && counts?.requests ? `${t('friend.requests')} (${counts.requests})` : t({ chats: 'chat.title', friends: 'friend.friends', requests: 'friend.requests' }[id]),
-      }))}
+      options={[['chats', 'chat.title'], ['people', 'chat.people'], ['near', 'chat.near']].map(([id, key]) => ({ id, name: t(key) }))}
       value={tab}
       onChange={setTab}
     />
@@ -104,7 +67,7 @@ export function ChatsScreen() {
           result={chats}
           gap={false}
           empty={t('chat.empty')}
-          emptyAction={<Button kind="secondary" icon="users-round" title={t('friend.see')} onPress={() => setTab('friends')} />}
+          emptyAction={<Button kind="secondary" icon="users-round" title={t('chat.people')} onPress={() => setTab('people')} />}
           renderItem={({ item }) => (
             <Pressy accessibilityRole="button" onPress={() => openChat(item.person)} scaleTo={0.98} style={s.chat}>
               <Avatar person={item.person} size={50} />
@@ -134,35 +97,20 @@ export function ChatsScreen() {
           )}
         />
       )}
-      {tab === 'friends' && (
+      {tab === 'people' && (
         <PagedList
-          result={friends}
+          result={people}
           gap={false}
-          empty={t('friend.empty')}
-          emptyAction={<Button kind="secondary" icon="map-pin" title={t('nearby.title')} onPress={() => navigation.navigate('Nearby')} />}
+          empty={t('chat.noPeople')}
+          emptyAction={<Button kind="secondary" icon="map-pin" title={t('chat.near')} onPress={() => setTab('near')} />}
           renderItem={({ item }) => (
             <PersonRow person={item}>
-              <IconButton icon="message-circle" color={colors.accent} label={t('chat.with', { name: item.display_name })} onPress={() => openChat(item)} />
+              <IconButton icon="message-circle" color={colors.accent} label={t('chat.with', { name: item.display_name })} onPress={() => startChat(item)} />
             </PersonRow>
           )}
         />
       )}
-      {tab === 'requests' && (
-        <PagedList
-          result={requests}
-          gap={false}
-          empty={t('friend.noRequests')}
-          renderItem={({ item }) => (
-            <View>
-              <PersonRow person={item} />
-              <Row style={s.answer}>
-                <Button title={t('common.accept')} disabled={answer.isPending} onPress={() => answer.mutate({ id: item.id, accept: true })} />
-                <Button kind="secondary" title={t('common.decline')} disabled={answer.isPending} onPress={() => answer.mutate({ id: item.id, accept: false })} />
-              </Row>
-            </View>
-          )}
-        />
-      )}
+      {tab === 'near' && <NearbyScreen />}
     </View>
   );
 }

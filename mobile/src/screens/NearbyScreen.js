@@ -4,11 +4,12 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { GoldCard } from '../components/brand';
 import PagedList from '../components/PagedList';
 import { Pressy } from '../components/motion';
-import { Avatar, Button, Choices, Empty, Icon, Txt } from '../components/ui';
+import { Avatar, Button, Choices, Empty, Icon, IconButton, Txt } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { useGet, usePaged } from '../hooks';
 import { colors, glow } from '../theme';
 import { PersonRow } from './FeedScreens';
+import { useStartChat } from './startChat';
 
 // "Fans near you" (the client's request of 16 Dec 2026), from the pincode in each member's address.
 // Nobody sees an address: only the city and a rough distance. Matches NearbyPage.jsx on the website.
@@ -75,6 +76,7 @@ export function NearbyStrip() {
 export function NearbyScreen() {
   const { t, user, ready, pick } = useApp();
   const navigation = useNavigation();
+  const startChat = useStartChat();
   const [within, setWithin] = useState(50);
   const [who, setWho] = useState('all');
   const result = usePaged('/profiles/nearby', { within, ...(who === 'star' && { same_star: 'true' }) }, { enabled: ready, retry: false });
@@ -128,6 +130,8 @@ export function NearbyScreen() {
               </Txt>
             ) : null}
           </View>
+          {/* Message straight away: it follows them first if needed (the client's testing sheet, 19 Dec 2026). */}
+          <IconButton icon="message-circle" color={colors.accent} label={t('chat.with', { name: item.display_name })} onPress={() => startChat(item)} />
         </PersonRow>
       )}
     />

@@ -257,7 +257,7 @@ const MENU = [
   ['clapperboard', 'discover.MovieVideos', '/watch'], ['film', 'discover.Movies', '/movies'], ['briefcase-business', 'discover.Jobs', '/jobs'],
   ['users-round', 'tabs.Clubs', '/clubs'], ['mic', 'room.title', '/rooms', 'rooms_enabled'], ['map-pin', 'nearby.title', '/nearby'], ['trophy', 'discover.FanOfTheDay', '/fan-of-the-day'], ['crown', 'membership.title', '/membership'],
   ['coins', 'points.title', '/points'], ['bell', 'tabs.Alerts', '/alerts'], ['settings', 'settings.title', '/settings'],
-  ['life-buoy', 'grievance.title', '/help'], ['star', 'discover.Celebrities', '/stars'], ['newspaper', 'discover.News', '/news'],
+  ['life-buoy', 'grievance.title', '/help'], ['newspaper', 'discover.News', '/news'],
   ['bookmark', 'post.saved', '/saved'],
 ]
 

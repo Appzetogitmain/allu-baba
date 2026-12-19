@@ -11,7 +11,32 @@ export const useGet = (path, options) => useQuery({ queryKey: ['get', path], que
 export function useChatCount() {
   const { ready } = useApp()
   const counts = useGet('/chats/unread', { enabled: ready, refetchInterval: 30_000 }).data
-  return ready && counts ? counts.chats + counts.requests : 0
+  return ready && counts ? counts.chats : 0
+}
+
+/**
+ * Opens a chat with someone. Fans can write to anyone they follow or who follows them (the client's testing sheet,
+ * 19 Dec 2026), so this follows them first when neither follows the other. Matches startChat.js in the app.
+ */
+export function useStartChat() {
+  const { t } = useApp()
+  const navigate = useNavigate()
+  const memberOnly = useMemberOnly()
+  const queryClient = useQueryClient()
+  return (person) => memberOnly(async () => {
+    try {
+      const chat = await api.get(`/chats/with/${person.id}`)
+      if (!chat.can_write) {
+        await api.put(`/follows/${person.id}`)
+        queryClient.invalidateQueries({ predicate: (q) => typeof q.queryKey[1] === 'string' && /^\/(profiles|chats)/.test(q.queryKey[1]) })
+        const again = await api.get(`/chats/with/${person.id}`)
+        if (!again.can_write) return Alert.alert(t('chat.waitFollow', { name: person.display_name }))
+      }
+      navigate(`/chats/${person.id}`)
+    } catch {
+      Alert.alert(t('error.generic'))
+    }
+  })
 }
 
 /** Loads a list one page at a time. Items that move between pages while scrolling are only shown once. */
