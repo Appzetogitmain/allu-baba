@@ -539,6 +539,9 @@ export const hindi = {
   'portfolio.share': 'मेरा पोर्टफ़ोलियो शेयर करें',
   'portfolio.shareText': 'ALLU BABA पर {name} का पोर्टफ़ोलियो: {link}',
   'portfolio.empty': 'पोर्टफ़ोलियो में अभी कुछ नहीं है।',
+  'settings.theme': 'थीम',
+  'settings.dark': 'डार्क',
+  'settings.light': 'लाइट',
 
   'fotd.rules': 'यह कैसे काम करता है',
   'fotd.cutoff': 'आप अपनी तारीख से {n} घंटे पहले तक रद्द कर सकते हैं।',

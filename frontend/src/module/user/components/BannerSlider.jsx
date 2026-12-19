@@ -36,7 +36,7 @@ export default function BannerSlider({ placement, className = '' }) {
         })}
       </div>
       <div className="banner-slider-foot">
-        <span className="banner-slider-title"><Txt className="banner-slider-text" color="cream" lines={1}>{pick(current, 'title')}</Txt></span>
+        <span className="banner-slider-title"><Txt className="banner-slider-text" color="onImage" lines={1}>{pick(current, 'title')}</Txt></span>
         {slides.length > 1 && <span className="banner-slider-dots">{slides.map((b, i) => <span key={b.id} className={i === index ? 'on' : ''} />)}</span>}
       </div>
     </div>

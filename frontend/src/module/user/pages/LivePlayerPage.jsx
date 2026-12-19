@@ -53,7 +53,7 @@ export function LivePlayerPage() {
   }
   const problem = state === 'failed' && (
     <div className="live-problem">
-      <Txt color="cream" className="centered">{t('live.playError')}</Txt>
+      <Txt color="onImage" className="centered">{t('live.playError')}</Txt>
       <Button kind="secondary" icon="refresh-cw" title={t('common.retry')} onClick={() => setAttempt((n) => n + 1)} />
       {item.url ? <Button kind="secondary" icon="external-link" title={t('live.openSite')} href={item.url} /> : null}
     </div>

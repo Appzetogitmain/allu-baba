@@ -1,9 +1,10 @@
 import { Alert } from '@app/lib/alert'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { api, query } from '../api/client'
 import { useApp } from '../context/appContext'
+import { savedTheme, saveTheme } from '../utils'
 
 export const useGet = (path, options) => useQuery({ queryKey: ['get', path], queryFn: () => api.get(path), ...options })
 
@@ -202,4 +203,15 @@ export function useJobCategories() {
 export function useMarketSides() {
   const { t } = useApp()
   return [{ id: '', name: t('market.all') }, { id: 'sell', name: t('market.sell') }, { id: 'buy', name: t('market.buy') }]
+}
+
+const onTheme = (change) => {
+  window.addEventListener('allubaba-theme', change)
+  window.addEventListener('storage', change)
+  return () => { window.removeEventListener('allubaba-theme', change); window.removeEventListener('storage', change) }
+}
+/** The theme in use, dark or light, and a function to change it (the user asked for a light theme on 19 Dec 2026). */
+export function useThemeMode() {
+  const mode = useSyncExternalStore(onTheme, savedTheme, () => 'dark')
+  return [mode, saveTheme]
 }

@@ -5,6 +5,7 @@ import { AppState, StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppProvider } from './src/context/AppContext';
 import Navigation from './src/navigation';
+import { themeMode } from './src/theme';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -24,7 +25,7 @@ export default function App() {
   }, []);
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle="light-content" />
+      <StatusBar barStyle={themeMode === 'light' ? 'dark-content' : 'light-content'} />
       <QueryClientProvider client={queryClient}>
         <AppProvider>
           <Navigation />

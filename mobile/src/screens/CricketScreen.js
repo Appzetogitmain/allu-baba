@@ -289,7 +289,7 @@ const s = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: 'rgba(245, 184, 58, 0.5)',
-    backgroundColor: '#14213D',
+    backgroundColor: colors.cardNavy,
   },
   matchWide: { width: '100%' },
   matchHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 22 },

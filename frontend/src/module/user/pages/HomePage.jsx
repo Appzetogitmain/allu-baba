@@ -99,7 +99,7 @@ function Hero({ onMenu }) {
       <div className="hero-logo"><Logo size={44} tagline="Fans • Connect • Celebrate" /></div>
       {banner ? (
         <div className="hero-foot" aria-hidden="true">
-          <span className="banner-title"><Txt className="banner-title-text" color="cream" lines={1}>{pick(banner, 'title')}</Txt></span>
+          <span className="banner-title"><Txt className="banner-title-text" color="onImage" lines={1}>{pick(banner, 'title')}</Txt></span>
           <span className="dots">{banners.map((b, i) => <span key={b.id} className={`dot${i === index ? ' dot-on' : ''}`} />)}</span>
         </div>
       ) : null}

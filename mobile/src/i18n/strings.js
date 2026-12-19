@@ -705,6 +705,9 @@ export const strings = {
   'portfolio.share': ['Share my portfolio', 'నా పోర్ట్‌ఫోలియో షేర్ చేయండి'],
   'portfolio.shareText': ['{name}’s portfolio on ALLU BABA: {link}', 'ALLU BABAలో {name} పోర్ట్‌ఫోలియో: {link}'],
   'portfolio.empty': ['Nothing in the portfolio yet.', 'పోర్ట్‌ఫోలియోలో ఇంకా ఏమీ లేదు.'],
+  'settings.theme': ['Theme', 'థీమ్'],
+  'settings.dark': ['Dark', 'డార్క్'],
+  'settings.light': ['Light', 'లైట్'],
 
   // Fan of the Day
   'fotd.rules': ['How it works', 'ఇది ఎలా పనిచేస్తుంది'],

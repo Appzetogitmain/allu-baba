@@ -54,7 +54,7 @@ export default function BannerSlider({ placement, ratio = 0.42, inset = 12, styl
       </ScrollView>
       <View style={s.foot} pointerEvents="none">
         <View style={s.title}>
-          <Txt style={s.titleText} color={colors.cream} numberOfLines={1}>
+          <Txt style={s.titleText} color={colors.onImage} numberOfLines={1}>
             {pick(current, 'title')}
           </Txt>
         </View>

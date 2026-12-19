@@ -182,7 +182,7 @@ const s = StyleSheet.create({
   tabs: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    backgroundColor: '#0D0905',
+    backgroundColor: colors.bar,
     borderTopWidth: 1,
     borderTopColor: 'rgba(245, 184, 58, 0.35)',
     boxShadow: '0px -6px 18px rgba(245, 184, 58, 0.12)',
@@ -242,7 +242,7 @@ const s = StyleSheet.create({
     height: 10,
     borderRadius: 5,
     borderWidth: 1.5,
-    borderColor: '#0D0905',
+    borderColor: colors.bar,
     backgroundColor: colors.red,
   },
 });

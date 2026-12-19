@@ -14,6 +14,7 @@ import {
   MenuItem,
   Notice,
   Page,
+  MiniSwitch,
   Row,
   Section,
   Status,
@@ -26,7 +27,8 @@ import { Alert } from '../lib/alert';
 import { api, uniqueKey } from '../lib/api';
 import { openCheckout } from '../lib/checkout';
 import { openLink } from '../lib/links';
-import { colors } from '../theme';
+import { changeTheme } from '../lib/theme';
+import { colors, themeMode } from '../theme';
 import { CodeField, LanguageChoice, useCountdown } from './AuthScreens';
 import { openPayment } from './FanOfTheDayScreens';
 
@@ -670,6 +672,20 @@ export function SettingsScreen() {
   );
   return (
     <Page style={s.noPadding}>
+      <Row style={[s.padded, s.themeRow]}>
+        <Txt kind="label" style={s.flex}>
+          {t('settings.theme')}
+        </Txt>
+        <MiniSwitch
+          label={t('settings.theme')}
+          options={[
+            ['dark', t('settings.dark')],
+            ['light', t('settings.light')],
+          ]}
+          value={themeMode}
+          onChange={mode => mode !== themeMode && changeTheme(mode)}
+        />
+      </Row>
       {!ready && (
         <View style={s.padded}>
           <LanguageChoice label={t('profile.language')} />
@@ -997,6 +1013,7 @@ export function DeleteAccountScreen() {
 const s = StyleSheet.create({
   struck: { textDecorationLine: 'line-through' },
   flex: { flex: 1 },
+  themeRow: { gap: 12, alignItems: 'center' },
   top: { alignItems: 'flex-start' },
   noPadding: { padding: 0 },
   padded: { padding: 16 },

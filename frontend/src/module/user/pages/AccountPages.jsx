@@ -7,9 +7,9 @@ import { api, uniqueKey } from '../api/client'
 import PagedList from '../components/PagedList'
 import { CodeField, LanguageChoice } from '../components/shared'
 import { CountUp } from '../components/motion'
-import { Button, Choices, Empty, Field, Icon, MenuItem, Notice, Page, Press, Row, Section, Status, Toggle, Txt } from '../components/ui'
+import { Button, Choices, Empty, Field, Icon, MenuItem, MiniSwitch, Notice, Page, Press, Row, Section, Status, Toggle, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
-import { useAction, useCountdown, useFormat, useGet, useGoBack, usePaged } from '../hooks'
+import { useAction, useCountdown, useFormat, useGet, useGoBack, usePaged, useThemeMode } from '../hooks'
 import { notificationTarget, shareText } from '../utils'
 
 // ── Payments and membership ──
@@ -318,6 +318,7 @@ export function NotificationSettingsPage() {
 // ── Settings, privacy and support ──
 export function SettingsPage() {
   const { t, status, ready, settings, signOut } = useApp()
+  const [theme, setTheme] = useThemeMode()
   const navigate = useNavigate()
   const leave = useAction((everywhere) => signOut(everywhere), { onSuccess: () => navigate('/', { replace: true }) })
   const confirm = (everywhere) => Alert.alert(t(everywhere ? 'settings.signOutAll' : 'settings.signOut'), undefined, [
@@ -326,6 +327,10 @@ export function SettingsPage() {
   const item = (icon, title, to) => <MenuItem icon={icon} title={t(title)} to={to} />
   return (
     <Page className="page-flush">
+      <Row className="padded theme-row">
+        <Txt kind="label" className="flex">{t('settings.theme')}</Txt>
+        <MiniSwitch label={t('settings.theme')} options={[['dark', t('settings.dark')], ['light', t('settings.light')]]} value={theme} onChange={setTheme} />
+      </Row>
       {!ready && <div className="padded"><LanguageChoice label={t('profile.language')} /></div>}
       <div>
         {ready && item('user', 'profile.edit', '/me/edit')}

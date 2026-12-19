@@ -91,7 +91,7 @@ export function LivePlayerScreen() {
   };
   const problem = failed && (
     <View style={s.problem}>
-      <Txt color={colors.cream} style={s.center}>
+      <Txt color={colors.onImage} style={s.center}>
         {t('live.playError')}
       </Txt>
       <Button kind="secondary" icon="refresh-cw" title={t('common.retry')} onPress={retry} />

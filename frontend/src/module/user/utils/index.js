@@ -161,3 +161,14 @@ export const SOCIAL = [
   { id: 'facebook', name: 'Facebook', icon: 'users-round' },
 ]
 
+
+const THEME_KEY = 'allubaba.theme'
+/** The member's theme on this browser: dark, the brand's own, unless they chose light. */
+export function savedTheme() {
+  try { return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark' } catch { return 'dark' }
+}
+/** Saves the theme and tells the page to repaint. */
+export function saveTheme(mode) {
+  try { localStorage.setItem(THEME_KEY, mode) } catch { /* private windows can refuse storage */ }
+  window.dispatchEvent(new Event('allubaba-theme'))
+}

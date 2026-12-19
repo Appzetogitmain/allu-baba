@@ -201,7 +201,7 @@ function Hero({ onMenu }) {
       {banner ? (
         <View style={s.heroFoot} pointerEvents="none">
           <View style={s.bannerTitle}>
-            <Txt style={s.bannerTitleText} color={colors.cream} numberOfLines={1}>
+            <Txt style={s.bannerTitleText} color={colors.onImage} numberOfLines={1}>
               {pick(banner, 'title')}
             </Txt>
           </View>
@@ -747,7 +747,7 @@ const s = StyleSheet.create({
   composerText: { flex: 1, minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 },
   composerIcon: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
   composerPost: { minHeight: 38, paddingHorizontal: 18, borderRadius: 19 },
-  premium: { marginHorizontal: 12, marginBottom: 14, padding: 12, gap: 12, borderColor: 'rgba(245, 184, 58, 0.6)', backgroundColor: '#1A1208' },
+  premium: { marginHorizontal: 12, marginBottom: 14, padding: 12, gap: 12, borderColor: 'rgba(245, 184, 58, 0.6)', backgroundColor: colors.premium },
   premiumHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   perks: { flexDirection: 'row' },
   perk: { flex: 1, alignItems: 'center', gap: 6, paddingHorizontal: 2 },

@@ -209,7 +209,7 @@ function CreatePost({ startClub, startMovie, editing, field }) {
           {files.map((file) => (
             <div key={file.key} className="create-preview">
               {file.kind === 'photo' && file.uri ? <img src={file.uri} alt="" /> : <span className="create-video"><Icon name="play" size={28} color="cream" /></span>}
-              {!file.id && !file.error && <span className="create-uploading"><Txt kind="small" color="cream">{t('post.uploading')}</Txt></span>}
+              {!file.id && !file.error && <span className="create-uploading"><Txt kind="small" color="onImage">{t('post.uploading')}</Txt></span>}
               <span className="create-remove"><IconButton icon="x" size={16} color="cream" label={t('common.remove')} onClick={() => setFiles((all) => all.filter((f) => f.key !== file.key))} /></span>
             </div>
           ))}

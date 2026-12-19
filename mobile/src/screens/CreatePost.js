@@ -369,13 +369,13 @@ export function CreatePostScreen() {
                   {file.kind === 'photo' ? <Image source={{ uri: file.uri }} style={s.previewImage} /> : <View style={[s.previewImage, s.videoThumb]}><Icon name="play" size={28} color={colors.cream} /></View>}
                   {!file.id && !file.error && (
                     <View style={s.previewState}>
-                      <Txt kind="small" color={colors.cream}>
+                      <Txt kind="small" color={colors.onImage}>
                         {t('post.uploading')}
                       </Txt>
                     </View>
                   )}
                   <View style={s.remove}>
-                    <IconButton icon="x" size={16} color={colors.cream} label={t('common.remove')} onPress={() => setFiles(all => all.filter(f => f.key !== file.key))} />
+                    <IconButton icon="x" size={16} color={colors.onImage} label={t('common.remove')} onPress={() => setFiles(all => all.filter(f => f.key !== file.key))} />
                   </View>
                 </View>
               ))}

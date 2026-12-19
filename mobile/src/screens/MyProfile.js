@@ -384,8 +384,8 @@ export function AboutMeScreen() {
         </GoldCard>
       ))}
       <Pressy accessibilityRole="button" onPress={() => leave.mutate()} style={s.logout}>
-        {leave.isPending ? <ActivityIndicator color={colors.cream} /> : <Icon name="log-out" size={22} color={colors.cream} />}
-        <Txt kind="label" color={colors.cream}>
+        {leave.isPending ? <ActivityIndicator color={colors.onImage} /> : <Icon name="log-out" size={22} color={colors.onImage} />}
+        <Txt kind="label" color={colors.onImage}>
           {t('about.logout')}
         </Txt>
       </Pressy>
@@ -462,7 +462,7 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 2,
     borderColor: colors.accent,
-    backgroundColor: '#1F1810',
+    backgroundColor: colors.raised,
   },
   badge: {
     flexDirection: 'row',
@@ -474,7 +474,7 @@ const s = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.accent,
-    backgroundColor: 'rgba(11, 8, 5, 0.6)',
+    backgroundColor: colors.accentSoft,
   },
   badgeText: { flexShrink: 1, fontSize: 12, lineHeight: 16, fontWeight: '700' },
   right: { flex: 1, gap: 1 },
@@ -541,7 +541,7 @@ const s = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: 'rgba(245, 184, 58, 0.6)',
-    backgroundColor: '#1F1608',
+    backgroundColor: colors.premium,
   },
   planDue: { borderColor: colors.bad },
   planAction: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, backgroundColor: colors.accent },
@@ -557,7 +557,7 @@ const s = StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1.5,
     borderColor: colors.accent,
-    backgroundColor: '#1F1608',
+    backgroundColor: colors.premium,
     boxShadow: glow.strong,
   },
   laurel: {

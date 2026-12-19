@@ -223,8 +223,8 @@ export function AboutMePage() {
         </GoldCard>
       ))}
       <Press onClick={() => leave.mutate()} className="about-logout">
-        {leave.isPending ? <Spinner /> : <Icon name="log-out" size={22} color="cream" />}
-        <Txt kind="label" color="cream">{t('about.logout')}</Txt>
+        {leave.isPending ? <Spinner /> : <Icon name="log-out" size={22} color="onImage" />}
+        <Txt kind="label" color="onImage">{t('about.logout')}</Txt>
       </Press>
     </Page>
   )

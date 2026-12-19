@@ -92,7 +92,7 @@ export function DiscoverScreen() {
           <Logo size={26} />
         </View>
         <View style={s.heroText}>
-          <Txt style={s.heroTitle} color={colors.cream}>
+          <Txt style={s.heroTitle} color={colors.onImage}>
             {t('discover.hero')}
           </Txt>
           <Script size={22}>{t('discover.heroWith')}</Script>
@@ -598,7 +598,7 @@ const s = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: '#121A33',
+    backgroundColor: colors.cardBlue,
   },
   providerLogo: { width: 52, height: 52, borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
   providerImage: { width: '100%', height: '100%' },

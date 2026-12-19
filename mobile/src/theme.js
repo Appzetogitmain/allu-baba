@@ -24,7 +24,7 @@ export const gradients = {
   market: tile('#0CA678', '#04533A'),
 };
 
-export const colors = {
+const dark = {
   page: '#0B0805', // theatre black
   surface: '#16110B', // raised areas and cards
   raised: '#241B10', // pressed and nested areas, empty pictures
@@ -48,7 +48,58 @@ export const colors = {
   bad: '#FF8A7A',
   badSoft: '#3D1C22',
   shade: 'rgba(11, 8, 5, 0.7)',
+  bar: '#0D0905', // the tab bar
+  premium: '#1A1208', // membership and premium cards
+  onImage: '#FFF3D6', // text on photos and coloured tiles, light in both themes
+  cardNavy: '#14213D', // live score cards
+  cardBlue: '#121A33', // booking site cards
 };
+
+// The light theme (the user asked for one on 19 Dec 2026): cream paper with darker gold, so text stays readable.
+const light = {
+  page: '#F7F2E8',
+  surface: '#FFFFFF',
+  raised: '#EFE6D4',
+  line: '#E4D8C2',
+  border: '#D3B26E',
+  ink: '#211A10',
+  cream: '#1A1206', // headings: dark on the light theme
+  muted: '#6B6150',
+  accent: '#B87A00',
+  accentLight: '#F4C04E',
+  accentDeep: '#8F5A00',
+  onAccent: '#1A1206',
+  accentSoft: '#F7E9C8',
+  glow: 'rgba(184, 122, 0, 0.28)',
+  heart: '#E8174F',
+  red: '#D7361F',
+  onRed: '#FFFFFF',
+  good: '#1C8A49',
+  wait: '#8A6000',
+  waitSoft: '#FBF0D3',
+  bad: '#C0392B',
+  badSoft: '#FBE4E0',
+  shade: 'rgba(11, 8, 5, 0.55)',
+  bar: '#FFFFFF',
+  premium: '#FFF6E0',
+  onImage: '#FFF3D6',
+  cardNavy: '#FFFFFF',
+  cardBlue: '#FFFFFF',
+};
+
+export const palettes = { dark, light };
+
+/**
+ * The colours in use. Styles read them once, when their file loads, so the app picks the theme before
+ * loading its screens (see src/Root.js) and starts its screens again when the member changes it.
+ */
+export const colors = { ...dark };
+export let themeMode = 'dark';
+export function applyTheme(mode) {
+  themeMode = mode === 'light' ? 'light' : 'dark';
+  Object.assign(colors, palettes[themeMode]);
+}
+
 
 // Bold colours for pictures that are missing. Each item always gets the same one.
 export const posterColors = [

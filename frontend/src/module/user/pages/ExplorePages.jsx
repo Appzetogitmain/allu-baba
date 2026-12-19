@@ -18,7 +18,7 @@ function Tile({ tone, icon, title, hint, live, to }) {
   const { t } = useApp()
   return (
     <Press to={to} label={title} className={`tile tile-${tone}`}>
-      <span className="tile-icon"><Icon name={icon} size={34} color="cream" /></span>
+      <span className="tile-icon"><Icon name={icon} size={34} color="onImage" /></span>
       <span className="flex">
         {live && <span className="tile-live">{t('discover.live')}</span>}
         <Txt className="tile-title" lines={2}>{title}</Txt>
@@ -45,7 +45,7 @@ export function DiscoverPage() {
       <div className="discover-hero">
         <span className="discover-logo"><Logo size={26} /></span>
         <div className="discover-hero-text">
-          <Txt className="discover-title" color="cream">{t('discover.hero')}</Txt>
+          <Txt className="discover-title" color="onImage">{t('discover.hero')}</Txt>
           <Script size={22}>{t('discover.heroWith')}</Script>
           <span className="discover-tag"><Txt kind="small" color="onAccent" className="bold">{t('discover.heroTag')}</Txt></span>
         </div>

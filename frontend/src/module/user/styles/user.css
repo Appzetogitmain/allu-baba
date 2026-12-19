@@ -17,6 +17,11 @@
 
 .web {
   display: block; min-height: 100dvh; background: var(--page); color: var(--ink); color-scheme: dark;
+  &[data-theme='light'] {
+    color-scheme: light;
+    /* Cards that are dark blue on the dark theme turn white, so their text stays readable. */
+    .cricket-match, .provider { background: var(--surface); }
+  }
   font-family: Roboto, 'Noto Sans Telugu', 'Noto Sans Devanagari', sans-serif; font-size: 16px; line-height: 24px;
   -webkit-tap-highlight-color: transparent;
 
@@ -329,6 +334,7 @@
   .portfolio-cell { position: relative; aspect-ratio: 1; & img { width: 100%; height: 100%; border-radius: 12px; object-fit: cover; background: var(--surface); } }
   .portfolio-remove { position: absolute; top: 4px; right: 4px; border-radius: 20px; background: rgba(0, 0, 0, .55); }
   .portfolio-resume, .portfolio-buttons { gap: 10px; align-items: center; }
+  .theme-row { gap: 12px; align-items: center; }
   .voice-track { flex: 1; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; & > span { display: block; height: 4px; background: var(--accent); } }
   .voice-recorder { gap: 12px; align-items: center; padding: 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); }
   .voice-dot { width: 12px; height: 12px; border-radius: 6px; background: var(--bad); margin-left: 6px; animation: user-pulse 1s ease-in-out infinite alternate; }
@@ -569,7 +575,7 @@
   .icon-filled { background: var(--gold); box-shadow: var(--glow-soft); }
   .chip { border-color: var(--border); }
   .chip-on { border-color: var(--accentLight); background: var(--gold); }
-  .track-on .thumb { background: var(--cream); }
+  .track-on .thumb { background: var(--onImage); }
   .bare-toggle { align-self: flex-end; }
 
   /* brand.js */
@@ -595,7 +601,7 @@
   /* bars.js: the tab bar */
   .tabbar {
     align-items: flex-end; padding: 6px 4px calc(4px + env(safe-area-inset-bottom)); border-top: 1px solid rgba(245, 184, 58, .35);
-    background: #0D0905; box-shadow: 0 -6px 18px rgba(245, 184, 58, .12);
+    background: var(--bar); box-shadow: 0 -6px 18px rgba(245, 184, 58, .12);
   }
   .tab {
     flex: 1 1 0; align-items: center; justify-content: flex-end; height: 66px; color: var(--muted);
@@ -607,7 +613,7 @@
   }
   .tab-icon { position: relative; display: flex; }
   .tab-me { display: flex; border: 2px solid transparent; border-radius: 16px; }
-  .tab-dot { position: absolute; top: -1px; right: -3px; width: 10px; height: 10px; border: 1.5px solid #0D0905; border-radius: 5px; background: var(--red); }
+  .tab-dot { position: absolute; top: -1px; right: -3px; width: 10px; height: 10px; border: 1.5px solid var(--bar); border-radius: 5px; background: var(--red); }
   .tab-label { position: relative; font-size: 12px; line-height: 16px; }
   .tab-underline { position: absolute; bottom: -4px; width: 34px; height: 3px; border-radius: 2px; background: var(--accent); opacity: 0; scale: 0 1; transition: scale .35s var(--spring), opacity .2s; }
   .tab-create { color: var(--accent); .tab-label { font-weight: 700; } }
@@ -680,7 +686,7 @@
   .guest-face { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; }
   .composer-icon { align-items: center; justify-content: center; width: 36px; height: 44px; }
   .composer-post { min-height: 38px; padding: 0 18px; border-radius: 19px; }
-  .premium { gap: 12px; margin: 0 12px 14px; padding: 12px; border-color: rgba(245, 184, 58, .6); background: #1A1208; }
+  .premium { gap: 12px; margin: 0 12px 14px; padding: 12px; border-color: rgba(245, 184, 58, .6); background: var(--premium); }
   .premium-head { flex-direction: row; align-items: center; gap: 8px; }
   .perks { flex-direction: row; }
   .perk { flex: 1 1 0; align-items: center; gap: 6px; padding: 0 2px; & + .perk { border-left: 1px solid rgba(245, 184, 58, .3); } }
@@ -781,11 +787,11 @@
   .profile-ring { position: relative; flex: none; display: flex; padding: 2px; border: 2.5px solid var(--accent); border-radius: 50px; box-shadow: var(--glow-soft); }
   .profile-camera {
     position: absolute; right: -4px; bottom: -2px; align-items: center; justify-content: center; width: 32px; height: 32px;
-    border: 2px solid var(--accent); border-radius: 16px; background: #1F1810; color: var(--cream);
+    border: 2px solid var(--accent); border-radius: 16px; background: var(--raised); color: var(--cream);
   }
   .profile-badge {
     display: flex; flex-direction: row; align-items: center; gap: 4px; max-width: 100%; padding: 2px 8px;
-    border: 1px solid var(--accent); border-radius: 12px; background: rgba(11, 8, 5, .6);
+    border: 1px solid var(--accent); border-radius: 12px; background: var(--accentSoft);
   }
   .profile-badge-text { flex-shrink: 1; min-width: 0; font-size: 12px; line-height: 16px; font-weight: 700; }
   .profile-right { flex: 1 1 0; min-width: 0; gap: 1px; }
@@ -810,14 +816,14 @@
   .profile-social-link { flex: 1 1 0; flex-direction: row; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); text-align: left; }
   .profile-social-name { font-size: 13px; line-height: 17px; font-weight: 700; }
   .profile-social-handle { font-size: 12px; line-height: 16px; }
-  .profile-plan { position: relative; flex-direction: row; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid rgba(245, 184, 58, .6); border-radius: 16px; background: #1F1608; text-align: left; &.due { border-color: var(--bad); } }
+  .profile-plan { position: relative; flex-direction: row; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid rgba(245, 184, 58, .6); border-radius: 16px; background: var(--premium); text-align: left; &.due { border-color: var(--bad); } }
   .profile-plan-action { flex: none; padding: 6px 14px; border-radius: 16px; background: var(--accent); }
   .profile-plan-action-text { font-size: 13px; line-height: 17px; font-weight: 700; }
   .profile-actions { position: relative; flex-direction: row; gap: 10px; }
   .profile-action { flex: 1 1 0; min-height: 46px; border-radius: 23px; }
   .profile-share { border: 2px solid var(--accent); }
   .profile-others { position: relative; gap: 10px; }
-  .about-premium { flex-direction: row; align-items: center; gap: 12px; padding: 14px; border: 1.5px solid var(--accent); border-radius: 24px; background: #1F1608; box-shadow: var(--glow-strong); }
+  .about-premium { flex-direction: row; align-items: center; gap: 12px; padding: 14px; border: 1.5px solid var(--accent); border-radius: 24px; background: var(--premium); box-shadow: var(--glow-strong); }
   .about-laurel { display: flex; flex: none; align-items: center; justify-content: center; width: 64px; height: 64px; border: 1.5px solid rgba(245, 184, 58, .5); border-radius: 32px; }
   .about-premium-title { font-size: 20px; line-height: 26px; font-weight: 700; }
   .about-renew { min-height: 40px; padding: 0 18px; border-radius: 20px; }
