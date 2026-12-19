@@ -6,12 +6,11 @@ import BannerSlider from '../components/BannerSlider'
 import LogoGrid from '../components/LogoGrid'
 import PagedList from '../components/PagedList'
 import PostCard from '../components/PostCard'
-import { Art, Avatar, Button, Empty, Icon, Loading, MenuItem, Page, Press, Problem, TextTabs, Txt } from '../components/ui'
+import ChannelGrid from '../components/ChannelGrid'
+import { Art, Avatar, Button, Empty, Icon, Loading, MenuItem, MiniSwitch, Page, Press, Problem, TextTabs, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
 import { useAction, useDelayed, useFormat, useGet, useMemberOnly, usePaged, usePlanOnly } from '../hooks'
-import { compact, liveTarget } from '../utils'
-import { NewsPage } from './CinemaPages'
-import { PaperSections } from './PaperPages'
+import { compact, groupName, inLanguage } from '../utils'
 
 // Discover, Book Tickets and Clubs from the client's Excel sheet (3 Dec 2026).
 // Matches mobile/src/screens/ExploreScreens.js, so change both together.
@@ -67,65 +66,64 @@ export function DiscoverPage() {
 
 const Logomark = ({ item, size = 46 }) => <Avatar person={{ display_name: item.name, avatar_url: item.logo_url }} size={size} />
 
-/** Telugu groups first, as in the client's sheet (Hindi first for members reading in Hindi). Channels without a group go last. */
-const orderGroups = (items, language) => {
-  const rank = (g) => (!g ? 3 : /hindi/i.test(g) ? (language === 'hi' ? 0 : 2) : /telugu/i.test(g) ? (language === 'hi' ? 1 : 0) : 1)
-  return [...new Set(items.map((x) => x.group || ''))].sort((a, b) => rank(a) - rank(b))
-}
-
-/** Live TV, Live News and Live Radio: channels in groups. Channels without a link yet are shown greyed out. */
+/**
+ * Live TV, Live News and Live Radio (the client's testing sheet, 19 Dec 2026): a Telugu / Hindi switch, then the
+ * channels three to a row. Live TV leaves out Sports, which has its own place under Cricket. Matches LiveScreen.
+ */
 export function LivePage() {
-  const { t, language } = useApp()
+  const { t, language: appLanguage } = useApp()
   const { kind } = useParams()
+  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te')
   const result = useGet(`/live-links?kind=${kind}`)
-  const items = result.data?.items ?? []
-  const groups = orderGroups(items, language)
+  const items = inLanguage(result.data?.items ?? [], language).filter((x) => kind !== 'tv' || !/sport/i.test(x.group ?? ''))
+  const groups = [...new Set(items.map((x) => x.group || ''))]
   return (
     <Page result={result}>
-      <Txt kind="small" color="muted">{t('live.note')}</Txt>
+      <MiniSwitch label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]} value={language} onChange={setLanguage} />
       {items.length === 0 && <Empty text={t('live.empty')} />}
       {groups.map((group) => (
         <section key={group} className="live-group">
-          {group ? <Txt kind="heading" as="h2">{group}</Txt> : null}
-          {/* The client's notes: channels in a sideways row for each group. */}
-          <div className="live-strip">
-            {items.filter((x) => (x.group || '') === group).map((item) => (
-              <Press key={item.id} {...liveTarget(item)} disabled={!item.url && !item.stream_url} label={item.url || item.stream_url ? item.name : `${item.name}, ${t('live.noLink')}`}
-                className={`live-tile${item.url || item.stream_url ? '' : ' live-off'}`}>
-                <Logomark item={item} size={54} />
-                <Txt className="live-name" color="cream" lines={2}>{item.name}</Txt>
-                {item.url || item.stream_url
-                  ? <span className="live-badge"><span className="live-dot" />{t('discover.live')}</span>
-                  : <Txt className="live-soon" color="muted" lines={1}>{t('live.soon')}</Txt>}
-              </Press>
-            ))}
-          </div>
+          {group ? <Txt kind="heading" as="h2">{groupName(group)}</Txt> : null}
+          <ChannelGrid items={items.filter((x) => (x.group || '') === group)} />
         </section>
       ))}
     </Page>
   )
 }
 
-/** Film news: the websites and newspapers the client chose, as logo cards like OTT, and the team's news. */
+/**
+ * Movie News (the client's testing sheet, 19 Dec 2026): a Telugu / Hindi switch, then Tollywood or Bollywood film news
+ * websites, or the latest film stories from the newspapers in that language. Matches MovieNewsScreen in the app.
+ */
 export function MovieNewsPage() {
-  const { t, language } = useApp()
+  const { t, language: appLanguage } = useApp()
+  const { ago } = useFormat()
   const [tab, setTab] = useState('websites')
+  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te')
   const sites = useGet('/live-links?kind=website')
-  const items = sites.data?.items ?? []
-  const tabs = <TextTabs options={['websites', 'articles'].map((id) => ({ id, name: t(`movienews.${id}`) }))} value={tab} onChange={setTab} />
-  if (tab === 'articles') return <>{tabs}<NewsPage /></>
-  const groups = orderGroups(items, language)
+  const news = useGet(`/film-news?language=${language}`, { enabled: tab === 'articles' })
+  const items = inLanguage(sites.data?.items ?? [], language)
   return (
     <>
-      {tabs}
-      <Page result={sites}>
-        {groups.map((group) => (
-          <section key={group} className="live-group">
-            {group ? <Txt kind="heading" as="h2">{group}</Txt> : null}
-            <LogoGrid items={items.filter((x) => (x.group || '') === group)} target={(site) => ({ href: site.url })} />
+      <TextTabs options={['websites', 'articles'].map((id) => ({ id, name: t(`movienews.${id}`) }))} value={tab} onChange={setTab} />
+      <Page result={tab === 'articles' ? news : sites}>
+        <MiniSwitch label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]} value={language} onChange={setLanguage} />
+        {tab === 'websites' ? (
+          <section className="live-group">
+            <Txt kind="heading" as="h2">{t(language === 'hi' ? 'movienews.bollywood' : 'movienews.tollywood')}</Txt>
+            <LogoGrid items={items} target={(site) => ({ href: site.url })} />
           </section>
-        ))}
-        <PaperSections />
+        ) : (
+          <>
+            {news.data?.items.length === 0 && <Empty text={t('movienews.noHeadlines')} />}
+            {(news.data?.items ?? []).map((item) => (
+              <Press key={item.id} href={item.url} className="headline">
+                {item.image ? <img src={item.image} alt="" loading="lazy" className="headline-image" /> : null}
+                <span className="flex"><Txt kind="label" color="cream" lines={3}>{item.title}</Txt><Txt kind="small" color="muted" lines={1}>{item.published_at ? `${item.source} · ${ago(item.published_at)}` : item.source}</Txt></span>
+              </Press>
+            ))}
+          </>
+        )}
       </Page>
     </>
   )

@@ -1,10 +1,12 @@
 import { useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Video from 'react-native-video';
+import { ChannelGrid, inLanguage } from '../components/ChannelGrid';
 import { Pressy, reduceMotion } from '../components/motion';
 import { Avatar, Button, Icon, Txt } from '../components/ui';
 import { useApp } from '../context/AppContext';
+import { useGet } from '../hooks';
 import { openLink } from '../lib/links';
 import { colors } from '../theme';
 
@@ -44,6 +46,8 @@ export function LivePlayerScreen() {
   const { width } = useWindowDimensions();
   const { item } = useRoute().params;
   const radio = item.kind === 'fm';
+  const all = useGet(`/live-links?kind=${item.kind}`, { enabled: !radio }).data?.items ?? [];
+  const others = inLanguage(all, item.language ?? (/hindi/i.test(item.group ?? '') ? 'hi' : 'te')).filter(x => x.id !== item.id && !/sport/i.test(x.group ?? ''));
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -155,9 +159,11 @@ export function LivePlayerScreen() {
         </View>
         <LiveBadge />
       </View>
-      <Txt kind="small" color={colors.muted} style={s.note}>
-        {t('live.tvNote')}
-      </Txt>
+      {/* The other channels below, so the next one is one tap away (the client's testing sheet, 19 Dec 2026). */}
+      <ScrollView contentContainerStyle={s.more}>
+        <Txt kind="heading">{t('live.more')}</Txt>
+        <ChannelGrid items={others} />
+      </ScrollView>
     </View>
   );
 }
@@ -171,6 +177,7 @@ const s = StyleSheet.create({
   problem: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 16, backgroundColor: '#000' },
   info: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
   note: { paddingHorizontal: 16 },
+  more: { padding: 16, gap: 12 },
   hidden: { width: 0, height: 0 },
   radioPage: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24, backgroundColor: colors.page },
   radioArt: { padding: 6, borderRadius: 100, borderWidth: 3, borderColor: colors.accent },

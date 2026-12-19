@@ -8,16 +8,14 @@ import BannerSlider from '../components/BannerSlider';
 import LogoGrid from '../components/LogoGrid';
 import PagedList from '../components/PagedList';
 import PostCard, { compact } from '../components/PostCard';
-import { Art, Avatar, Button, Empty, Icon, Loading, MenuItem, Page, Problem, TextTabs, Txt } from '../components/ui';
+import { Art, Avatar, Button, Empty, Icon, Loading, MenuItem, MiniSwitch, Page, Problem, TextTabs, Txt } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { useAction, useFormat, useGet, useMemberOnly, usePaged, usePlanOnly } from '../hooks';
 import { api } from '../lib/api';
 import { openLink } from '../lib/links';
 import { colors, glow, gradients } from '../theme';
 import { useDelayed } from './FeedScreens';
-import { NewsScreen } from './CinemaScreens';
-import { PaperSections } from './PaperScreens';
-import { useOpenLive } from '../lib/live';
+import { ChannelGrid, groupName, inLanguage } from '../components/ChannelGrid';
 
 // Discover, Book Tickets and Clubs from the client's Excel sheet (3 Dec 2026).
 // Matches module/user/pages/ExplorePages.jsx on the website, so change both together.
@@ -133,101 +131,85 @@ function Logomark({ item, size = 46 }) {
   return <Avatar person={{ display_name: item.name, avatar_url: item.logo_url }} size={size} />;
 }
 
-/** Telugu groups first, as in the client's sheet (Hindi first for members reading in Hindi). Channels without a group go last. */
-const orderGroups = (items, language) => {
-  const rank = (g) => (!g ? 3 : /hindi/i.test(g) ? (language === 'hi' ? 0 : 2) : /telugu/i.test(g) ? (language === 'hi' ? 1 : 0) : 1);
-  return [...new Set(items.map((x) => x.group || ''))].sort((a, b) => rank(a) - rank(b));
-};
 
-/** Live TV, Live News and Live Radio: channels in groups. Channels without a link yet are shown greyed out. */
+/**
+ * Live TV, Live News and Live Radio (the client's testing sheet, 19 Dec 2026): a Telugu / Hindi switch, then the
+ * channels three to a row. Live TV leaves out Sports, which has its own place under Cricket.
+ */
 export function LiveScreen() {
-  const { t, language } = useApp();
+  const { t, language: appLanguage } = useApp();
   const { kind } = useRoute().params;
-  const openLive = useOpenLive();
+  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te');
   const result = useGet(`/live-links?kind=${kind}`);
-  const items = result.data?.items ?? [];
-  const groups = orderGroups(items, language);
+  const items = inLanguage(result.data?.items ?? [], language).filter(x => kind !== 'tv' || !/sport/i.test(x.group ?? ''));
+  const groups = [...new Set(items.map(x => x.group || ''))];
   return (
     <Page result={result}>
-      <Txt kind="small" color={colors.muted}>
-        {t('live.note')}
-      </Txt>
+      <MiniSwitch
+        label={t('switch.language')}
+        options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]}
+        value={language}
+        onChange={setLanguage}
+      />
       {items.length === 0 && <Empty text={t('live.empty')} />}
       {groups.map(group => (
         <View key={group} style={s.liveGroup}>
-          {group ? <Txt kind="heading">{group}</Txt> : null}
-          {/* The client's notes: channels in a sideways row for each group. */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.liveRow}>
-            {items
-              .filter(x => (x.group || '') === group)
-              .map(item => (
-                <Pressy
-                  key={item.id}
-                  accessibilityRole="link"
-                  accessibilityLabel={item.url || item.stream_url ? item.name : `${item.name}, ${t('live.noLink')}`}
-                  disabled={!item.url && !item.stream_url}
-                  onPress={() => openLive(item)}
-                  scaleTo={0.95}
-                  style={[s.liveCard, !item.url && !item.stream_url && s.dim]}
-                >
-                  <Logomark item={item} size={54} />
-                  <Txt style={s.liveName} color={colors.cream} numberOfLines={2}>
-                    {item.name}
-                  </Txt>
-                  {item.url || item.stream_url ? (
-                    <View style={s.liveBadge}>
-                      <View style={s.liveDot} />
-                      <Txt style={s.liveText} color="#fff">
-                        {t('discover.live')}
-                      </Txt>
-                    </View>
-                  ) : (
-                    <Txt style={s.liveSoon} color={colors.muted} numberOfLines={1}>
-                      {t('live.soon')}
-                    </Txt>
-                  )}
-                </Pressy>
-              ))}
-          </ScrollView>
+          {group ? <Txt kind="heading">{groupName(group)}</Txt> : null}
+          <ChannelGrid items={items.filter(x => (x.group || '') === group)} />
         </View>
       ))}
     </Page>
   );
 }
 
-/** Film news: the websites and newspapers the client chose, as logo cards like OTT, and the team's news. */
+/**
+ * Movie News (the client's testing sheet, 19 Dec 2026): a Telugu / Hindi switch, then Tollywood or Bollywood film news
+ * websites, or the latest film stories from the newspapers in that language. Newspapers have their own E-Paper page.
+ * Everything opens inside the app.
+ */
 export function MovieNewsScreen() {
-  const { t, language } = useApp();
+  const { t, language: appLanguage } = useApp();
+  const { ago } = useFormat();
+  const navigation = useNavigation();
   const [tab, setTab] = useState('websites');
+  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te');
   const sites = useGet('/live-links?kind=website');
-  const items = sites.data?.items ?? [];
-  const tabs = (
-    <TextTabs
-      options={['websites', 'articles'].map(id => ({ id, name: t(`movienews.${id}`) }))}
-      value={tab}
-      onChange={setTab}
-    />
-  );
-  if (tab === 'articles') {
-    return (
-      <View style={s.flexPage}>
-        {tabs}
-        <NewsScreen />
-      </View>
-    );
-  }
-  const groups = orderGroups(items, language);
+  const news = useGet(`/film-news?language=${language}`, { enabled: tab === 'articles' });
+  const items = inLanguage(sites.data?.items ?? [], language);
+  const read = (name, url) => navigation.navigate('Epaper', { paper: { id: url, name, epaper_url: url, has_headlines: false } });
   return (
     <View style={s.flexPage}>
-      {tabs}
-      <Page result={sites}>
-        {groups.map(group => (
-          <View key={group} style={s.liveGroup}>
-            {group ? <Txt kind="heading">{group}</Txt> : null}
-            <LogoGrid items={items.filter(x => (x.group || '') === group)} onPress={site => openLink(site.url, t('error.link'))} />
+      <TextTabs options={['websites', 'articles'].map(id => ({ id, name: t(`movienews.${id}`) }))} value={tab} onChange={setTab} />
+      <Page result={tab === 'articles' ? news : sites}>
+        <MiniSwitch
+          label={t('switch.language')}
+          options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]}
+          value={language}
+          onChange={setLanguage}
+        />
+        {tab === 'websites' ? (
+          <View style={s.liveGroup}>
+            <Txt kind="heading">{t(language === 'hi' ? 'movienews.bollywood' : 'movienews.tollywood')}</Txt>
+            <LogoGrid items={items} onPress={site => read(site.name, site.url)} />
           </View>
-        ))}
-        <PaperSections />
+        ) : (
+          <>
+            {news.data?.items.length === 0 && <Empty text={t('movienews.noHeadlines')} />}
+            {(news.data?.items ?? []).map(item => (
+              <Pressy key={item.id} accessibilityRole="link" onPress={() => read(item.source, item.url)} scaleTo={0.98} style={s.headline}>
+                {item.image ? <Image source={{ uri: item.image }} style={s.headlineImage} /> : null}
+                <View style={s.flex}>
+                  <Txt kind="label" color={colors.cream} numberOfLines={3}>
+                    {item.title}
+                  </Txt>
+                  <Txt kind="small" color={colors.muted} numberOfLines={1}>
+                    {item.published_at ? `${item.source} · ${ago(item.published_at)}` : item.source}
+                  </Txt>
+                </View>
+              </Pressy>
+            ))}
+          </>
+        )}
       </Page>
     </View>
   );

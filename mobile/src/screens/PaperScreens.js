@@ -117,6 +117,13 @@ function FrontPage({ paper, day, onPress }) {
 }
 
 /** Today's papers in one section, with the other sections one tap away. */
+/** The given day (YYYY-MM-DD) and the days before it, newest first. */
+const lastDays = (today, n) => {
+  if (!today) return [];
+  const start = new Date(`${today}T00:00:00Z`).getTime();
+  return Array.from({ length: n }, (_, i) => new Date(start - i * 86_400_000).toISOString().slice(0, 10));
+};
+
 export function PapersScreen() {
   const { t, language } = useApp();
   const { date } = useFormat();
@@ -125,9 +132,18 @@ export function PapersScreen() {
   const sections = inOrder(result.data?.sections ?? [], language);
   const [chosen, setChosen] = useState(useRoute().params?.section ?? null);
   const section = sections.find(x => x.key === chosen) ?? sections[0];
+  // The day to read (the client's testing sheet, 19 Dec 2026). Papers with an address for each day open that day;
+  // the others open today's e-paper, where the date can be changed on the paper's own page.
+  const days = lastDays(result.data?.date, 7);
+  const [day, setDay] = useState(0);
+  const onDay = paper => {
+    if (!day || !paper.epaper_date_url) return paper;
+    const [yyyy, mm, dd] = days[day].split('-');
+    return { ...paper, epaper_url: paper.epaper_date_url.replace('{yyyy}', yyyy).replace('{mm}', mm).replace('{dd}', dd) };
+  };
   const open = paper =>
     paper.epaper_url
-      ? navigation.navigate('Epaper', { paper })
+      ? navigation.navigate('Epaper', { paper: onDay(paper) })
       : paper.has_headlines
         ? navigation.navigate('Newspaper', { id: paper.id, name: paper.name })
         : openLink(paper.url, t('error.link'));
@@ -136,9 +152,18 @@ export function PapersScreen() {
       {section ? (
         <>
           <Choices scroll options={sections.map(({ key }) => ({ id: key, name: t(`papers.${key}`) }))} value={section.key} onChange={setChosen} />
+          {days.length > 0 && (
+            <Choices
+              scroll
+              label={t('papers.date')}
+              options={days.map((d, i) => ({ id: i, name: i === 0 ? t('papers.today') : i === 1 ? t('papers.yesterday') : date(d) }))}
+              value={day}
+              onChange={setDay}
+            />
+          )}
           <View style={s.grid}>
             {section.papers.map(paper => (
-              <FrontPage key={paper.id} paper={paper} day={date(result.data.date)} onPress={() => open(paper)} />
+              <FrontPage key={paper.id} paper={paper} day={date(days[day] ?? result.data.date)} onPress={() => open(paper)} />
             ))}
           </View>
           <Txt kind="small" color={colors.muted}>

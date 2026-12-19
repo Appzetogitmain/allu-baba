@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Avatar, Choices, Empty, Icon, Page, Press, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
@@ -59,6 +60,13 @@ function FrontPage({ paper, day }) {
 }
 
 /** Today's papers in one section, with the other sections one tap away. */
+/** The given day (YYYY-MM-DD) and the days before it, newest first. */
+const lastDays = (today, n) => {
+  if (!today) return []
+  const start = new Date(`${today}T00:00:00Z`).getTime()
+  return Array.from({ length: n }, (_, i) => new Date(start - i * 86_400_000).toISOString().slice(0, 10))
+}
+
 export function PapersPage() {
   const { t, language } = useApp()
   const { date } = useFormat()
@@ -66,12 +74,21 @@ export function PapersPage() {
   const result = usePapers()
   const sections = inOrder(result.data?.sections ?? [], language)
   const section = sections.find((x) => x.key === params.get('section')) ?? sections[0]
+  // The day to read (the client's testing sheet, 19 Dec 2026). Papers with an address for each day open that day.
+  const days = lastDays(result.data?.date, 7)
+  const [day, setDay] = useState(0)
+  const onDay = (paper) => {
+    if (!day || !paper.epaper_date_url) return paper
+    const [yyyy, mm, dd] = days[day].split('-')
+    return { ...paper, epaper_url: paper.epaper_date_url.replace('{yyyy}', yyyy).replace('{mm}', mm).replace('{dd}', dd) }
+  }
   return (
     <Page result={result}>
       {section ? (
         <>
           <Choices scroll options={sections.map(({ key }) => ({ id: key, name: t(`papers.${key}`) }))} value={section.key} onChange={(key) => setParams({ section: key }, { replace: true })} />
-          <div className="front-pages">{section.papers.map((paper) => <FrontPage key={paper.id} paper={paper} day={date(result.data.date)} />)}</div>
+          {days.length > 0 && <Choices scroll label={t('papers.date')} options={days.map((d, i) => ({ id: i, name: i === 0 ? t('papers.today') : i === 1 ? t('papers.yesterday') : date(d) }))} value={day} onChange={setDay} />}
+          <div className="front-pages">{section.papers.map((paper) => <FrontPage key={paper.id} paper={onDay(paper)} day={date(days[day] ?? result.data.date)} />)}</div>
           <Txt kind="small" color="muted">{t('papers.note')}</Txt>
         </>
       ) : <Empty text={t('papers.empty')} />}

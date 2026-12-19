@@ -95,5 +95,25 @@ export async function warmNewspapers() {
   for (const paper of papers) await headlines(paper.feed_url)
 }
 
+// Film stories only (the client's testing sheet, 19 Dec 2026). A feed from a paper's film or entertainment section is
+// all film news; from a general feed, only stories that are clearly about cinema.
+const FILM_FEED = /cinema|movie|film|entertainment|bollywood|tollywood|category-3998/i
+const FILM_WORDS = /cinema|movie|film|tollywood|bollywood|box.?office|trailer|teaser|\bott\b|actor|actress|heroine|director|సినిమా|చిత్రం|హీరో|హీరోయిన్|దర్శక|టాలీవుడ్|ట్రైలర్|టీజర్|బాక్సాఫీస్|నటుడ|నటి|ఫ़िल्म|फिल्म|फ़िल्म|बॉलीवुड|अभिनेता|अभिनेत्री|ट्रेलर|बॉक्स ऑफिस/i
+const isFilm = (feedUrl, item) => FILM_FEED.test(feedUrl) || FILM_WORDS.test(`${item.title} ${item.summary} ${item.url}`)
+
+/**
+ * The latest film news from the newspapers in one language, newest first, each with the paper's name.
+ * Stories always open on the paper's own site.
+ */
+export async function filmNews(language) {
+  const papers = await db.find('live_links', { kind: 'newspaper', is_active: true, language, feed_url: { $type: 'string' } }, { projection: { name: 1, feed_url: 1 } })
+  const lists = await Promise.all(papers.map(async (p) => (await headlines(p.feed_url)).filter((item) => isFilm(p.feed_url, item)).map((item) => ({ ...item, source: p.name }))))
+  const seen = new Set()
+  return lists.flat()
+    .filter((x) => !seen.has(x.url) && seen.add(x.url))
+    .sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? ''))
+    .slice(0, 60)
+}
+
 /** For tests: forget the saved copies. */
 export const clearNewspaperCache = () => cache.clear()

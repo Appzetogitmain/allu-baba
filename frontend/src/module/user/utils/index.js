@@ -130,3 +130,13 @@ export function shareProfile(t, profile) {
 
 /** Where a live channel goes: the site's own player when it has a stream, otherwise the channel's website. */
 export const liveTarget = (item) => (item.stream_url ? { to: `/live/${item.kind}/${item.id}` } : { href: item.url ?? undefined })
+
+/** Channels in the chosen language: Telugu or Hindi. Channels without a language go by their group's name. */
+export const inLanguage = (items, language) =>
+  items.filter((x) => (x.language ? x.language === language : new RegExp(language === 'hi' ? 'hindi' : 'telugu', 'i').test(x.group ?? '')))
+
+/** "Telugu entertainment" shows as "Entertainment": the language is chosen at the top (the client's testing sheet). */
+export const groupName = (group) => {
+  const name = (group ?? '').replace(/^(telugu|hindi)\s+/i, '')
+  return name.charAt(0).toUpperCase() + name.slice(1)
+}

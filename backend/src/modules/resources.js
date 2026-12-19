@@ -162,12 +162,12 @@ const RESOURCES = {
       // A newspaper's public RSS feed, for its latest headlines.
       feed_url: httpsUrl.nullish(),
       // A newspaper's own e-paper site, which the app opens in its reader, and the sections it is listed under.
-      epaper_url: httpsUrl.nullish(), sections: z.array(z.enum(PAPER_SECTIONS)).max(4).optional(),
+      epaper_url: httpsUrl.nullish(), epaper_date_url: z.string().trim().max(500).regex(/^(https:\/\/[^\s]*\{(yyyy|dd)\}[^\s]*)?$/, 'Use an https:// address with {yyyy}, {mm} and {dd}').nullish(), sections: z.array(z.enum(PAPER_SECTIONS)).max(4).optional(),
       // Only a label and the order. It never changes what the paper's own site asks for.
       access: z.enum(PAPER_ACCESS).optional(),
       logo_media_id: optId, is_active: bool, sort_order: order,
     },
-    defaults: { group: '', description: '', url: null, stream_url: null, feed_url: null, epaper_url: null, sections: [], access: 'free', language: null, logo_media_id: null, is_active: true, sort_order: 0 },
+    defaults: { group: '', description: '', url: null, stream_url: null, feed_url: null, epaper_url: null, epaper_date_url: null, sections: [], access: 'free', language: null, logo_media_id: null, is_active: true, sort_order: 0 },
   },
   'youtube-channels': {
     collection: 'youtube_channels', permission: 'discovery', title: 'name',

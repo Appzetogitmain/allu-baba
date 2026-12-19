@@ -3,7 +3,7 @@ import { db } from '../db/index.js'
 import { publicMediaUrl } from '../lib/media.js'
 import { tmdbImage } from '../lib/tmdb.js'
 import { cricketFeeds } from '../lib/cricket.js'
-import { headlines, savedHeadlines } from '../lib/newspapers.js'
+import { filmNews, headlines, savedHeadlines } from '../lib/newspapers.js'
 import { api } from '../lib/route.js'
 import { byId, id, idParams, like, notFound, pageQuery, paginate, paginatePipeline, text, todayIST, urlAllowed, where } from '../lib/util.js'
 
@@ -282,6 +282,8 @@ live.get('/newspapers', {
     const [top] = x.feed_url ? savedHeadlines(x.feed_url) : []
     return {
       id: x.id, name: x.name, language: x.language ?? null, url: x.url ?? null, epaper_url: x.epaper_url ?? null, logo_url: publicMediaUrl(x.logo_media_id),
+      // An address for another day's paper, with {yyyy}, {mm} and {dd} (the client's testing sheet, 19 Dec 2026).
+      epaper_date_url: x.epaper_date_url ?? null,
       has_headlines: Boolean(x.feed_url), access: x.access ?? 'free', top: top ? { title: top.title, image: top.image } : null, sections: x.sections ?? [],
     }
   })
@@ -292,6 +294,11 @@ live.get('/newspapers', {
     sections: PAPER_SECTIONS.map((key) => ({ key, papers: papers.filter((p) => p.sections.includes(key)).map(({ sections: _s, ...p }) => p) })).filter((x) => x.papers.length),
   }
 })
+
+live.get('/film-news', {
+  summary: 'Film news from the newspapers in one language (te, hi or en), newest first. Stories open on the paper\'s site.',
+  query: z.object({ language: z.enum(['te', 'hi', 'en']).default('te') }),
+}, async ({ query }) => ({ items: await filmNews(query.language) }))
 
 live.get('/newspapers/:id', {
   summary: "A newspaper's latest headlines, from its own public RSS feed. Stories open on the newspaper's site.", params: idParams,

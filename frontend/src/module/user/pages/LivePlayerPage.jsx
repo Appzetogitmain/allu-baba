@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import ChannelGrid from '../components/ChannelGrid'
+import { inLanguage } from '../utils'
 import { useParams } from 'react-router-dom'
 import { Avatar, Button, Icon, Page, Spinner, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
@@ -87,6 +89,11 @@ export function LivePlayerPage() {
         <span className="flex"><Txt kind="label" color="cream">{item.name}</Txt>{item.group ? <Txt kind="small" color="muted">{item.group}</Txt> : null}</span>
         {badge}
       </div>
+      {/* The other channels below, so the next one is one tap away (the client's testing sheet, 19 Dec 2026). */}
+      <section className="live-group">
+        <Txt kind="heading" as="h2">{t('live.more')}</Txt>
+        <ChannelGrid items={inLanguage(result.data.items, item.language ?? (/hindi/i.test(item.group ?? '') ? 'hi' : 'te')).filter((x) => x.id !== item.id && !/sport/i.test(x.group ?? ''))} />
+      </section>
     </Page>
   )
 }
