@@ -341,6 +341,7 @@ const SETTINGS = {
   club_posting_requires_subscription: z.boolean(), super_hide_daily_limit: z.number().int().min(0).max(500),
   job_posting_requires_subscription: z.boolean(), job_contact_requires_subscription: z.boolean(), job_alerts_require_subscription: z.boolean(), club_creation_requires_subscription: z.boolean(),
   fotd_subscription_discount_percent: z.number().int().min(0).max(90),
+  cricket_video_channels: z.object(Object.fromEntries(['en', 'hi', 'te'].map((k) => [k, z.array(z.string().regex(/^UC[\w-]{22}$/, 'A YouTube channel id starts with UC')).max(5)]))),
 }
 r.get('/admin/settings', { summary: 'Platform settings', permission: 'settings' }, async () => ({ items: await db.find('app_settings', {}, { sort: { key: 1 } }) }))
 r.put('/admin/settings/:key', {

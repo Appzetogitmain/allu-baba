@@ -1,9 +1,9 @@
 import { useIsFocused, useNavigation } from '@react-navigation/native';
-import React from 'react';
+import React, { useState } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { GoldCard } from '../components/brand';
 import { FadeIn, Pressy } from '../components/motion';
-import { Avatar, Button, Empty, Icon, Page, Section, Toggle, Txt } from '../components/ui';
+import { Avatar, Button, Empty, Icon, Page, Section, Toggle, Txt, MiniSwitch } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { useAction, useFormat, useGet } from '../hooks';
 import { api } from '../lib/api';
@@ -96,16 +96,19 @@ function CricketAlerts() {
 }
 
 /** Scores refresh every minute while the screen showing them is open. */
-export function useCricket(enabled = true) {
+export function useCricket(enabled = true, language = 'en') {
   const focused = useIsFocused();
-  return useGet('/cricket', { enabled, refetchInterval: focused && enabled ? 60_000 : false });
+  return useGet(`/cricket?language=${language}`, { enabled, refetchInterval: focused && enabled ? 60_000 : false, placeholderData: keep => keep });
 }
 
 export function CricketScreen() {
-  const result = useCricket();
+  const { language: appLanguage } = useApp();
+  // Highlights in Telugu, Hindi or English (the client's testing sheet, 19 Dec 2026).
+  const [language, setLanguage] = useState(appLanguage === 'te' || appLanguage === 'hi' ? appLanguage : 'en');
+  const result = useCricket(true, language);
   return (
     <Page result={result} style={s.page}>
-      {result.data && <CricketBody data={result.data} />}
+      {result.data && <CricketBody data={result.data} language={language} onLanguage={setLanguage} />}
     </Page>
   );
 }
@@ -157,7 +160,7 @@ export function SportsChannels({ data }) {
 }
 
 /** Matches, alerts, live TV, highlights and news. On the Cricket screen, and on Home when it is switched to cricket. */
-export function CricketBody({ data }) {
+export function CricketBody({ data, language, onLanguage }) {
   const { t } = useApp();
   const { ago } = useFormat();
   const navigation = useNavigation();
@@ -181,14 +184,6 @@ export function CricketBody({ data }) {
           </Section>
 
           <CricketAlerts />
-          {data.more ? (
-            <Button
-              kind="secondary"
-              icon="external-link"
-              title={t('cricket.openOn', { name: data.more.name })}
-              onPress={() => openLink(data.more.url, t('error.link'))}
-            />
-          ) : null}
 
           {data.channels.map(channel => (
             <Pressy key={channel.id} accessibilityRole="button" onPress={() => openLive(channel)} scaleTo={0.98}>
@@ -209,8 +204,29 @@ export function CricketBody({ data }) {
             </Pressy>
           ))}
 
+          {onLanguage && (
+            <View style={s.highlightHead}>
+              <Txt kind="heading" style={s.flex}>
+                {t('cricket.highlights')}
+              </Txt>
+              <MiniSwitch
+                label={t('switch.language')}
+                options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')], ['en', t('switch.english')]]}
+                value={language}
+                onChange={onLanguage}
+              />
+            </View>
+          )}
+          {data.videos.length === 0 && data.video_search ? (
+            <Button
+              kind="secondary"
+              icon="search"
+              title={t('cricket.searchHighlights')}
+              onPress={() => navigation.navigate('Epaper', { paper: { id: data.video_search, name: t('cricket.highlights'), epaper_url: data.video_search, has_headlines: false } })}
+            />
+          ) : null}
           {data.videos.length > 0 && (
-            <Section title={t('cricket.highlights')}>
+            <Section title={onLanguage ? '' : t('cricket.highlights')}>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.row}>
                 {data.videos.map(video => (
                   <Pressy
@@ -261,6 +277,7 @@ export function CricketBody({ data }) {
 }
 
 const s = StyleSheet.create({
+  highlightHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },
   bold: { fontWeight: '700' },
   page: { gap: 18 },

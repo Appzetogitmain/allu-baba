@@ -642,6 +642,13 @@ const ONCE = [
     }
   }],
   ['2026-12-19-movies-cricket', moviesAndCricket],
+  ['2026-12-19-cricket-videos', async () => {
+    // Cricket highlights by language (the client's testing sheet). Admins add Telugu channels in Platform settings.
+    await db.insertIfNew('app_settings', { key: 'cricket_video_channels' }, {
+      value: { en: ['UCt2JXOLNxqry7B_4rRZME3Q'], hi: ['UCmqfX0S3x0I3uwLkPdpX03w'], te: [] },
+      description: 'YouTube channel ids for cricket highlights in each language (en, hi, te)', is_public: false,
+    })
+  }],
   ['2026-12-19-coins', async () => {
     // The client's testing sheet: a 50-coin joining bonus, coins for every post, and coins for joining with a code.
     // Admins can still change all of these in AB coins, Earning rules.

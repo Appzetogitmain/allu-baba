@@ -102,7 +102,9 @@ describe('Cricket alerts', () => {
   test('members are told once, unless they turned cricket off, and other matches stay quiet', async () => {
     const fan = await member('Cricket Fan')
     const quiet = await member('Film Only')
-    await quiet.put('/notifications/preferences/cricket', { in_app: false, push: false }, 204)
+    // Cricket alerts start off (the client's testing sheet, 19 Dec 2026): the fan turns them on, the other doesn't.
+    assert.equal((await quiet.get('/notifications/preferences', 200)).body.items.find((x) => x.category === 'cricket').in_app, false)
+    await fan.put('/notifications/preferences/cricket', { in_app: true, push: true }, 204)
     const feed = (india, nepal) => `<rss><channel><item><title>${india}</title><guid>http://www.cricinfo.com/ci/engine/match/77.html</guid></item>
       <item><title>${nepal}</title><guid>http://www.cricinfo.com/ci/engine/match/78.html</guid></item></channel></rss>`
     const run = (india, nepal) => withHosts({ 'static.cricinfo.com': feed(india, nepal) }, async () => { clearCricketCache(); await cricketAlerts() })

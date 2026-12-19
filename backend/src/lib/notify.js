@@ -5,7 +5,9 @@ import { log } from './util.js'
 
 export const CATEGORIES = {
   social: { essential: false }, clubs: { essential: false }, jobs: { essential: false }, news: { essential: false },
-  featured: { essential: false }, points: { essential: false }, cricket: { essential: false }, chats: { essential: false },
+  featured: { essential: false }, points: { essential: false }, chats: { essential: false },
+  // Cricket score alerts start off; members turn them on (the client's testing sheet, 19 Dec 2026).
+  cricket: { essential: false, off: true },
   payments: { essential: true }, account: { essential: true },
 }
 
@@ -102,8 +104,9 @@ export async function notify(tx, userIds, type, data, eventKey) {
       tx.one('notification_preferences', { user_id: userId, category }),
       config.pushEnabled ? tx.exists('device_tokens', { user_id: userId }) : false,
     ])
-    const inApp = essential || (prefs?.in_app ?? true)
-    const push = (essential || (prefs?.push ?? true)) && config.pushEnabled && device
+    const on = !CATEGORIES[category].off
+    const inApp = essential || (prefs?.in_app ?? on)
+    const push = (essential || (prefs?.push ?? on)) && config.pushEnabled && device
     if (!inApp && !push) continue
     const telugu = profile?.preferred_language === 'te'
     await tx.insertIfNew('notifications', { user_id: userId, event_key: eventKey }, {

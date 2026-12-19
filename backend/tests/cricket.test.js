@@ -54,6 +54,8 @@ describe('Cricket', () => {
       clearCricketCache()
       const body = (await guest.get('/cricket', 200)).body
       assert.equal(body.matches[0].teams[0].name, 'India')
+      // Only international and IPL matches (the client's testing sheet, 19 Dec 2026): no state or under-19 teams.
+      assert.deepEqual(body.matches.map((m) => m.teams[0].name), ['India', 'Nepal'])
       assert.deepEqual([body.news.length, body.videos.length, body.credit.name], [1, 1, 'ESPNcricinfo'])
       assert.ok(body.channels.some((c) => c.name === 'DD Sports' && c.stream_type === 'hls'))
       // If the sources are down and nothing is saved yet, the section still loads, just empty.

@@ -71,7 +71,11 @@ n.post('/notifications/read', { summary: 'Mark one notification as read, or all 
 })
 n.get('/notifications/preferences', { summary: 'Your notification choices. Essential messages cannot be turned off.', auth: 'user' }, async ({ user }) => {
   const saved = Object.fromEntries((await db.find('notification_preferences', { user_id: user.id })).map((x) => [x.category, x]))
-  return { items: Object.entries(CATEGORIES).map(([category, { essential }]) => ({ category, essential, in_app: essential || (saved[category]?.in_app ?? true), push: essential || (saved[category]?.push ?? true) })) }
+  return {
+    items: Object.entries(CATEGORIES).map(([category, { essential, off }]) => ({
+      category, essential, in_app: essential || (saved[category]?.in_app ?? !off), push: essential || (saved[category]?.push ?? !off),
+    })),
+  }
 })
 n.put('/notifications/preferences/:category', {
   summary: 'Change one notification choice', auth: 'user', params: z.object({ category: z.enum(Object.keys(CATEGORIES)) }), body: z.object({ in_app: z.boolean(), push: z.boolean() }),

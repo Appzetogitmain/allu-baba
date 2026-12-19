@@ -1188,3 +1188,4 @@
 .channel-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .channel-grid .live-tile { width: auto; }
 @media (min-width: 900px) { .channel-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.highlight-head { display: flex; flex-direction: row; align-items: center; gap: 8px; }

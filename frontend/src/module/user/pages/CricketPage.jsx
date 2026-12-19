@@ -1,7 +1,8 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { GoldCard } from '../components/brand'
-import { Avatar, Button, Empty, Icon, Page, Press, Section, Toggle, Txt } from '../components/ui'
+import { Avatar, Button, Empty, Icon, MiniSwitch, Page, Press, Section, Toggle, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
 import { useAction, useFormat, useGet } from '../hooks'
 import { liveTarget } from '../utils'
@@ -57,9 +58,12 @@ function CricketAlerts() {
 }
 
 export function CricketPage() {
+  const { language: appLanguage } = useApp()
+  // Highlights in Telugu, Hindi or English (the client's testing sheet, 19 Dec 2026).
+  const [language, setLanguage] = useState(appLanguage === 'te' || appLanguage === 'hi' ? appLanguage : 'en')
   // Scores refresh every minute while this page is open.
-  const result = useGet('/cricket', { refetchInterval: 60_000 })
-  return <Page result={result} className="cricket-page">{result.data && <CricketBody data={result.data} />}</Page>
+  const result = useGet(`/cricket?language=${language}`, { refetchInterval: 60_000, placeholderData: (keep) => keep })
+  return <Page result={result} className="cricket-page">{result.data && <CricketBody data={result.data} language={language} onLanguage={setLanguage} />}</Page>
 }
 
 /** Matches, alerts, live TV, highlights and news. On the Cricket page, and on Home when it is switched to cricket. */
@@ -91,7 +95,7 @@ export function SportsChannels({ data }) {
   ))
 }
 
-export function CricketBody({ data }) {
+export function CricketBody({ data, language, onLanguage }) {
   const { t } = useApp()
   const { ago } = useFormat()
   const navigate = useNavigate()
@@ -106,7 +110,6 @@ export function CricketBody({ data }) {
           </Section>
 
           <CricketAlerts />
-          {data.more ? <Button kind="secondary" icon="external-link" title={t('cricket.openOn', { name: data.more.name })} href={data.more.url} /> : null}
 
           {data.channels.map((channel) => (
             <Press key={channel.id} {...liveTarget(channel)} className="cricket-channel-link">
@@ -118,8 +121,15 @@ export function CricketBody({ data }) {
             </Press>
           ))}
 
+          {onLanguage && (
+            <div className="highlight-head">
+              <Txt kind="heading" as="h2" className="flex">{t('cricket.highlights')}</Txt>
+              <MiniSwitch label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')], ['en', t('switch.english')]]} value={language} onChange={onLanguage} />
+            </div>
+          )}
+          {data.videos.length === 0 && data.video_search ? <Button kind="secondary" icon="search" title={t('cricket.searchHighlights')} href={data.video_search} /> : null}
           {data.videos.length > 0 && (
-            <Section title={t('cricket.highlights')}>
+            <Section title={onLanguage ? '' : t('cricket.highlights')}>
               <div className="video-strip">
                 {data.videos.map((video) => (
                   <Press key={video.id} label={`${t('player.play')}: ${video.title}`} onClick={() => navigate(`/play/${video.id}`, { state: { title: video.title } })} className="video-card">

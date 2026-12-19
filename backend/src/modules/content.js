@@ -5,7 +5,7 @@ import { tmdbImage } from '../lib/tmdb.js'
 import { cricketFeeds } from '../lib/cricket.js'
 import { filmNews, headlines, savedHeadlines } from '../lib/newspapers.js'
 import { api } from '../lib/route.js'
-import { byId, id, idParams, like, notFound, pageQuery, paginate, paginatePipeline, text, todayIST, urlAllowed, where } from '../lib/util.js'
+import { byId, id, idParams, like, notFound, pageQuery, paginate, paginatePipeline, text, todayIST, urlAllowed, where, setting } from '../lib/util.js'
 
 /** tv and news are channels, fm is radio, ott is free streaming, website is a film news website, and newspaper is a newspaper. */
 export const LIVE_KINDS = ['tv', 'news', 'fm', 'ott', 'website', 'newspaper']
@@ -345,10 +345,12 @@ tv.get('/tv/programmes', { summary: 'TV programmes with official links', query: 
 const cr = api('cricket')
 export const cricketRouter = cr.router
 cr.get('/cricket', {
-  summary: 'Live cricket scores and news (ESPNcricinfo), ICC highlights, and the free live sports channel (DD Sports), for the Cricket section',
-}, async () => {
+  summary: 'Live international and IPL scores and cricket news (ESPNcricinfo), highlights in a language (te, hi or en, from the YouTube channels in the cricket_video_channels setting), and the free live sports channel (DD Sports)',
+  query: z.object({ language: z.enum(['te', 'hi', 'en']).default('en') }),
+}, async ({ query }) => {
+  const videoChannels = (await setting('cricket_video_channels'))?.[query.language] ?? []
   const [feeds, channels] = await Promise.all([
-    cricketFeeds(),
+    cricketFeeds(videoChannels),
     db.find('live_links', { is_active: true, group: 'Sports', stream_url: { $ne: null } }, { sort: { sort_order: 1, name: 1 } }),
   ])
   return {
@@ -358,7 +360,7 @@ cr.get('/cricket', {
       stream_url: x.stream_url, stream_type: streamType(x.stream_url), logo_url: publicMediaUrl(x.logo_media_id),
     })),
     credit: { name: 'ESPNcricinfo', url: 'https://www.espncricinfo.com' },
-    // Cricbuzz has no free feed, so the apps offer a button that opens it instead.
-    more: { name: 'Cricbuzz', url: 'https://www.cricbuzz.com/cricket-match/live-scores' },
+    // Without a channel for a language, the apps offer a YouTube search for that language's highlights instead.
+    video_search: `https://www.youtube.com/results?search_query=${encodeURIComponent(`cricket highlights ${{ te: 'telugu', hi: 'hindi', en: '' }[query.language]}`.trim())}`,
   }
 })
