@@ -71,6 +71,7 @@ export const SECTIONS = [
     { path: 'referrals', label: 'Referrals', permission: 'points' },
     { path: 'redemptions', label: 'Redemptions', permission: 'points' },
     { path: 'points-rules', label: 'Earning rules', permission: 'points' },
+    { path: 'achievements', label: 'Achievements', permission: 'points', resource: true },
     { path: 'points-rewards', label: 'Rewards', permission: 'points', resource: true },
   ] },
   { title: 'Announcements', icon: Bell, items: [

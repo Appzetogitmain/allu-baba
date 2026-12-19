@@ -3,6 +3,7 @@ import { db, isDuplicate, lock, transaction } from '../db/index.js'
 import { attachMedia, publicMediaUrl, releaseMedia } from '../lib/media.js'
 import { api } from '../lib/route.js'
 import { assertAllowedUrl, audit, badRequest, byId, conflict, domain, httpsUrl, id, like, notFound, pageQuery, paginate, text, where } from '../lib/util.js'
+import { ACHIEVEMENT_ICONS, ACHIEVEMENT_RULES } from '../lib/achievements.js'
 import { LIVE_KINDS, PAPER_ACCESS, PAPER_SECTIONS, PROFESSIONS, YOUTUBE_DOMAINS } from './content.js'
 
 /*
@@ -34,6 +35,15 @@ const domainsOf = async (tx, collection, recordId) => (await tx.one(collection, 
  * cascade removes them, clear empties the reference, and block refuses the delete while any exist.
  */
 const RESOURCES = {
+  // Achievements members can earn (the client's testing sheet, 19 Dec 2026). See lib/achievements.js for the rules.
+  achievements: {
+    permission: 'points', title: 'name', sort: { sort_order: 1, created_at: 1 },
+    schema: {
+      name: text(80), name_te: opt(80), name_hi: opt(80), description: opt(200), description_te: opt(200), description_hi: opt(200),
+      icon: z.enum(ACHIEVEMENT_ICONS), rule: z.enum(ACHIEVEMENT_RULES), min: z.number().int().min(1).max(1_000_000).optional(), sort_order: order, is_active: bool,
+    },
+    defaults: { name_te: '', name_hi: '', description: '', description_te: '', description_hi: '', min: 1, sort_order: 0, is_active: true },
+  },
   genres: {
     permission: 'movies', title: 'name', schema: { name: text(60), name_te: opt(60) }, defaults: { name_te: '' },
     onDelete: { cascade: [['movie_genres', 'genre_id'], ['user_favourites', 'genre_id']], clear: [['ott_releases', 'genre_id']] },

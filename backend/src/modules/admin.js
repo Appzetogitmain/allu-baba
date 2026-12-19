@@ -338,6 +338,7 @@ const SETTINGS = {
   subscriptions_enabled: z.boolean(), fotd_enabled: z.boolean(), fotd_rules: z.object({ en: text(5000), te: text(5000) }),
   fotd_cancel_cutoff_hours: z.number().int().min(0).max(720), fotd_min_account_age_days: z.number().int().min(0).max(365),
   post_moderation_mode: z.enum(['auto', 'flagged', 'queue']), blocked_words: z.array(text(60)).max(500), job_submissions_enabled: z.boolean(), market_enabled: z.boolean(),
+  fotd_daily_price: z.number().int().min(0).max(10_000_000), fotd_daily_slot_days: z.number().int().min(0).max(90),
   referral_qualifying_event: z.enum(['onboarding', 'first_post']), referral_daily_review_threshold: z.number().int().min(1).max(1000),
   appeals_enabled: z.boolean(), terms_version: text(40), support_contact: text(200, 0),
   club_posting_requires_subscription: z.boolean(), super_hide_daily_limit: z.number().int().min(0).max(500),

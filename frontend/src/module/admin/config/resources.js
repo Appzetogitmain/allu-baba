@@ -25,6 +25,20 @@ const live = c('is_active', 'Shown', 'bool')
 
 /** Columns and form fields for data that only needs a list, add, edit and delete. */
 export const RESOURCES = {
+  // Achievements members earn when a count reaches the number set here (the client's testing sheet, 19 Dec 2026).
+  achievements: {
+    title: 'Achievements', one: 'achievement',
+    columns: [c('name', 'Name'), c('rule', 'Earned for'), c('min', 'At', 'number'), c('sort_order', 'Position', 'number'), live],
+    fields: [{ ...name, max: 80 }, { ...nameTe, max: 80 }, { name: 'name_hi', label: 'Name in Hindi', max: 80 },
+      { name: 'description', label: 'How to earn it', max: 200 }, { name: 'description_te', label: 'How to earn it, in Telugu', max: 200 }, { name: 'description_hi', label: 'How to earn it, in Hindi', max: 200 },
+      { name: 'rule', label: 'Earned for', type: 'select', required: true, initial: 'posts', options: [
+        { id: 'joined', name: 'Joining ALLU BABA' }, { id: 'posts', name: 'Posts published' }, { id: 'videos', name: 'Videos posted' }, { id: 'followers', name: 'Followers' },
+        { id: 'clubs', name: 'Fan clubs joined' }, { id: 'coins', name: 'AB coins held' }, { id: 'referrals', name: 'Friends invited who joined' },
+        { id: 'fotd', name: 'Times as Fan of the Day' }, { id: 'verified', name: 'Has the verified fan tag' }] },
+      { name: 'min', label: 'Earned at', type: 'number', min: 1, initial: 1, hint: 'For example 10 for "10 posts". Use 1 for joining and the verified tag.' },
+      { name: 'icon', label: 'Icon', type: 'select', required: true, initial: 'trophy', options: options('party-popper', 'square-pen', 'flame', 'users-round', 'star', 'badge-check', 'coins', 'trophy', 'award', 'crown', 'heart', 'gift', 'film', 'clapperboard', 'ticket', 'mic', 'camera', 'zap') },
+      order, active],
+  },
   movies: {
     title: 'Movies', one: 'movie',
     columns: [c('title', 'Title'), c('title_te', 'Telugu title'), c('language', 'Language'), c('release_date', 'Release date', 'date'), c('release_status', 'Status', 'status'), live],

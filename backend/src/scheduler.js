@@ -5,7 +5,7 @@ import { warmNewspapers } from './lib/newspapers.js'
 import { deliverPushes, notify } from './lib/notify.js'
 import { expirePoints } from './lib/points.js'
 import { tmdbTask } from './lib/tmdb.js'
-import { log, todayIST } from './lib/util.js'
+import { log, setting, todayIST } from './lib/util.js'
 import { tidyRooms } from './modules/rooms.js'
 
 const DAY = 86_400_000
@@ -23,6 +23,23 @@ async function fanOfTheDay() {
       const b = await tx.change('fan_of_day_bookings', { slot_id: slot.id, status: 'confirmed', start_notified: false }, { $set: { start_notified: true } })
       if (b) await notify(tx, b.user_id, 'fotd_live', {}, `fotd:${b.id}:live:${b.slot_id}`)
     })
+  }
+}
+
+/**
+ * Opens a full-day Fan of the Day slot for each of the coming days, at the daily price (₹49 in the client's
+ * testing sheet, 19 Dec 2026). A day that already has a slot, such as one an admin made, is left alone.
+ */
+async function dailySlots() {
+  const [enabled, days, price] = await Promise.all([setting('fotd_enabled'), setting('fotd_daily_slot_days'), setting('fotd_daily_price')])
+  if (!enabled || !days) return
+  const next = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10)
+  const midnight = (date) => new Date(`${date}T00:00:00+05:30`)
+  const today = todayIST()
+  const dates = Array.from({ length: days }, (_, i) => next(today, i + 1))
+  const taken = new Set(await db.distinct('fan_of_day_slots', 'slot_date', { slot_date: { $in: dates } }))
+  for (const date of dates.filter((d) => !taken.has(d))) {
+    await db.insertIfNew('fan_of_day_slots', { slot_date: date, label: 'Full day' }, { starts_at: midnight(date), ends_at: midnight(next(date, 1)), price, is_active: true })
   }
 }
 
@@ -65,7 +82,7 @@ async function housekeeping() {
   await db.removeMany('user_sessions', { $or: [{ expires_at: { $lt: new Date(now - 30 * DAY) } }, { revoked_at: { $lt: new Date(now - 30 * DAY) } }] })
 }
 
-export const tasks = { fanOfTheDay, subscriptions, jobs, expirePoints, cleanMedia, housekeeping, tidyRooms, cricketAlerts, deliverPushes, warmNewspapers, tmdb: tmdbTask }
+export const tasks = { fanOfTheDay, dailySlots, subscriptions, jobs, expirePoints, cleanMedia, housekeeping, tidyRooms, cricketAlerts, deliverPushes, warmNewspapers, tmdb: tmdbTask }
 
 /** Every task is safe to repeat or run on two servers at once. Access never depends on this having run. */
 export async function runTasks() {

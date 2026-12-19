@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { db, isDuplicate, transaction } from '../db/index.js'
+import { achievementsFor } from '../lib/achievements.js'
 import { attachMedia, publicMediaUrl, releaseMedia } from '../lib/media.js'
 import { blockedIds, cards, designationOf, followCounts, VISIBLE_ACCOUNT } from '../lib/people.js'
 import { distanceBand, BANDS, findPincode } from '../lib/pincodes.js'
@@ -161,6 +162,10 @@ async function me(userId) {
 }
 
 r.get('/users/me', { summary: 'Your account, profile and counts', auth: 'user' }, async ({ user }) => ({ ...(await me(user.id)), permissions: [...user.permissions] }))
+r.get('/users/me/achievements', { summary: 'Achievements, with your progress on each. Admins add and change them.', auth: 'member' }, async ({ user }) => {
+  const items = await achievementsFor(user.id)
+  return { items, earned: items.filter((a) => a.earned).length, total: items.length }
+})
 
 async function recordReferral(tx, user, code) {
   const inviter = await tx.one('users', { referral_code: code.toUpperCase(), status: 'active', id: { $ne: user.id } })

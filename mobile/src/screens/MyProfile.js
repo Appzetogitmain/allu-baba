@@ -404,41 +404,34 @@ export function MyVideosScreen() {
   return <PagedList result={usePaged(`/profiles/${user.id}/posts`, { kind: 'video' }, { refetchOnMount: 'always' })} gap={false} renderItem={renderPost} empty={t('videos.empty')} />;
 }
 
-/** Badges worked out from what the member has done. */
+/** Achievements from the server. Admins add and change them (the client's testing sheet, 19 Dec 2026). */
 export function AchievementsScreen() {
-  const { t, user } = useApp();
-  const coins = useCoins();
-  const profile = useGet(`/profiles/${user.id}`).data;
-  const bookings = usePaged('/fan-of-the-day/bookings').data?.pages.flatMap(p => p.items) ?? [];
-  const list = [
-    ['party-popper', 'ach.joined', true],
-    ['square-pen', 'ach.firstPost', user.posts >= 1],
-    ['flame', 'ach.posts10', user.posts >= 10],
-    ['users-round', 'ach.club', (profile?.clubs?.length ?? 0) > 0],
-    ['star', 'ach.followers10', user.followers >= 10],
-    ['badge-check', 'ach.verified', Boolean(user.subscription?.verified_badge)],
-    ['coins', 'ach.coins', coins >= 500],
-    ['trophy', 'ach.fotd', bookings.some(b => ['confirmed', 'completed'].includes(b.status))],
-  ];
-  const earned = list.filter(([, , on]) => on).length;
+  const { t, pick } = useApp();
+  const result = useGet('/users/me/achievements', { refetchOnMount: 'always' });
+  const items = result.data?.items ?? [];
   return (
-    <Page>
+    <Page result={result}>
       <Txt kind="label" color={colors.accent}>
-        {t('ach.earned', { n: earned, total: list.length })}
+        {t('ach.earned', { n: result.data?.earned ?? 0, total: result.data?.total ?? 0 })}
       </Txt>
       <View style={s.achievements}>
-        {list.map(([icon, key, on], i) => (
-          <FadeIn key={key} index={i} style={s.achievementCell}>
-            <GoldCard style={[s.achievement, !on && s.locked]}>
-              <View style={[s.medal, on && s.medalOn]}>
-                <Icon name={on ? icon : 'lock'} size={26} color={on ? colors.onAccent : colors.muted} />
+        {items.map((a, i) => (
+          <FadeIn key={a.id} index={i} style={s.achievementCell}>
+            <GoldCard style={[s.achievement, !a.earned && s.locked]}>
+              <View style={[s.medal, a.earned && s.medalOn]}>
+                <Icon name={a.earned ? a.icon : 'lock'} size={26} color={a.earned ? colors.onAccent : colors.muted} />
               </View>
-              <Txt kind="label" color={on ? colors.cream : colors.muted} style={s.centerText}>
-                {t(key)}
+              <Txt kind="label" color={a.earned ? colors.cream : colors.muted} style={s.centerText}>
+                {pick(a, 'name')}
               </Txt>
               <Txt kind="small" color={colors.muted} style={s.centerText}>
-                {t(`${key}Hint`)}
+                {pick(a, 'description')}
               </Txt>
+              {!a.earned && a.min > 1 ? (
+                <Txt kind="small" color={colors.accent} style={s.centerText}>
+                  {a.progress} / {a.min}
+                </Txt>
+              ) : null}
             </GoldCard>
           </FadeIn>
         ))}

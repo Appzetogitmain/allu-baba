@@ -243,31 +243,21 @@ export function MyVideosPage() {
 }
 
 /** Badges worked out from what the member has done. */
+/** Achievements from the server. Admins add and change them (the client's testing sheet, 19 Dec 2026). */
 export function AchievementsPage() {
-  const { t, user } = useApp()
-  const coins = useCoins()
-  const profile = useGet(`/profiles/${user.id}`).data
-  const bookings = usePaged('/fan-of-the-day/bookings').data?.pages.flatMap((p) => p.items) ?? []
-  const list = [
-    ['party-popper', 'ach.joined', true],
-    ['square-pen', 'ach.firstPost', user.posts >= 1],
-    ['flame', 'ach.posts10', user.posts >= 10],
-    ['users-round', 'ach.club', (profile?.clubs?.length ?? 0) > 0],
-    ['star', 'ach.followers10', user.followers >= 10],
-    ['badge-check', 'ach.verified', Boolean(user.subscription?.verified_badge)],
-    ['coins', 'ach.coins', coins >= 500],
-    ['trophy', 'ach.fotd', bookings.some((b) => ['confirmed', 'completed'].includes(b.status))],
-  ]
-  const earned = list.filter(([, , on]) => on).length
+  const { t, pick } = useApp()
+  const result = useGet('/users/me/achievements', { refetchOnMount: 'always' })
+  const items = result.data?.items ?? []
   return (
-    <Page>
-      <Txt kind="label" color="accent">{t('ach.earned', { n: earned, total: list.length })}</Txt>
+    <Page result={result}>
+      <Txt kind="label" color="accent">{t('ach.earned', { n: result.data?.earned ?? 0, total: result.data?.total ?? 0 })}</Txt>
       <div className="achievements">
-        {list.map(([icon, key, on]) => (
-          <GoldCard key={key} className={`achievement${on ? '' : ' achievement-locked'}`}>
-            <span className={`medal${on ? ' medal-on' : ''}`}><Icon name={on ? icon : 'lock'} size={26} color={on ? 'onAccent' : 'muted'} /></span>
-            <Txt kind="label" color={on ? 'cream' : 'muted'} className="centered">{t(key)}</Txt>
-            <Txt kind="small" color="muted" className="centered">{t(`${key}Hint`)}</Txt>
+        {items.map((a) => (
+          <GoldCard key={a.id} className={`achievement${a.earned ? '' : ' achievement-locked'}`}>
+            <span className={`medal${a.earned ? ' medal-on' : ''}`}><Icon name={a.earned ? a.icon : 'lock'} size={26} color={a.earned ? 'onAccent' : 'muted'} /></span>
+            <Txt kind="label" color={a.earned ? 'cream' : 'muted'} className="centered">{pick(a, 'name')}</Txt>
+            <Txt kind="small" color="muted" className="centered">{pick(a, 'description')}</Txt>
+            {!a.earned && a.min > 1 ? <Txt kind="small" color="accent" className="centered">{a.progress} / {a.min}</Txt> : null}
           </GoldCard>
         ))}
       </div>

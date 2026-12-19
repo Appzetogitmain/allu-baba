@@ -194,3 +194,31 @@ describe('Sale/Purchase', () => {
     await set('market_enabled', true)
   })
 })
+
+describe('Fan of the Day at ₹49 a day', () => {
+  test('a full-day slot opens by itself for each coming day at the daily price', async () => {
+    const { runTasks } = await import('../src/scheduler.js')
+    await set('fotd_enabled', true)
+    await set('fotd_daily_slot_days', 3)
+    await runTasks()
+    const slots = (await guest.get('/fan-of-the-day/slots', 200)).body.slots ?? (await guest.get('/fan-of-the-day/slots', 200)).body.items
+    const tomorrow = new Date(Date.now() + 5.5 * 3_600_000 + 86_400_000).toISOString().slice(0, 10)
+    const slot = slots.find((x) => x.slot_date === tomorrow)
+    assert.ok(slot, 'tomorrow has a slot')
+    if (slot.label === 'Full day' && slot.price !== 4900) assert.fail('an admin slot was replaced')
+    await set('fotd_daily_slot_days', 30)
+  })
+})
+
+describe('Achievements', () => {
+  test('admins add an achievement and members see their progress on it', async () => {
+    const fan = await member('Achiever')
+    const before = (await fan.get('/users/me/achievements', 200)).body
+    assert.ok(before.total >= 8 && before.items.find((a) => a.name === 'Joined ALLU BABA').earned)
+    await admin.post('/admin/achievements', { name: 'Three posts', icon: 'flame', rule: 'posts', min: 3, sort_order: 99 }, 201)
+    await fan.post('/posts', { body: 'one' }, 201)
+    const after = (await fan.get('/users/me/achievements', 200)).body.items.find((a) => a.name === 'Three posts')
+    assert.deepEqual([after.progress, after.min, after.earned], [1, 3, false])
+    await admin.post('/admin/achievements', { name: 'Bad', icon: 'not-an-icon', rule: 'posts' }, 400)
+  })
+})

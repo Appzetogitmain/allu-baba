@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { close, connect, db } from './index.js'
+import { STARTING_ACHIEVEMENTS } from '../lib/achievements.js'
 import { moviesAndCricket } from './moviesCricket.js'
 
 // Creates the indexes and reference data. Safe to run on every deploy: nothing is created twice.
@@ -139,6 +140,7 @@ const INDEXES = [
   ['jobs', { submitted_by: 1, created_at: -1 }],
   ['market_listings', { status: 1, kind: 1, created_at: -1 }],
   ['market_listings', { user_id: 1, created_at: -1 }],
+  ['achievements', { is_active: 1, sort_order: 1 }],
   ['points_rewards', { cost: 1 }],
   ['tv_programmes', { channel_id: 1 }],
   ['grievances', { status: 1, created_at: -1 }],
@@ -252,6 +254,8 @@ const REFERENCE = [
   ['app_settings', ['key'], [
     ['subscriptions_enabled', false, 'Allow members to buy Regular and Super plans', true],
     ['fotd_enabled', false, 'Allow Fan of the Day bookings', true],
+    ['fotd_daily_price', 4900, 'Price of each daily Fan of the Day slot, in paise (4900 is ₹49)', true],
+    ['fotd_daily_slot_days', 30, 'How many days ahead a daily Fan of the Day slot opens by itself (0 turns this off)', true],
     ['fotd_rules', { en: 'Fan of the Day rules have not been published yet.', te: 'ఫ్యాన్ ఆఫ్ ది డే నియమాలు ఇంకా ప్రచురించలేదు.' }, 'Booking, cancellation, refund and rescheduling rules shown before payment', true],
     ['fotd_cancel_cutoff_hours', 48, 'Hours before a slot starts until which a member may cancel and request a refund', true],
     ['fotd_min_account_age_days', 0, 'Account age in days required to book Fan of the Day', true],
@@ -698,6 +702,15 @@ const ONCE = [
     await db.update('points_rules', { key: 'referral_joined' }, { $set: { points: 50, is_active: true } })
     await db.update('points_rules', { key: 'referral_rewarded', points: 0 }, { $set: { points: 100 } })
     await db.update('points_rules', { key: 'referral_rewarded' }, { $set: { is_active: true } })
+  }],
+  ['2026-12-19-achievements', async () => {
+    // Achievements move to the database so admins can add new ones (the client's testing sheet). These are the ones the app had.
+    for (const a of STARTING_ACHIEVEMENTS) await db.insertIfNew('achievements', { name: a.name }, a)
+  }],
+  ['2026-12-19-fotd-49', async () => {
+    // Fan of the Day costs ₹49 a day (the client's testing sheet). Open full-day slots nobody has booked get the new price.
+    const booked = await db.distinct('fan_of_day_bookings', 'slot_id', { status: { $in: ['held', 'confirmed', 'completed'] } })
+    await db.updateMany('fan_of_day_slots', { label: 'Full day', starts_at: { $gt: new Date() }, id: { $nin: booked } }, { $set: { price: 4900 } })
   }],
   ['2026-12-19-film-jobs', async () => {
     // Film jobs as the client's testing sheet describes them: the new categories only, a Job ID on every job,
