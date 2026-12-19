@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Image, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GoldCard, Verified } from '../components/brand';
+import { BrandIcon, GoldCard, Verified } from '../components/brand';
 import { Pressy } from '../components/motion';
 import { Avatar, Button, Choices, Icon, IconButton, Notice, Toggle, Txt } from '../components/ui';
 import { useApp } from '../context/AppContext';
@@ -45,7 +45,6 @@ export function CreatePostScreen() {
   const [club, setClub] = useState(params.club ?? null);
   const [body, setBody] = useState(editing?.body ?? '');
   const [link, setLink] = useState(editing?.link_url ?? '');
-  const [showLink, setShowLink] = useState(Boolean(editing?.link_url));
   const [movie, setMovie] = useState(params.movie ?? editing?.movie?.id ?? '');
   // 'poll' or 'review' when the post is one of those.
   const [mode, setMode] = useState(editing?.kind === 'review' ? 'review' : null);
@@ -55,9 +54,25 @@ export function CreatePostScreen() {
   const [announcement, setAnnouncement] = useState(false);
   const [files, setFiles] = useState([]); // { key, uri, kind, id, error }
   const [picking, setPicking] = useState(false);
+  // Publish asks where the post goes: everyone, or one of your clubs (the client's testing sheet, 19 Dec 2026).
+  const [asking, setAsking] = useState(false);
+  const field = params.field === 'cricket' ? 'cricket' : 'movies';
+  const [movieSearch, setMovieSearch] = useState('');
+  const found = useGet(`/movies?limit=6&q=${encodeURIComponent(movieSearch.trim())}`, { enabled: mode === 'review' && movieSearch.trim().length >= 2 }).data?.items ?? [];
   const [saved, setSaved] = useState(false);
   const movies = useGet('/movies?limit=20').data?.items ?? [];
   const myClubs = useGet('/fan-clubs?mine=true&limit=50').data?.items?.filter(c => c.membership?.status === 'active') ?? [];
+  const clubsHere = myClubs.filter(c => (c.field ?? 'movies') === field);
+  const [picked, setPicked] = useState(null);
+  const movieName = picked && picked.id === movie ? pick(picked, 'title') : pick(movies.find(m => m.id === movie) ?? {}, 'title');
+  // The club of your favourite star is chosen when Publish asks (Everyone is one tap away).
+  const starClub = user?.fan_of?.club_id;
+  useEffect(() => {
+    if (params.club || editing || club) return;
+    const own = clubsHere.find(c => c.id === starClub);
+    if (own) setClub(own);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [starClub, clubsHere.length]);
   const uploading = files.some(f => !f.id && !f.error);
   const hasVideo = files.some(f => f.kind === 'video');
 
@@ -73,7 +88,6 @@ export function CreatePostScreen() {
         if (!draft) return;
         setBody(draft.body ?? '');
         setLink(draft.link ?? '');
-        setShowLink(Boolean(draft.link));
         setFiles((draft.files ?? []).filter(f => f.id));
       })
       .catch(() => {});
@@ -108,6 +122,7 @@ export function CreatePostScreen() {
     const options = {
       mediaType,
       selectionLimit: mediaType === 'video' ? 1 : 6 - files.length,
+      // Videos as well as photos from the gallery (one button, the client's testing sheet).
       // Smaller photos upload faster. The server also limits them to 1600 pixels.
       maxWidth: 1600,
       maxHeight: 1600,
@@ -117,16 +132,25 @@ export function CreatePostScreen() {
     const result = await (source === 'camera' ? launchCamera(options) : launchImageLibrary(options));
     if (result.didCancel) return;
     if (result.errorCode) Alert.alert(t(source === 'camera' ? 'error.camera' : 'error.photos'));
+    // A post has one video or up to six photos.
+    const assets = result.assets ?? [];
+    const videos = assets.filter(a => a.type?.startsWith('video'));
+    const photos = assets.filter(a => !a.type?.startsWith('video'));
+    let chosen = assets;
+    if (videos.length && (photos.length || files.length || videos.length > 1)) {
+      Alert.alert(t('create.mixHint'));
+      chosen = photos.length && !hasVideo ? photos : files.length ? [] : videos.slice(0, 1);
+    }
     // One at a time, because the server limits how many uploads it handles at once.
-    for (const asset of result.assets ?? []) await upload(asset);
+    for (const asset of chosen) await upload(asset);
   }
-  // The photo and video buttons on Home open the picker straight away.
+  // The photo button on Home opens the choice straight away.
   const started = useRef(false);
   useEffect(() => {
     if (started.current || !params.choose) return;
     started.current = true;
-    pickFrom('library', params.choose === 'video' ? 'video' : 'photo');
-  });
+    setPicking(true);
+  }, [params.choose]);
 
   const filled = answers.map(a => a.trim()).filter(Boolean);
   const publish = useAction(
@@ -143,6 +167,7 @@ export function CreatePostScreen() {
             ...(link.trim() && { link_url: link.trim() }),
             ...(movie && { movie_id: movie }),
             ...(club && { club_id: club.id, is_announcement: announcement }),
+            field,
             ...(mode === 'poll' && { poll: { question: question.trim(), options: filled } }),
             ...(mode === 'review' && { rating }),
           }),
@@ -162,12 +187,6 @@ export function CreatePostScreen() {
       : mode === 'review'
         ? Boolean(movie && rating && body.trim())
         : body.trim() || link.trim() || files.some(f => f.id);
-  const chooseClub = () =>
-    Alert.alert(t('create.chooseClub'), undefined, [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('create.everyone'), onPress: () => setClub(null) },
-      ...myClubs.slice(0, 8).map(c => ({ text: c.name, onPress: () => setClub(c) })),
-    ]);
   const saveDraft = () =>
     AsyncStorage.setItem(DRAFT, JSON.stringify({ body, link, files: files.filter(f => f.id) }))
       .then(() => navigation.goBack())
@@ -228,33 +247,8 @@ export function CreatePostScreen() {
         </GoldCard>
 
         {!editing && (
-        <View style={s.targets}>
-          <Pressy accessibilityRole="button" onPress={() => setClub(null)} style={[s.target, !club && s.targetOn]}>
-            <Icon name="globe" size={17} color={colors.cream} />
-            <Txt kind="small" color={colors.cream} numberOfLines={1}>
-              {t('create.postTo')}{' '}
-              <Txt kind="small" color={colors.accent} style={s.bold}>
-                {t('create.everyone')}
-              </Txt>
-            </Txt>
-          </Pressy>
-          <Pressy accessibilityRole="button" onPress={chooseClub} style={[s.target, club && s.targetOn]}>
-            <Icon name="users-round" size={17} color={colors.cream} />
-            <Txt kind="small" color={club ? colors.accent : colors.cream} numberOfLines={1} style={s.shrink}>
-              {club ? club.name : t('create.chooseClub')}
-            </Txt>
-            <Icon name="chevron-down" size={16} color={colors.accent} />
-          </Pressy>
-        </View>
-
-        )}
-
-        {!editing && (
           <View style={s.choices}>
-            <Choice icon="image" title={t('create.photo')} disabled={uploading || files.length >= 6 || hasVideo || mode === 'poll'} onPress={() => pickFrom('library', 'photo')} />
-            <Choice icon="circle-play" title={t('create.video')} disabled={uploading || files.length > 0 || mode === 'poll'} onPress={() => pickFrom('library', 'video')} />
-            <Choice icon="camera" title={t('create.camera')} disabled={uploading || files.length >= 6 || hasVideo || mode === 'poll'} onPress={() => setPicking(true)} />
-            <Choice icon="link" title={t('create.link')} onPress={() => setShowLink(!showLink)} />
+            <Choice icon="image-plus" title={t('create.media')} disabled={uploading || files.length >= 6 || hasVideo || mode === 'poll'} onPress={() => setPicking(true)} />
             <Choice icon="chart-bar" title={t('create.poll')} disabled={files.length > 0} onPress={() => setMode(mode === 'poll' ? null : 'poll')} />
             <Choice icon="clapperboard" title={t('create.review')} onPress={() => setMode(mode === 'review' ? null : 'review')} />
           </View>
@@ -311,26 +305,60 @@ export function CreatePostScreen() {
               ))}
             </View>
             {rating ? <Stars value={rating} size={14} /> : null}
-            {!editing && !movie && (
-              <Txt kind="small" color={colors.muted}>
-                {t('create.reviewMovie')}
-              </Txt>
+            {!editing && (
+              <>
+                <Txt kind="label" color={colors.cream}>
+                  {t('create.reviewFilm')}
+                </Txt>
+                {movie && movieName ? (
+                  <Pressy accessibilityRole="button" onPress={() => setMovie('')} style={s.filmChosen}>
+                    <Icon name="clapperboard" size={18} color={colors.accent} />
+                    <Txt kind="label" color={colors.cream} style={s.flex} numberOfLines={1}>
+                      {movieName}
+                    </Txt>
+                    <Icon name="x" size={16} color={colors.muted} />
+                  </Pressy>
+                ) : (
+                  <>
+                    <TextInput
+                      value={movieSearch}
+                      onChangeText={setMovieSearch}
+                      placeholder={t('create.reviewFilmHint')}
+                      placeholderTextColor={colors.muted}
+                      style={s.answer}
+                      accessibilityLabel={t('create.reviewFilm')}
+                    />
+                    {found.map(m => (
+                      <Pressy key={m.id} accessibilityRole="button" onPress={() => { setMovie(m.id); setPicked(m); setMovieSearch(''); }} style={s.filmOption}>
+                        <Txt color={colors.cream} numberOfLines={1}>
+                          {pick(m, 'title')}
+                        </Txt>
+                      </Pressy>
+                    ))}
+                  </>
+                )}
+              </>
             )}
           </GoldCard>
         )}
 
-        {(showLink || editing) && (
-          <TextInput
-            value={link}
-            onChangeText={setLink}
-            placeholder="https://www.instagram.com/… or https://youtu.be/…"
-            placeholderTextColor={colors.muted}
-            keyboardType="url"
-            autoCapitalize="none"
-            autoCorrect={false}
-            style={s.link}
-            accessibilityLabel={t('post.link')}
-          />
+        {/* One link, Instagram or YouTube, like the registration form (the client's testing sheet). */}
+        {mode !== 'poll' && (
+          <View style={s.linkRow}>
+            <BrandIcon name="instagram" size={22} />
+            <BrandIcon name="youtube" size={22} />
+            <TextInput
+              value={link}
+              onChangeText={setLink}
+              placeholder={t('create.linkHint')}
+              placeholderTextColor={colors.muted}
+              keyboardType="url"
+              autoCapitalize="none"
+              autoCorrect={false}
+              style={s.linkInput}
+              accessibilityLabel={t('post.link')}
+            />
+          </View>
         )}
 
         {files.length > 0 && (
@@ -363,14 +391,46 @@ export function CreatePostScreen() {
           <Toggle label={t('club.makeAnnouncement')} hint={t('club.makeAnnouncementHint')} value={announcement} onChange={setAnnouncement} />
         )}
 
-        <Button icon={editing ? 'check' : 'send'} title={t(editing ? 'common.save' : 'create.publish')} busy={publish.isPending} disabled={!ready || uploading} onPress={() => publish.mutate()} style={s.publish} />
+        <Button
+          icon={editing ? 'check' : 'send'}
+          title={t(editing ? 'common.save' : 'create.publish')}
+          busy={publish.isPending}
+          disabled={!ready || uploading}
+          onPress={() => (editing || params.club ? publish.mutate() : setAsking(true))}
+          style={s.publish}
+        />
         {!editing && <Button kind="secondary" icon="save" title={t('create.saveDraft')} disabled={!ready} onPress={saveDraft} style={s.draft} />}
       </ScrollView>
 
+      <Modal transparent animationType="fade" visible={asking} onRequestClose={() => setAsking(false)}>
+        <Pressable style={s.shade} onPress={() => setAsking(false)} accessibilityLabel={t('common.close')}>
+          <View style={[s.sheet, { paddingBottom: insets.bottom + 16 }]}>
+            <Txt kind="heading" color={colors.cream}>
+              {t('create.postWhere')}
+            </Txt>
+            <ScrollView style={s.whereList}>
+              {[null, ...clubsHere].map(c => {
+                const on = (club?.id ?? null) === (c?.id ?? null);
+                return (
+                  <Pressy key={c?.id ?? 'everyone'} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setClub(c)} style={[s.where, on && s.whereOn]}>
+                    <Icon name={c ? 'users-round' : 'globe'} size={18} color={on ? colors.accent : colors.cream} />
+                    <Txt color={on ? colors.accent : colors.cream} style={s.flex} numberOfLines={1}>
+                      {c ? c.name : t('create.everyone')}
+                    </Txt>
+                    {on && <Icon name="check" size={18} color={colors.accent} />}
+                  </Pressy>
+                );
+              })}
+            </ScrollView>
+            <Button icon="send" title={t('create.publish')} busy={publish.isPending} onPress={() => { setAsking(false); publish.mutate(); }} />
+          </View>
+        </Pressable>
+      </Modal>
       <Modal transparent animationType="fade" visible={picking} onRequestClose={() => setPicking(false)}>
         <Pressable style={s.shade} onPress={() => setPicking(false)} accessibilityLabel={t('common.close')}>
           <View style={[s.sheet, { paddingBottom: insets.bottom + 16 }]}>
-            <Button icon="camera" title={t('create.cameraPhoto')} onPress={() => pickFrom('camera', 'photo')} />
+            <Button icon="images" title={t('create.gallery')} onPress={() => pickFrom('library', files.length ? 'photo' : 'mixed')} />
+            <Button kind="secondary" icon="camera" title={t('create.cameraPhoto')} onPress={() => pickFrom('camera', 'photo')} />
             <Button kind="secondary" icon="video" title={t('create.cameraVideo')} disabled={files.length > 0} onPress={() => pickFrom('camera', 'video')} />
           </View>
         </Pressable>
@@ -398,6 +458,13 @@ const s = StyleSheet.create({
     borderColor: colors.border,
   },
   editor: { padding: 12, gap: 8 },
+  linkRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: colors.border, borderRadius: 14, paddingHorizontal: 12, backgroundColor: colors.surface },
+  linkInput: { flex: 1, minHeight: 48, color: colors.cream, fontSize: 15 },
+  filmChosen: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.accent },
+  filmOption: { paddingVertical: 10, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: colors.line },
+  whereList: { maxHeight: 320 },
+  where: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 12, borderRadius: 12 },
+  whereOn: { backgroundColor: colors.accentSoft },
   author: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   nameLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   extra: { padding: 12, gap: 10 },

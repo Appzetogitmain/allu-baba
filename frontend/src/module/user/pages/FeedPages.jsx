@@ -6,7 +6,7 @@ import PagedList from '../components/PagedList'
 import PostCard from '../components/PostCard'
 import { PersonRow } from '../components/shared'
 import { Verified } from '../components/brand'
-import { Avatar, Button, Choices, Field, IconButton, Loading, Page, Press, Problem, Row, Status, Txt } from '../components/ui'
+import { Avatar, Button, Choices, Field, Icon, IconButton, Loading, Page, Press, Problem, Row, Status, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
 import { useAction, useDelayed, useFormat, useGet, useGoBack, useMemberOnly, usePaged } from '../hooks'
 import { shrinkPhoto } from '../utils'
@@ -25,24 +25,48 @@ export function SearchPage() {
   return <Search key={tag} tag={tag} />
 }
 
+/**
+ * ALLU BABA Search: one box, like Google, that finds people, clubs and posts together (the client's testing sheet,
+ * 19 Dec 2026). Matches SearchScreen in the app.
+ */
 function Search({ tag }) {
   const { t } = useApp()
   const [text, setText] = useState(tag ? `#${tag}` : '')
-  const [kind, setKind] = useState('posts')
   const q = useDelayed(text.trim())
   const isTag = q.startsWith('#')
   const enabled = q.length >= 2
-  const posts = usePaged('/posts', isTag ? { tag: q.slice(1) } : { q }, { enabled: enabled && kind === 'posts' })
-  const people = usePaged('/profiles', { q: q.replace(/^[#@]/, '') }, { enabled: enabled && kind === 'people' })
+  const name = encodeURIComponent(q.replace(/^[#@]/, ''))
+  const posts = usePaged('/posts', isTag ? { tag: q.slice(1) } : { q }, { enabled })
+  const people = useGet(`/profiles?limit=5&q=${name}`, { enabled: enabled && !isTag }).data?.items ?? []
+  const clubs = useGet(`/fan-clubs?limit=5&q=${name}`, { enabled: enabled && !isTag }).data?.items ?? []
   return (
     <div className="screen">
       <div className="search-panel">
-        <Field placeholder={t('search.hint')} value={text} onChange={setText} autoFocus={!tag} type="search" maxLength={50} />
-        <Choices options={['posts', 'people'].map((id) => ({ id, name: t(`search.${id}`) }))} value={kind} onChange={setKind} />
+        <label className="search-box">
+          <Icon name="search" size={20} color="accent" />
+          <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={t('search.allu')} autoFocus={!tag} maxLength={50} aria-label={t('search.allu')} />
+        </label>
       </div>
-      {!enabled ? <Txt color="muted" className="padded">{t('search.start')}</Txt>
-        : kind === 'posts' ? <PagedList result={posts} gap={false} renderItem={renderPost} empty={t('search.none')} />
-          : <PagedList result={people} gap={false} empty={t('search.none')} renderItem={(person) => <PersonRow person={person} />} />}
+      {!enabled ? <Txt color="muted" className="padded">{t('search.start')}</Txt> : (
+        <PagedList result={posts} gap={false} renderItem={renderPost} empty={people.length || clubs.length ? null : t('search.none')}
+          header={(
+            <div className="search-groups">
+              {people.length > 0 && <div><Txt kind="label" color="cream" as="h2" className="search-head">{t('search.people')}</Txt>{people.map((person) => <PersonRow key={person.id} person={person} />)}</div>}
+              {clubs.length > 0 && (
+                <div>
+                  <Txt kind="label" color="cream" as="h2" className="search-head">{t('tabs.Clubs')}</Txt>
+                  {clubs.map((club) => (
+                    <Press key={club.id} to={`/clubs/${club.id}`} className="search-club">
+                      <Avatar person={{ display_name: club.name, avatar_url: club.photo_url }} size={40} />
+                      <span className="flex"><Txt kind="label" color="cream" lines={1}>{club.name}</Txt><Txt kind="small" color="muted">{t('club.members', { n: club.member_count })}</Txt></span>
+                    </Press>
+                  ))}
+                </div>
+              )}
+              {posts.items.length > 0 && <Txt kind="label" color="cream" as="h2" className="search-head">{t('search.posts')}</Txt>}
+            </div>
+          )} />
+      )}
     </div>
   )
 }

@@ -38,6 +38,7 @@ async function shapeClubs(clubs, viewerId, tx = db) {
     return {
       id: c.id, name: c.name, description: c.description, rules: c.rules, category: c.category, celebrity_id: c.celebrity_id ?? null, movie_id: c.movie_id ?? null,
       visibility: c.visibility, status: c.status, is_official: Boolean(c.is_official), review_reason: c.review_reason ?? null, created_at: c.created_at,
+      field: c.field ?? 'movies', language: c.language ?? null, category_id: c.category_id ?? null,
       member_count: countOf.get(c.id) ?? 0, membership: m ? { role: m.role, status: m.status, permissions: m.permissions } : null, cover_url: publicMediaUrl(c.cover_media_id),
       // A round picture for lists: the star's photo for a star's club, otherwise the cover.
       photo_url: publicMediaUrl(stars.get(c.celebrity_id)?.photo_media_id ?? c.cover_media_id),
@@ -84,10 +85,15 @@ r.get('/fan-clubs', {
   summary: 'Browse clubs, or only the ones you belong to', paginated: true,
   query: pageQuery.extend({
     q: text(80, 0).optional(), category: z.enum(['celebrity', 'film', 'topic']).optional(), category_id: id.optional(), mine: z.enum(['true', 'false']).optional(),
+    // Movies or cricket clubs, and Telugu or Hindi ones (clubs without a language show for both). The client's testing sheet.
+    field: z.enum(['movies', 'cricket']).optional(), language: z.enum(['te', 'hi']).optional(),
   }),
 }, async ({ user, query }) => {
   const q = like(query.q)
   const match = { $and: [where({ category: query.category, category_id: query.category_id }), q ? { $or: [{ name: q }, { description: q }] } : {}] }
+  if (query.field === 'cricket') match.$and.push({ field: 'cricket' })
+  if (query.field === 'movies') match.$and.push({ field: { $ne: 'cricket' } })
+  if (query.language) match.$and.push({ language: { $in: [query.language, null] } })
   if (query.mine === 'true') {
     const joined = user ? await db.distinct('fan_club_members', 'club_id', { user_id: user.id, status: { $in: ['active', 'pending'] } }) : []
     match.$and.push({ $or: [{ status: { $ne: 'suspended' }, created_by: user?.id ?? null }, { status: 'approved', id: { $in: joined } }] })

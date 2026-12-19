@@ -14,11 +14,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PagedList from '../components/PagedList';
 import PostCard from '../components/PostCard';
 import { Verified } from '../components/brand';
+import { Pressy } from '../components/motion';
 import {
   Avatar,
   Button,
   Choices,
   Field,
+  Icon,
   IconButton,
   Loading,
   Page,
@@ -90,59 +92,91 @@ export function PersonRow({ person, children }) {
   );
 }
 
+/**
+ * ALLU BABA Search: one box, like Google, that finds people, clubs and posts together (the client's testing sheet,
+ * 19 Dec 2026, instead of separate Posts and People buttons).
+ */
 export function SearchScreen() {
   const { t } = useApp();
+  const navigation = useNavigation();
   const { params } = useRoute();
   const [text, setText] = useState(params?.tag ? `#${params.tag}` : '');
-  const [kind, setKind] = useState('posts');
   const q = useDelayed(text.trim());
   const isTag = q.startsWith('#');
   const enabled = q.length >= 2;
-  const posts = usePaged('/posts', isTag ? { tag: q.slice(1) } : { q }, {
-    enabled: enabled && kind === 'posts',
-  });
-  const people = usePaged(
-    '/profiles',
-    { q: q.replace(/^[#@]/, '') },
-    { enabled: enabled && kind === 'people' },
-  );
+  const name = encodeURIComponent(q.replace(/^[#@]/, ''));
+  const posts = usePaged('/posts', isTag ? { tag: q.slice(1) } : { q }, { enabled });
+  const people = useGet(`/profiles?limit=5&q=${name}`, { enabled: enabled && !isTag }).data?.items ?? [];
+  const clubs = useGet(`/fan-clubs?limit=5&q=${name}`, { enabled: enabled && !isTag }).data?.items ?? [];
   return (
     <View style={s.screen}>
       <View style={s.search}>
-        <Field
-          placeholder={t('search.hint')}
-          value={text}
-          onChangeText={setText}
-          autoFocus={!params?.tag}
-          returnKeyType="search"
-          maxLength={50}
-        />
-        <Choices
-          options={['posts', 'people'].map(id => ({
-            id,
-            name: t(`search.${id}`),
-          }))}
-          value={kind}
-          onChange={setKind}
-        />
+        <View style={s.searchBox}>
+          <Icon name="search" size={20} color={colors.accent} />
+          <TextInput
+            placeholder={t('search.allu')}
+            placeholderTextColor={colors.muted}
+            value={text}
+            onChangeText={setText}
+            autoFocus={!params?.tag}
+            returnKeyType="search"
+            maxLength={50}
+            cursorColor={colors.accent}
+            style={s.searchInput}
+            accessibilityLabel={t('search.allu')}
+          />
+          {text ? <IconButton icon="x" size={18} color={colors.muted} label={t('common.clear')} onPress={() => setText('')} /> : null}
+        </View>
       </View>
       {!enabled ? (
         <Txt color={colors.muted} style={s.padded}>
           {t('search.start')}
         </Txt>
-      ) : kind === 'posts' ? (
+      ) : (
         <PagedList
           result={posts}
           gap={false}
           renderItem={renderPost}
-          empty={t('search.none')}
-        />
-      ) : (
-        <PagedList
-          result={people}
-          gap={false}
-          empty={t('search.none')}
-          renderItem={({ item }) => <PersonRow person={item} />}
+          empty={people.length || clubs.length ? null : t('search.none')}
+          header={
+            <View style={s.searchGroups}>
+              {people.length > 0 && (
+                <View>
+                  <Txt kind="label" color={colors.cream} style={s.searchHead}>
+                    {t('search.people')}
+                  </Txt>
+                  {people.map(person => (
+                    <PersonRow key={person.id} person={person} />
+                  ))}
+                </View>
+              )}
+              {clubs.length > 0 && (
+                <View>
+                  <Txt kind="label" color={colors.cream} style={s.searchHead}>
+                    {t('tabs.Clubs')}
+                  </Txt>
+                  {clubs.map(club => (
+                    <Pressy key={club.id} accessibilityRole="button" onPress={() => navigation.navigate('Club', { id: club.id })} style={s.searchClub}>
+                      <Avatar person={{ display_name: club.name, avatar_url: club.photo_url }} size={40} />
+                      <View style={s.flexOne}>
+                        <Txt kind="label" color={colors.cream} numberOfLines={1}>
+                          {club.name}
+                        </Txt>
+                        <Txt kind="small" color={colors.muted}>
+                          {t('club.members', { n: club.member_count })}
+                        </Txt>
+                      </View>
+                    </Pressy>
+                  ))}
+                </View>
+              )}
+              {posts.items.length > 0 && (
+                <Txt kind="label" color={colors.cream} style={s.searchHead}>
+                  {t('search.posts')}
+                </Txt>
+              )}
+            </View>
+          }
         />
       )}
     </View>
@@ -519,6 +553,12 @@ const s = StyleSheet.create({
   flex: { flex: 1 },
   screen: { flex: 1, backgroundColor: colors.page },
   padded: { padding: 16 },
+  flexOne: { flex: 1 },
+  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1.5, borderColor: colors.accent, borderRadius: 999, paddingHorizontal: 16, backgroundColor: colors.page },
+  searchInput: { flex: 1, minHeight: 48, color: colors.cream, fontSize: 16 },
+  searchGroups: { gap: 8, paddingTop: 8 },
+  searchHead: { paddingHorizontal: 16, paddingVertical: 6 },
+  searchClub: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8 },
   wrap: { flexWrap: 'wrap' },
   top: { alignItems: 'flex-start' },
   bold: { fontWeight: '700', flexShrink: 1 },

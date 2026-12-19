@@ -63,6 +63,34 @@ export function CricketPage() {
 }
 
 /** Matches, alerts, live TV, highlights and news. On the Cricket page, and on Home when it is switched to cricket. */
+/** The live scores. Used by the Cricket page and by Home in cricket mode. Matches LiveScores in the app. */
+export function LiveScores({ data }) {
+  const { t } = useApp()
+  const live = data.matches.filter((m) => m.live)
+  const others = data.matches.filter((m) => !m.live)
+  return (
+    <Section title={live.length ? t('cricket.live') : t('cricket.today')}>
+      {data.matches.length === 0 ? <Empty text={t('cricket.noMatches')} /> : (
+        <div className="cricket-row">{[...live, ...others].slice(0, 20).map((match) => <MatchCard key={match.id} match={match} />)}</div>
+      )}
+    </Section>
+  )
+}
+
+/** Free sports channels that play inside ALLU BABA, such as DD Sports. */
+export function SportsChannels({ data }) {
+  const { t } = useApp()
+  return data.channels.map((channel) => (
+    <Press key={channel.id} {...liveTarget(channel)} className="cricket-channel-link">
+      <GoldCard className="cricket-channel">
+        <Avatar person={{ display_name: channel.name, avatar_url: channel.logo_url }} size={48} />
+        <span className="flex"><Txt kind="label" color="cream">{t('cricket.watch', { name: channel.name })}</Txt><Txt kind="small" color="muted">{t('cricket.watchHint')}</Txt></span>
+        <span className="cricket-play"><Icon name="play" size={22} color="onAccent" /></span>
+      </GoldCard>
+    </Press>
+  ))
+}
+
 export function CricketBody({ data }) {
   const { t } = useApp()
   const { ago } = useFormat()

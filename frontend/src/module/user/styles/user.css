@@ -622,7 +622,7 @@
     position: absolute; top: -4px; right: -4px; display: flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px;
     border-radius: 10px; background: var(--red); color: var(--onRed); font-size: 11px; line-height: 14px; font-weight: 700;
   }
-  .hero-logo { position: absolute; top: calc(env(safe-area-inset-top) + 50px); left: 0; display: flex; justify-content: center; width: calc(100% - 158px); pointer-events: none; .logo-picture { width: min(119px, 30vw) !important; } }
+  .hero-logo { position: absolute; top: calc(env(safe-area-inset-top) + 50px); left: 0; display: flex; justify-content: center; width: 100%; pointer-events: none; .logo-picture { width: min(119px, 30vw) !important; } }
   .hero-fan { position: absolute; top: calc(env(safe-area-inset-top) + 62px); right: 10px; }
   .fan-card { gap: 7px; width: 148px; padding: 10px; border: 1px solid rgba(245, 184, 58, .6); border-radius: 16px; background: rgba(11, 8, 5, .72); box-shadow: var(--glow-soft); }
   .fan-card-title { flex-direction: row; align-items: center; gap: 5px; }
@@ -1163,3 +1163,24 @@
 .form-photo-avatar { position: relative; display: block; width: 100%; height: 100%; img { width: 100%; height: 100%; border-radius: 50%; } }
 .form-photo-badge { position: absolute; right: 2px; bottom: 2px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; }
 .form-place { margin-top: -4px; padding: 0 4px; }
+/* Fan of the Day, as a row below the Movies / Cricket switch (the client's testing sheet, 19 Dec 2026). */
+.fan-row { margin: 0 12px; padding: 12px; flex-direction: row; align-items: center; gap: 12px; }
+.fan-row-ring { position: relative; flex: none; display: flex; border: 1.5px solid var(--accent); border-radius: 31px; }
+.fan-row-empty { width: 59px; height: 59px; align-items: center; justify-content: center; }
+.fan-row-name { font-size: 16px; line-height: 22px; font-weight: 700; }
+.fan-row-tag { font-size: 12px; line-height: 16px; }
+.home-cricket-top { display: flex; flex-direction: column; gap: 12px; padding: 0 12px; }
+/* Create post: one link field, the film picker for reviews, and where the post goes (testing sheet, 19 Dec 2026). */
+.create-link-row { display: flex; flex-direction: row; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.create-link-input { flex: 1; min-height: 48px; border: 0; background: transparent; color: var(--cream); font: inherit; font-size: 15px; outline: none; }
+.film-chosen { display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--accent); border-radius: 12px; }
+.film-option { display: flex; padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; }
+.where-list { display: flex; flex-direction: column; max-height: 320px; overflow-y: auto; }
+.where { display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; text-align: left; }
+.where-on { background: var(--accentSoft); }
+/* ALLU BABA Search: one box like Google, then people, clubs and posts. */
+.search-box { display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 0 16px; border: 1.5px solid var(--accent); border-radius: 999px; background: var(--page); }
+.search-box input { flex: 1; min-height: 48px; border: 0; background: transparent; color: var(--cream); font: inherit; font-size: 16px; outline: none; }
+.search-groups { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
+.search-head { padding: 6px 16px; }
+.search-club { display: flex; flex-direction: row; align-items: center; gap: 12px; padding: 8px 16px; text-align: left; }

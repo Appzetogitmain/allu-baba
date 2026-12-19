@@ -237,9 +237,13 @@ r.get('/posts', {
     feed: z.enum(['for_you', 'following', 'latest', 'popular', 'trending']).default('latest'),
     tag: text(50, 0).optional(), q: text(80, 0).optional(), movie_id: id.optional(), celebrity_id: id.optional(), club_id: id.optional(),
     language: z.enum(['en', 'te', 'hi']).optional(),
+    // Movies or cricket posts. Posts from before this existed are about movies.
+    field: z.enum(['movies', 'cricket']).optional(),
   }),
 }, async ({ user, query }) => {
   const extra = { $and: [] }
+  if (query.field === 'cricket') extra.$and.push({ field: 'cricket' })
+  if (query.field === 'movies') extra.$and.push({ field: { $ne: 'cricket' } })
   const tag = query.tag?.replace('#', '').toLowerCase()
   if (tag) extra.$and.push({ id: { $in: await db.distinct('post_hashtags', 'post_id', { tag }) } })
   if (query.q) extra.$and.push({ body: like(query.q) })
@@ -292,6 +296,8 @@ r.post('/posts', {
   body: z.object({
     body: text(3000, 0).default(''), link_url: httpsUrl.optional(), media_ids: z.array(id).max(6).default([]),
     club_id: id.optional(), movie_id: id.optional(), celebrity_id: id.optional(), is_announcement: z.boolean().default(false),
+    // Movies or cricket: which Home it shows on (the client's testing sheet, 19 Dec 2026). A club post takes its club's.
+    field: z.enum(['movies', 'cricket']).default('movies'),
     // A poll: a question (or the post text) and two to four answers.
     poll: z.object({ question: text(200, 0).default(''), options: z.array(text(80)).min(2).max(4) }).optional(),
     // A film review: the movie and 1 to 5 stars. The post text is the review.
@@ -302,7 +308,9 @@ r.post('/posts', {
 }, async ({ user, body }) => {
   const postId = await transaction(async (tx) => {
     if (body.is_announcement && !body.club_id) throw badRequest('Only club posts can be announcements.')
+    let field = body.field
     if (body.club_id) {
+      field = (await tx.one('fan_clubs', { id: body.club_id }))?.field ?? field
       const member = await tx.one('fan_club_members', { club_id: body.club_id, user_id: user.id, status: 'active' })
       const approved = member && await tx.exists('fan_clubs', { id: body.club_id, status: 'approved' })
       if (!approved) throw forbidden('Join this club to post in it.')
@@ -324,7 +332,7 @@ r.post('/posts', {
     const post = await tx.insert('posts', {
       author_id: user.id, club_id: body.club_id ?? null, movie_id: body.movie_id ?? null, celebrity_id: body.celebrity_id ?? null,
       kind, body: body.body, link_url: body.link_url ?? null, is_announcement: body.is_announcement, status, moderation_note: null,
-      language: languageOf(`${body.body} ${poll?.question ?? ''}`), poll, rating: body.rating ?? null, edited_at: null,
+      language: languageOf(`${body.body} ${poll?.question ?? ''}`), poll, rating: body.rating ?? null, edited_at: null, field,
     })
     for (const [i, m] of media.entries()) await tx.insert('post_media', { post_id: post.id, media_id: m.id, sort_order: i })
     for (const tag of hashtagsOf(body.body)) await tx.insert('post_hashtags', { post_id: post.id, tag })

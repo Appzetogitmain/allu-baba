@@ -4,10 +4,9 @@ import { api } from '../api/client'
 import { GoldCard, Logo, Pill, Verified } from '../components/brand'
 import PagedList from '../components/PagedList'
 import PostCard from '../components/PostCard'
-import { CricketBody, MatchCard } from './CricketPage'
-import { NearbyStrip } from './NearbyPage'
+import { LiveScores, SportsChannels } from './CricketPage'
 import { LiveRooms } from './RoomPages'
-import { Avatar, Icon, Loading, MenuItem, Press, Problem, Txt } from '../components/ui'
+import { Avatar, Icon, MenuItem, MiniSwitch, Press, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
 import { useAction, useChatCount, useGet, useMemberOnly, usePaged } from '../hooks'
 
@@ -25,29 +24,30 @@ function TopButton({ icon, label, count, gold, ...props }) {
   )
 }
 
-/** Today's Fan of the Day, in a dark glass card on the banners. */
+/**
+ * Today's Fan of the Day, a little lower than the banners, with their photo, name and fan tag. Tapping the fan opens
+ * their Instagram, or their ALLU BABA profile without one (the client's testing sheet, 19 Dec 2026). Matches the app.
+ */
 function FanCard() {
   const { t, pick } = useApp()
   const fan = useGet('/fan-of-the-day').data?.items?.[0]
   const tag = fan?.fan_of && `#${pick(fan.fan_of, 'name').replace(/[^\p{L}\p{M}\p{N}]/gu, '')}Fan`
+  const target = fan && (fan.instagram_url ? { href: fan.instagram_url, label: `Instagram, ${fan.display_name}` } : { to: `/u/${fan.user_id}`, label: fan.display_name })
   return (
-    <div className="fan-card">
-      <div className="fan-card-title"><span className="wiggle"><Icon name="star" size={13} color="accent" /></span><Txt className="fan-card-label" color="cream" lines={1}>{t('discover.FanOfTheDay')}</Txt></div>
+    <GoldCard className="fan-row">
       {fan ? (
-        <div className="fan-card-person">
-          {/* The client asked for the photo to open the fan's Instagram. Without one it opens their profile. */}
-          <Press {...(fan.instagram_url ? { href: fan.instagram_url, label: `Instagram, ${fan.display_name}` } : { to: `/u/${fan.user_id}`, label: fan.display_name })} className="fan-card-ring">
-            <Avatar person={fan} size={34} />
-            {fan.instagram_url ? <span className="fan-card-insta"><Icon name="camera" size={9} /></span> : null}
-          </Press>
-          <Press to={`/u/${fan.user_id}`} className="flex fan-card-who">
-            <Txt className="fan-card-name" color="cream" lines={1}>{fan.display_name}</Txt>
-            {tag ? <Txt className="fan-card-tag" color="muted" lines={1}>{tag}</Txt> : null}
-          </Press>
-        </div>
-      ) : null}
-      <Pill on title={fan ? t('home.viewWall') : t('home.bookDay')} to="/fan-of-the-day" className="fan-card-button" />
-    </div>
+        <Press {...target} className="fan-row-ring">
+          <Avatar person={fan} size={56} />
+          {fan.instagram_url ? <span className="fan-card-insta"><Icon name="camera" size={11} /></span> : null}
+        </Press>
+      ) : <span className="fan-row-ring fan-row-empty"><Icon name="star" size={26} color="accent" /></span>}
+      <Press {...(target ?? { to: '/fan-of-the-day' })} className="flex fan-card-who">
+        <span className="fan-card-title"><span className="wiggle"><Icon name="star" size={13} color="accent" /></span><Txt className="fan-card-label" color="accent" lines={1}>{t('discover.FanOfTheDay')}</Txt></span>
+        <Txt className="fan-row-name" color="cream" lines={1}>{fan ? fan.display_name : t('home.fotdEmpty')}</Txt>
+        {tag ? <Txt className="fan-row-tag" color="muted" lines={1}>{tag}</Txt> : null}
+      </Press>
+      <Pill on title={fan ? t('home.viewWall') : t('home.bookDay')} to="/fan-of-the-day" />
+    </GoldCard>
   )
 }
 
@@ -97,7 +97,6 @@ function Hero({ onMenu }) {
         <TopButton icon="crown" gold label={t('home.premium')} onClick={() => memberOnly(() => navigate('/membership'))} />
       </div>
       <div className="hero-logo"><Logo size={44} tagline="Fans • Connect • Celebrate" /></div>
-      <div className="hero-fan"><FanCard /></div>
       {banner ? (
         <div className="hero-foot" aria-hidden="true">
           <span className="banner-title"><Txt className="banner-title-text" color="cream" lines={1}>{pick(banner, 'title')}</Txt></span>
@@ -138,35 +137,21 @@ function useAutoScroll(count, step) {
  * The most important cricket match right now (India first), from the Cricket section, as in the client's reference.
  * Hidden when there is no cricket today.
  */
-function CricketCard() {
-  const { t } = useApp()
-  const match = useGet('/cricket', { refetchInterval: 120_000 }).data?.matches?.[0]
-  if (!match) return null
-  return (
-    <section className="home-section">
-      <div className="section-head">
-        <Icon name="trophy" size={19} color="cream" />
-        <Txt kind="label" color="cream" className="flex" as="h2">{t('discover.Cricket')}</Txt>
-        <Press to="/cricket" className="view-all"><Txt kind="small" color="cream" className="bold">{t('cricket.more')}</Txt><Icon name="arrow-right" size={16} color="cream" /></Press>
-      </div>
-      <div className="home-cricket"><MatchCard match={match} wide /></div>
-    </section>
-  )
-}
-
-function ClubStrip() {
-  const { t, ready } = useApp()
+function ClubStrip({ field = 'movies' }) {
+  const { t, ready, language: appLanguage } = useApp()
   const memberOnly = useMemberOnly()
-  const clubs = useGet('/fan-clubs?limit=15').data?.items ?? []
+  // Telugu or Hindi clubs (the client's testing sheet). Starts with the app's language.
+  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te')
+  const clubs = useGet(`/fan-clubs?limit=15&field=${field}${field === 'movies' ? `&language=${language}` : ''}`).data?.items ?? []
   const [busy, setBusy] = useState(null)
   const strip = useAutoScroll(clubs.length, 100)
   const join = useAction((id) => api.put(`/fan-clubs/${id}/membership`), { refresh: ['/fan-clubs', '/posts'], onSuccess: () => setBusy(null) })
-  if (!clubs.length) return null
   return (
     <section className="home-section">
       <div className="section-head">
         <Icon name="users-round" size={19} color="cream" />
         <Txt kind="label" color="cream" className="flex" as="h2">{t('home.allClubs')}</Txt>
+        {field === 'movies' && <MiniSwitch label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]} value={language} onChange={setLanguage} />}
         <Press to="/clubs" className="view-all"><Txt kind="small" color="cream" className="bold">{t('home.viewAll')}</Txt><Icon name="arrow-right" size={16} color="cream" /></Press>
       </div>
       <div className="club-strip" ref={strip}>
@@ -210,18 +195,6 @@ function ModeSwitch({ mode, onChange }) {
   )
 }
 
-/** Home switched to cricket: the same banners and menu, then the Cricket section. */
-function CricketHome({ top }) {
-  const result = useGet('/cricket', { refetchInterval: 60_000 })
-  return (
-    <div className="list">
-      <div className="home-header">{top}</div>
-      {result.data ? <div className="page cricket-page home-cricket-page"><CricketBody data={result.data} /></div>
-        : result.error ? <Problem error={result.error} onRetry={result.refetch} /> : <Loading />}
-    </div>
-  )
-}
-
 function FeedTabs({ feed, onChange }) {
   const { t } = useApp()
   return (
@@ -237,19 +210,18 @@ function FeedTabs({ feed, onChange }) {
 }
 
 /** The box to start a post, about the member's own star. */
-function Composer() {
+function Composer({ field = 'movies' }) {
   const { t, user, ready, pick } = useApp()
   const navigate = useNavigate()
   const memberOnly = useMemberOnly()
-  const star = ready && user.fan_of ? pick(user.fan_of, 'name') : t('home.cinema')
-  // Browsers only open a file picker after a direct click, so the photo and video buttons open the editor.
-  const open = () => memberOnly(() => navigate('/create'))
+  const star = ready && user.fan_of ? pick(user.fan_of, 'name') : t(field === 'cricket' ? 'home.cricket' : 'home.cinema')
+  // Browsers only open a file picker after a direct click, so the photo button opens the editor.
+  const open = () => memberOnly(() => navigate(`/create?field=${field}`))
   return (
     <GoldCard className="composer">
       <span className="avatar-ring">{ready ? <Avatar person={user} size={40} /> : <span className="guest-face"><Icon name="user" size={20} color="accent" /></span>}</span>
       <Press onClick={() => open()} className="composer-text"><Txt kind="small" color="muted" lines={1}>{t('home.composer', { star })}</Txt></Press>
-      <Press label={t('home.addPhoto')} onClick={() => open('photo')} className="composer-icon"><Icon name="image" size={21} color="ink" /></Press>
-      <Press label={t('home.addVideo')} onClick={() => open('video')} className="composer-icon"><Icon name="clapperboard" size={21} color="ink" /></Press>
+      <Press label={t('create.media')} onClick={() => open()} className="composer-icon"><Icon name="image-plus" size={21} color="ink" /></Press>
       <Pill on title={t('home.post')} onClick={() => open()} className="composer-post" />
     </GoldCard>
   )
@@ -329,7 +301,8 @@ export function HomePage() {
   const tags = useGet('/posts/trending').data?.items ?? []
   const activeTag = feed === 'tags' ? params.get('tag') ?? tags[0]?.tag : null
   // Posts in the member's language come first (the client's notes of 7 Dec 2026).
-  const result = usePaged('/posts', feed === 'tags' ? { feed: 'latest', tag: activeTag ?? '', language } : { feed, language })
+  const result = usePaged('/posts', feed === 'tags' ? { feed: 'latest', tag: activeTag ?? '', language, field: mode } : { feed, language, field: mode })
+  const cricket = useGet('/cricket', { enabled: mode === 'cricket', refetchInterval: mode === 'cricket' ? 60_000 : false })
   const offerPremium = Boolean(settings.subscriptions_enabled) && !(ready && user.subscription)
   const choose = (next) => (next === 'following' && !ready ? memberOnly(() => {}) : setParams({ feed: next }, { replace: true }))
 
@@ -340,7 +313,6 @@ export function HomePage() {
     </>
   )
   const top = <><Hero onMenu={() => setMenu(true)} /><ModeSwitch mode={mode} onChange={changeMode} /></>
-  if (mode === 'cricket') return <><CricketHome top={top} />{menu && <Menu onClose={() => setMenu(false)} />}</>
   return (
     <>
       <PagedList result={result} gap={false} renderItem={renderItem}
@@ -348,17 +320,20 @@ export function HomePage() {
         header={
           <div className="home-header">
             {top}
-            <LiveRooms />
-            <ClubStrip />
-            <NearbyStrip />
-            <CricketCard />
+            {/* Movies and cricket look the same (the client's testing sheet, 19 Dec 2026). Fans near you and the
+                Cricket section have their own pages, so they are not on Home. */}
+            {mode === 'cricket'
+              ? cricket.data && <div className="home-cricket-top"><LiveScores data={cricket.data} /><SportsChannels data={cricket.data} /></div>
+              : <LiveRooms />}
+            <FanCard />
+            <ClubStrip key={mode} field={mode} />
             <FeedTabs feed={feed} onChange={choose} />
             {feed === 'tags' && tags.length > 0 && (
               <div className="tag-strip">
                 {tags.map((x) => <Pill key={x.tag} on={x.tag === activeTag} title={`#${x.tag}`} onClick={() => setParams({ feed: 'tags', tag: x.tag }, { replace: true })} />)}
               </div>
             )}
-            <Composer />
+            <Composer field={mode} />
           </div>
         } />
       {menu && <Menu onClose={() => setMenu(false)} />}

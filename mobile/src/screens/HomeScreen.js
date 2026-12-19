@@ -5,7 +5,6 @@ import {
   Image,
   Modal,
   Pressable,
-  RefreshControl,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
@@ -17,10 +16,9 @@ import { FadeIn, Pressy, reduceMotion, Wiggle } from '../components/motion';
 import PagedList from '../components/PagedList';
 import PostCard from '../components/PostCard';
 import { useChatCount } from './ChatScreens';
-import { CricketBody, MatchCard, useCricket } from './CricketScreen';
-import { NearbyStrip } from './NearbyScreen';
+import { LiveScores, SportsChannels, useCricket } from './CricketScreen';
 import { RoomCard } from './RoomScreens';
-import { Avatar, Fade, GoldFill, Icon, Loading, MenuItem, Problem, Txt } from '../components/ui';
+import { Avatar, Fade, GoldFill, Icon, MenuItem, MiniSwitch, Txt } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAction, useGet, useMemberOnly, usePaged } from '../hooks';
@@ -62,65 +60,59 @@ function TopButton({ icon, label, onPress, gold, count }) {
   );
 }
 
-/** Today's Fan of the Day, in a dark glass card on the banners. */
+/**
+ * Today's Fan of the Day, a little lower than the banners, with their photo, name and fan tag. Tapping the fan opens
+ * their Instagram, or their ALLU BABA profile without one (the client's testing sheet, 19 Dec 2026).
+ */
 function FanCard() {
   const { t, pick } = useApp();
   const navigation = useNavigation();
   const fan = useGet('/fan-of-the-day').data?.items?.[0];
   const tag = fan?.fan_of && `#${pick(fan.fan_of, 'name').replace(/[^\p{L}\p{M}\p{N}]/gu, '')}Fan`;
+  // The client asked for the fan to open their Instagram. Without one it opens their ALLU BABA profile.
+  const openFan = () =>
+    fan.instagram_url ? openLink(fan.instagram_url, t('error.link')) : navigation.navigate('Profile', { id: fan.user_id });
   return (
-    <View style={s.fanCard}>
-      <View style={s.fanTitle}>
-        <Wiggle>
-          <Icon name="star" size={13} color={colors.accent} />
-        </Wiggle>
-        <Txt style={s.fanTitleText} color={colors.cream} numberOfLines={1}>
-          {t('discover.FanOfTheDay')}
-        </Txt>
-      </View>
+    <GoldCard style={s.fanCard}>
       {fan ? (
-        <View style={s.fanPerson}>
-          {/* The client asked for the photo to open the fan's Instagram. Without one it opens their profile. */}
-          <Pressable
-            accessibilityRole={fan.instagram_url ? 'link' : 'button'}
-            accessibilityLabel={fan.instagram_url ? `Instagram, ${fan.display_name}` : fan.display_name}
-            onPress={() =>
-              fan.instagram_url
-                ? openLink(fan.instagram_url, t('error.link'))
-                : navigation.navigate('Profile', { id: fan.user_id })
-            }
-            style={s.fanRing}
-          >
-            <Avatar person={fan} size={34} />
-            {fan.instagram_url ? (
-              <View style={s.fanInsta}>
-                <Icon name="camera" size={9} color="#fff" />
-              </View>
-            ) : null}
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => navigation.navigate('Profile', { id: fan.user_id })}
-            style={s.flex}
-          >
-            <Txt style={s.fanName} color={colors.cream} numberOfLines={1}>
-              {fan.display_name}
-            </Txt>
-            {tag ? (
-              <Txt style={s.fanTag} color={colors.muted} numberOfLines={1}>
-                {tag}
-              </Txt>
-            ) : null}
-          </Pressable>
+        <Pressable
+          accessibilityRole={fan.instagram_url ? 'link' : 'button'}
+          accessibilityLabel={fan.instagram_url ? `Instagram, ${fan.display_name}` : fan.display_name}
+          onPress={openFan}
+          style={s.fanRing}
+        >
+          <Avatar person={fan} size={56} />
+          {fan.instagram_url ? (
+            <View style={s.fanInsta}>
+              <Icon name="camera" size={11} color="#fff" />
+            </View>
+          ) : null}
+        </Pressable>
+      ) : (
+        <View style={[s.fanRing, s.fanEmpty]}>
+          <Icon name="star" size={26} color={colors.accent} />
         </View>
-      ) : null}
-      <Pill
-        on
-        title={fan ? t('home.viewWall') : t('home.bookDay')}
-        onPress={() => navigation.navigate('FanOfTheDay')}
-        style={s.fanButton}
-      />
-    </View>
+      )}
+      <Pressable accessibilityRole="button" onPress={fan ? openFan : () => navigation.navigate('FanOfTheDay')} style={s.flex}>
+        <View style={s.fanTitle}>
+          <Wiggle>
+            <Icon name="star" size={13} color={colors.accent} />
+          </Wiggle>
+          <Txt style={s.fanTitleText} color={colors.accent} numberOfLines={1}>
+            {t('discover.FanOfTheDay')}
+          </Txt>
+        </View>
+        <Txt style={s.fanName} color={colors.cream} numberOfLines={1}>
+          {fan ? fan.display_name : t('home.fotdEmpty')}
+        </Txt>
+        {tag ? (
+          <Txt style={s.fanTag} color={colors.muted} numberOfLines={1}>
+            {tag}
+          </Txt>
+        ) : null}
+      </Pressable>
+      <Pill on title={fan ? t('home.viewWall') : t('home.bookDay')} onPress={() => navigation.navigate('FanOfTheDay')} style={s.fanButton} />
+    </GoldCard>
   );
 }
 
@@ -202,12 +194,8 @@ function Hero({ onMenu }) {
         <TopButton icon="crown" gold label={t('home.premium')} onPress={() => memberOnly(() => navigation.navigate('Membership'))} />
       </View>
 
-      {/* In the middle of the space beside the Fan of the Day card. */}
-      <View style={[s.logo, { top: insets.top + 50, width: width - 158 }]} pointerEvents="none">
+      <View style={[s.logo, { top: insets.top + 50, width: width - 24 }]} pointerEvents="none">
         <Logo size={Math.min(44, width * 0.11)} tagline="Fans • Connect • Celebrate" />
-      </View>
-      <View style={[s.fanCardPlace, { top: insets.top + 62 }]}>
-        <FanCard />
       </View>
 
       {banner ? (
@@ -269,18 +257,19 @@ function useAutoScroll(count, step) {
 }
 
 /** Every approved club, biggest first, with Join or Following under each. Moves along by itself. */
-function ClubStrip() {
-  const { t, ready } = useApp();
+function ClubStrip({ field = 'movies' }) {
+  const { t, ready, language: appLanguage } = useApp();
   const navigation = useNavigation();
   const memberOnly = useMemberOnly();
-  const clubs = useGet('/fan-clubs?limit=15').data?.items ?? [];
+  // Telugu or Hindi clubs (the client's testing sheet). Starts with the app's language.
+  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te');
+  const clubs = useGet(`/fan-clubs?limit=15&field=${field}${field === 'movies' ? `&language=${language}` : ''}`).data?.items ?? [];
   const [busy, setBusy] = useState(null);
   const scroller = useAutoScroll(clubs.length, 100);
   const join = useAction(id => api.put(`/fan-clubs/${id}/membership`), {
     refresh: ['/fan-clubs', '/posts'],
     onSuccess: () => setBusy(null),
   });
-  if (!clubs.length) return null;
   return (
     <View style={s.section}>
       <View style={s.sectionHead}>
@@ -288,6 +277,14 @@ function ClubStrip() {
         <Txt kind="label" color={colors.cream} style={s.flex}>
           {t('home.allClubs')}
         </Txt>
+        {field === 'movies' && (
+          <MiniSwitch
+            label={t('switch.language')}
+            options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]}
+            value={language}
+            onChange={setLanguage}
+          />
+        )}
         <Pressy accessibilityRole="button" onPress={() => navigation.navigate('Clubs')} style={s.viewAll}>
           <Txt kind="small" color={colors.cream} style={s.bold}>
             {t('home.viewAll')}
@@ -339,35 +336,6 @@ function ClubStrip() {
   );
 }
 
-/**
- * The most important cricket match right now (India first), from the Cricket section, as in the client's reference.
- * Hidden when there is no cricket today.
- */
-function CricketCard() {
-  const { t } = useApp();
-  const navigation = useNavigation();
-  const match = useGet('/cricket', { refetchInterval: 120_000 }).data?.matches?.[0];
-  if (!match) return null;
-  return (
-    <View style={s.section}>
-      <View style={s.sectionHead}>
-        <Icon name="trophy" size={19} color={colors.cream} />
-        <Txt kind="label" color={colors.cream} style={s.flex}>
-          {t('discover.Cricket')}
-        </Txt>
-        <Pressy accessibilityRole="button" onPress={() => navigation.navigate('Cricket')} style={s.viewAll}>
-          <Txt kind="small" color={colors.cream} style={s.bold}>
-            {t('cricket.more')}
-          </Txt>
-          <Icon name="arrow-right" size={16} color={colors.cream} />
-        </Pressy>
-      </View>
-      <View style={s.cricket}>
-        <MatchCard match={match} wide />
-      </View>
-    </View>
-  );
-}
 
 /** Meetings that are live right now, in this member's clubs first. */
 function LiveRooms() {
@@ -416,34 +384,6 @@ function ModeSwitch({ mode, onChange }) {
   );
 }
 
-/** Home switched to cricket: the same banners and menu, then the Cricket section. */
-function CricketHome({ top }) {
-  const insets = useSafeAreaInsets();
-  const result = useCricket();
-  const [pulling, setPulling] = useState(false);
-  const refresh = async () => {
-    setPulling(true);
-    await result.refetch();
-    setPulling(false);
-  };
-  return (
-    <ScrollView
-      contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-      refreshControl={<RefreshControl refreshing={pulling} onRefresh={refresh} colors={[colors.accent]} />}
-    >
-      {top}
-      {result.data ? (
-        <View style={s.cricketBody}>
-          <CricketBody data={result.data} />
-        </View>
-      ) : result.error ? (
-        <Problem error={result.error} onRetry={result.refetch} />
-      ) : (
-        <Loading />
-      )}
-    </ScrollView>
-  );
-}
 
 /** Following, Latest, Popular, Trending and Tags. The chosen one is gold. */
 function FeedTabs({ feed, onChange }) {
@@ -476,12 +416,12 @@ function FeedTabs({ feed, onChange }) {
 }
 
 /** The box to start a post, about the member's own star. */
-function Composer() {
+function Composer({ field = 'movies' }) {
   const { t, user, ready, pick } = useApp();
   const navigation = useNavigation();
   const memberOnly = useMemberOnly();
-  const star = ready && user.fan_of ? pick(user.fan_of, 'name') : t('home.cinema');
-  const open = choose => memberOnly(() => navigation.navigate('CreatePost', choose ? { choose } : undefined));
+  const star = ready && user.fan_of ? pick(user.fan_of, 'name') : t(field === 'cricket' ? 'home.cricket' : 'home.cinema');
+  const open = choose => memberOnly(() => navigation.navigate('CreatePost', { field, ...(choose && { choose }) }));
   return (
     <GoldCard style={s.composer}>
       <View style={s.composerRing}>
@@ -498,11 +438,8 @@ function Composer() {
           {t('home.composer', { star })}
         </Txt>
       </Pressable>
-      <Pressy accessibilityRole="button" accessibilityLabel={t('home.addPhoto')} onPress={() => open('photo')} scaleTo={0.86} style={s.composerIcon}>
-        <Icon name="image" size={21} color={colors.ink} />
-      </Pressy>
-      <Pressy accessibilityRole="button" accessibilityLabel={t('home.addVideo')} onPress={() => open('video')} scaleTo={0.86} style={s.composerIcon}>
-        <Icon name="clapperboard" size={21} color={colors.ink} />
+      <Pressy accessibilityRole="button" accessibilityLabel={t('create.media')} onPress={() => open('media')} scaleTo={0.86} style={s.composerIcon}>
+        <Icon name="image-plus" size={21} color={colors.ink} />
       </Pressy>
       <Pill on title={t('home.post')} onPress={() => open()} style={s.composerPost} />
     </GoldCard>
@@ -644,7 +581,8 @@ export function HomeScreen() {
   const tags = useGet('/posts/trending').data?.items ?? [];
   const activeTag = feed === 'tags' ? tag ?? tags[0]?.tag : null;
   // Posts in the member's language come first (the client's notes of 7 Dec 2026).
-  const result = usePaged('/posts', feed === 'tags' ? { feed: 'latest', tag: activeTag ?? '', language } : { feed, language });
+  const result = usePaged('/posts', feed === 'tags' ? { feed: 'latest', tag: activeTag ?? '', language, field: mode } : { feed, language, field: mode });
+  const cricket = useCricket(mode === 'cricket');
   const offerPremium = Boolean(settings.subscriptions_enabled) && !(ready && user.subscription);
   const choose = next => (next === 'following' && !ready ? memberOnly(() => setFeed(next)) : setFeed(next));
 
@@ -667,14 +605,8 @@ export function HomeScreen() {
       <ModeSwitch mode={mode} onChange={changeMode} />
     </View>
   );
-  if (mode === 'cricket') {
-    return (
-      <View style={s.page}>
-        <CricketHome top={top} />
-        {menu && <Menu onClose={() => setMenu(false)} />}
-      </View>
-    );
-  }
+  // Movies and cricket look the same (the client's testing sheet, 19 Dec 2026): live meetings or scores, Fan of the Day,
+  // fan clubs and posts. Fans near you and cricket have their own places, so they are not on Home.
   return (
     <View style={s.page}>
       <PagedList
@@ -685,10 +617,18 @@ export function HomeScreen() {
         header={
           <View style={s.header}>
             {top}
-            <LiveRooms />
-            <ClubStrip />
-            <NearbyStrip />
-            <CricketCard />
+            {mode === 'cricket' ? (
+              cricket.data ? (
+                <View style={s.cricketBody}>
+                  <LiveScores data={cricket.data} />
+                  <SportsChannels data={cricket.data} />
+                </View>
+              ) : null
+            ) : (
+              <LiveRooms />
+            )}
+            <FanCard />
+            <ClubStrip key={mode} field={mode} />
             <FeedTabs feed={feed} onChange={choose} />
             {feed === 'tags' && tags.length > 0 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tags}>
@@ -697,7 +637,7 @@ export function HomeScreen() {
                 ))}
               </ScrollView>
             )}
-            <Composer />
+            <Composer field={mode} />
           </View>
         }
       />
@@ -738,35 +678,26 @@ const s = StyleSheet.create({
   },
   countText: { fontSize: 11, lineHeight: 14, fontWeight: '700' },
   logo: { position: 'absolute', left: 0, alignItems: 'center' },
-  fanCardPlace: { position: 'absolute', right: 10 },
-  fanCard: {
-    width: 148,
-    padding: 10,
-    gap: 7,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(245, 184, 58, 0.6)',
-    backgroundColor: 'rgba(11, 8, 5, 0.72)',
-    boxShadow: glow.soft,
-  },
+  fanCard: { marginHorizontal: 12, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  fanEmpty: { width: 59, height: 59, alignItems: 'center', justifyContent: 'center' },
   fanTitle: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   fanTitleText: { fontSize: 12, lineHeight: 16, fontWeight: '700' },
   fanPerson: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  fanRing: { borderRadius: 19, borderWidth: 1.5, borderColor: colors.accent },
+  fanRing: { borderRadius: 31, borderWidth: 1.5, borderColor: colors.accent },
   fanInsta: {
     position: 'absolute',
     right: -3,
     bottom: -3,
-    width: 15,
-    height: 15,
-    borderRadius: 8,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#D62976',
   },
-  fanName: { fontSize: 13, lineHeight: 17, fontWeight: '700' },
-  fanTag: { fontSize: 10, lineHeight: 13 },
-  fanButton: { minHeight: 28, alignSelf: 'stretch' },
+  fanName: { fontSize: 16, lineHeight: 22, fontWeight: '700' },
+  fanTag: { fontSize: 12, lineHeight: 16 },
+  fanButton: { minHeight: 32 },
   heroFoot: { position: 'absolute', left: 12, right: 12, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 10 },
   bannerTitle: {
     flexShrink: 1,

@@ -96,9 +96,9 @@ function CricketAlerts() {
 }
 
 /** Scores refresh every minute while the screen showing them is open. */
-export function useCricket() {
+export function useCricket(enabled = true) {
   const focused = useIsFocused();
-  return useGet('/cricket', { refetchInterval: focused ? 60_000 : false });
+  return useGet('/cricket', { enabled, refetchInterval: focused && enabled ? 60_000 : false });
 }
 
 export function CricketScreen() {
@@ -108,6 +108,52 @@ export function CricketScreen() {
       {result.data && <CricketBody data={result.data} />}
     </Page>
   );
+}
+
+/** The live scores, as a row of cards. Used by the Cricket screen and by Home in cricket mode. */
+export function LiveScores({ data }) {
+  const { t } = useApp();
+  const live = data.matches.filter(m => m.live);
+  const others = data.matches.filter(m => !m.live);
+  return (
+    <Section title={live.length ? t('cricket.live') : t('cricket.today')}>
+      {data.matches.length === 0 ? (
+        <Empty text={t('cricket.noMatches')} />
+      ) : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.row}>
+          {[...live, ...others].slice(0, 20).map((match, i) => (
+            <FadeIn key={match.id} index={i}>
+              <MatchCard match={match} />
+            </FadeIn>
+          ))}
+        </ScrollView>
+      )}
+    </Section>
+  );
+}
+
+/** Free sports channels that play inside the app, such as DD Sports. */
+export function SportsChannels({ data }) {
+  const { t } = useApp();
+  const openLive = useOpenLive();
+  return data.channels.map(channel => (
+    <Pressy key={channel.id} accessibilityRole="button" onPress={() => openLive(channel)} scaleTo={0.98}>
+      <GoldCard style={s.channel}>
+        <Avatar person={{ display_name: channel.name, avatar_url: channel.logo_url }} size={48} />
+        <View style={s.flex}>
+          <Txt kind="label" color={colors.cream}>
+            {t('cricket.watch', { name: channel.name })}
+          </Txt>
+          <Txt kind="small" color={colors.muted}>
+            {t('cricket.watchHint')}
+          </Txt>
+        </View>
+        <View style={s.playRound}>
+          <Icon name="play" size={22} color={colors.onAccent} />
+        </View>
+      </GoldCard>
+    </Pressy>
+  ));
 }
 
 /** Matches, alerts, live TV, highlights and news. On the Cricket screen, and on Home when it is switched to cricket. */

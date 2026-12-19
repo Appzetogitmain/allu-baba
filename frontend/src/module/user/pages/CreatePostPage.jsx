@@ -2,7 +2,7 @@ import { Alert } from '@app/lib/alert'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
-import { GoldCard, Verified } from '../components/brand'
+import { BrandIcon, GoldCard, Verified } from '../components/brand'
 import { Stars } from '../components/PostCard'
 import { Avatar, Button, Choices, Icon, IconButton, Loading, Notice, Press, Problem, Toggle, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
@@ -27,7 +27,7 @@ function Choice({ icon, title, onClick, disabled }) {
   )
 }
 
-function CreatePost({ startClub, startMovie, editing }) {
+function CreatePost({ startClub, startMovie, editing, field }) {
   const { t, pick, user } = useApp()
   const goBack = useGoBack()
   const errorText = useErrorText()
@@ -35,7 +35,6 @@ function CreatePost({ startClub, startMovie, editing }) {
   const [club, setClub] = useState(startClub)
   const [body, setBody] = useState(editing?.body ?? fromDraft?.body ?? '')
   const [link, setLink] = useState(editing?.link_url ?? fromDraft?.link ?? '')
-  const [showLink, setShowLink] = useState(Boolean(editing?.link_url ?? fromDraft?.link))
   const [movie, setMovie] = useState(startMovie ?? editing?.movie?.id ?? '')
   // 'poll' or 'review' when the post is one of those.
   const [mode, setMode] = useState(editing?.kind === 'review' ? 'review' : null)
@@ -46,10 +45,23 @@ function CreatePost({ startClub, startMovie, editing }) {
   const [files, setFiles] = useState(fromDraft?.files ?? []) // { key, uri, kind, id, error }
   const [saved, setSaved] = useState(false)
   const gallery = useRef(null)
-  const video = useRef(null)
-  const camera = useRef(null)
+  // Publish asks where the post goes: everyone, or one of your clubs (the client's testing sheet, 19 Dec 2026).
+  const [asking, setAsking] = useState(false)
+  const [movieSearch, setMovieSearch] = useState('')
+  const [picked, setPicked] = useState(null)
   const movies = useGet('/movies?limit=20').data?.items ?? []
   const myClubs = (useGet('/fan-clubs?mine=true&limit=50').data?.items ?? []).filter((c) => c.membership?.status === 'active')
+  const clubsHere = myClubs.filter((c) => (c.field ?? 'movies') === field)
+  const found = useGet(`/movies?limit=6&q=${encodeURIComponent(movieSearch.trim())}`, { enabled: mode === 'review' && movieSearch.trim().length >= 2 }).data?.items ?? []
+  const movieName = picked && picked.id === movie ? pick(picked, 'title') : pick(movies.find((m) => m.id === movie) ?? {}, 'title')
+  // The club of your favourite star is chosen when Publish asks (Everyone is one tap away).
+  const starClub = user?.fan_of?.club_id
+  useEffect(() => {
+    if (startClub || editing || club) return
+    const own = clubsHere.find((c) => c.id === starClub)
+    if (own) setClub(own)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [starClub, clubsHere.length])
   const uploading = files.some((f) => !f.id && !f.error)
   const hasVideo = files.some((f) => f.kind === 'video')
 
@@ -64,7 +76,14 @@ function CreatePost({ startClub, startMovie, editing }) {
   }, [body, link, files, editing])
 
   // One at a time, because the server limits how many uploads it handles at once.
-  async function addFiles(chosen) {
+  async function addFiles(all) {
+    // A post has one video or up to six photos.
+    const videos = all.filter((file) => file.type.startsWith('video'))
+    let chosen = all
+    if (videos.length && (videos.length < all.length || files.length || videos.length > 1)) {
+      Alert.alert(t('create.mixHint'))
+      chosen = all.length > videos.length && !hasVideo ? all.filter((file) => !file.type.startsWith('video')) : files.length ? [] : videos.slice(0, 1)
+    }
     const added = chosen.slice(0, 6 - files.length).map((file, i) => ({
       key: `${Date.now()}-${i}`, uri: URL.createObjectURL(file), kind: file.type.startsWith('video') ? 'video' : 'photo', file,
     }))
@@ -95,6 +114,7 @@ function CreatePost({ startClub, startMovie, editing }) {
       ...(club && { club_id: club.id, is_announcement: announcement }),
       ...(mode === 'poll' && { poll: { question: question.trim(), options: filled } }),
       ...(mode === 'review' && { rating }),
+      field,
     })), {
     refresh: ['/posts', '/profiles', '/points', '/club-categories'],
     onSuccess: (post) => {
@@ -126,28 +146,9 @@ function CreatePost({ startClub, startMovie, editing }) {
       </GoldCard>
 
       {!editing && (
-      <div className="create-targets">
-        <Press onClick={() => setClub(null)} className={`create-target${club ? '' : ' create-target-on'}`}>
-          <Icon name="globe" size={17} color="cream" />
-          <Txt kind="small" color="cream" lines={1}>{t('create.postTo')} <span className="hashtag bold">{t('create.everyone')}</span></Txt>
-        </Press>
-        <label className={`create-target${club ? ' create-target-on' : ''}`}>
-          <Icon name="users-round" size={17} color="cream" />
-          <select value={club?.id ?? ''} onChange={(e) => setClub(myClubs.find((c) => c.id === e.target.value) ?? null)} aria-label={t('create.chooseClub')}>
-            <option value="">{t('create.chooseClub')}</option>
-            {myClubs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </label>
-      </div>
-
-      )}
-
-      {!editing && (
         <div className="create-choices">
-          <Choice icon="image" title={t('create.photo')} disabled={uploading || files.length >= 6 || hasVideo || mode === 'poll'} onClick={() => gallery.current.click()} />
-          <Choice icon="circle-play" title={t('create.video')} disabled={uploading || files.length > 0 || mode === 'poll'} onClick={() => video.current.click()} />
-          <Choice icon="camera" title={t('create.camera')} disabled={uploading || files.length >= 6 || hasVideo || mode === 'poll'} onClick={() => camera.current.click()} />
-          <Choice icon="link" title={t('create.link')} onClick={() => setShowLink(!showLink)} />
+          {/* One button for photos and videos. On phones the browser offers the camera too (the client's testing sheet). */}
+          <Choice icon="image-plus" title={t('create.media')} disabled={uploading || files.length >= 6 || hasVideo || mode === 'poll'} onClick={() => gallery.current.click()} />
           <Choice icon="chart-bar" title={t('create.poll')} disabled={files.length > 0} onClick={() => setMode(mode === 'poll' ? null : 'poll')} />
           <Choice icon="clapperboard" title={t('create.review')} onClick={() => setMode(mode === 'review' ? null : 'review')} />
         </div>
@@ -177,16 +178,30 @@ function CreatePost({ startClub, startMovie, editing }) {
             ))}
           </div>
           {rating ? <Stars value={rating} size={14} /> : null}
-          {!editing && !movie && <Txt kind="small" color="muted">{t('create.reviewMovie')}</Txt>}
+          {!editing && (
+            <>
+              <Txt kind="label" color="cream">{t('create.reviewFilm')}</Txt>
+              {movie && movieName ? (
+                <Press onClick={() => setMovie('')} className="film-chosen"><Icon name="clapperboard" size={18} color="accent" /><Txt kind="label" color="cream" lines={1} className="flex">{movieName}</Txt><Icon name="x" size={16} color="muted" /></Press>
+              ) : (
+                <>
+                  <input className="create-answer" value={movieSearch} onChange={(e) => setMovieSearch(e.target.value)} placeholder={t('create.reviewFilmHint')} aria-label={t('create.reviewFilm')} />
+                  {found.map((m) => <Press key={m.id} onClick={() => { setMovie(m.id); setPicked(m); setMovieSearch('') }} className="film-option"><Txt color="cream" lines={1}>{pick(m, 'title')}</Txt></Press>)}
+                </>
+              )}
+            </>
+          )}
         </GoldCard>
       )}
-      {input(gallery, 'image/jpeg,image/png,image/webp', { multiple: true })}
-      {input(video, 'video/mp4')}
-      {input(camera, 'image/*,video/mp4', { capture: 'environment' })}
+      {input(gallery, 'image/jpeg,image/png,image/webp,video/mp4', { multiple: true })}
 
-      {(showLink || editing) && (
-        <input className="create-link" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://www.instagram.com/… or https://youtu.be/…"
-          inputMode="url" autoCapitalize="none" spellCheck={false} aria-label={t('post.link')} />
+      {/* One link, Instagram or YouTube, like the registration form (the client's testing sheet). */}
+      {mode !== 'poll' && (
+        <label className="create-link-row">
+          <BrandIcon name="instagram" size={22} /><BrandIcon name="youtube" size={22} />
+          <input className="create-link-input" value={link} onChange={(e) => setLink(e.target.value)} placeholder={t('create.linkHint')}
+            inputMode="url" autoCapitalize="none" spellCheck={false} aria-label={t('post.link')} />
+        </label>
       )}
 
       {files.length > 0 && (
@@ -205,7 +220,29 @@ function CreatePost({ startClub, startMovie, editing }) {
       {!editing && movies.length > 0 && <Choices scroll optional label={t('post.movie')} options={movies.map((m) => ({ id: m.id, name: pick(m, 'title') }))} value={movie} onChange={setMovie} />}
       {canAnnounce && <Toggle label={t('club.makeAnnouncement')} hint={t('club.makeAnnouncementHint')} value={announcement} onChange={setAnnouncement} />}
 
-      <Button icon={editing ? 'check' : 'send'} title={t(editing ? 'common.save' : 'create.publish')} busy={publish.isPending} disabled={!ready || uploading} onClick={() => publish.mutate()} className="create-publish" />
+      <Button icon={editing ? 'check' : 'send'} title={t(editing ? 'common.save' : 'create.publish')} busy={publish.isPending} disabled={!ready || uploading}
+        onClick={() => (editing || startClub ? publish.mutate() : setAsking(true))} className="create-publish" />
+      {asking && (
+        <div className="sheet-wrap" role="dialog" aria-modal="true" aria-label={t('create.postWhere')}>
+          <button type="button" className="sheet-shade" aria-label={t('common.close')} onClick={() => setAsking(false)} />
+          <div className="sheet">
+            <Txt kind="heading" color="cream" as="h2">{t('create.postWhere')}</Txt>
+            <div className="where-list" role="radiogroup">
+              {[null, ...clubsHere].map((c) => {
+                const on = (club?.id ?? null) === (c?.id ?? null)
+                return (
+                  <Press key={c?.id ?? 'everyone'} role="radio" aria-checked={on} onClick={() => setClub(c)} className={on ? 'where where-on' : 'where'}>
+                    <Icon name={c ? 'users-round' : 'globe'} size={18} color={on ? 'accent' : 'cream'} />
+                    <Txt color={on ? 'accent' : 'cream'} className="flex" lines={1}>{c ? c.name : t('create.everyone')}</Txt>
+                    {on && <Icon name="check" size={18} color="accent" />}
+                  </Press>
+                )
+              })}
+            </div>
+            <Button icon="send" title={t('create.publish')} busy={publish.isPending} onClick={() => { setAsking(false); publish.mutate() }} />
+          </div>
+        </div>
+      )}
       {!editing && <Button kind="secondary" icon="save" title={t('create.saveDraft')} disabled={!ready} onClick={() => { writeDraft({ body, link, files: files.filter((f) => f.id) }); goBack() }} className="create-draft" />}
     </div>
   )
@@ -219,5 +256,5 @@ export function CreatePostPage() {
   const club = useGet(`/fan-clubs/${clubId}`, { enabled: Boolean(clubId) })
   if (clubId && club.isPending) return <Loading />
   if (clubId && club.error) return <Problem error={club.error} onRetry={club.refetch} />
-  return <CreatePost startClub={clubId ? club.data : null} startMovie={params.get('movie')} editing={edit} />
+  return <CreatePost startClub={clubId ? club.data : null} startMovie={params.get('movie')} editing={edit} field={params.get('field') === 'cricket' ? 'cricket' : 'movies'} />
 }
