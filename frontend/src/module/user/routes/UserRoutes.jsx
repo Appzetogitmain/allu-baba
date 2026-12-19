@@ -60,6 +60,7 @@ const ROUTES = [
   ['/me/videos', <Me.MyVideosPage />, 'about.videos', { ...member, ...feed }],
   ['/me/achievements', <Me.AchievementsPage />, 'about.achievements', member],
   ['/login', <LoginPage />, 'ALLU BABA'],
+  ['/register', <LoginPage />, 'reg.title'],
 
   ['/posts/:id', <Feed.PostPage />, 'screen.post', feed],
   ['/create', <Feed.CreatePostPage />, 'create.title', member],

@@ -133,7 +133,7 @@ async function fanOf(profile, tx = db) {
   const star = await tx.one('celebrities', { id: profile.fan_of_celebrity_id })
   if (!star) return null
   const club = await officialClub(tx, star.id)
-  return { id: star.id, name: star.name, name_te: star.name_te, club_id: club?.id ?? null }
+  return { id: star.id, name: star.name, name_te: star.name_te, profession: star.profession, club_id: club?.id ?? null }
 }
 
 async function me(userId) {
@@ -194,6 +194,8 @@ r.post('/users/me/onboarding', {
     await saveProfile(tx, user.id, body)
     if (body.referral_code) await recordReferral(tx, user, body.referral_code)
     await award(tx, user.id, 'profile_completed', user.id)
+    // Joining with a friend's code earns coins too (the client's testing sheet, 19 Dec 2026).
+    if (await tx.exists('referrals', { invitee_id: user.id })) await award(tx, user.id, 'referral_joined', user.id)
     await qualifyReferral(tx, user.id, 'onboarding')
   })
   return me(user.id)
@@ -220,12 +222,12 @@ r.del('/users/me/favourites/:type/:id', {
 })
 
 // ── Account deletion ──
-r.post('/users/me/deletion/otp', { summary: 'Send a WhatsApp code to confirm account deletion', auth: 'user', limit: 'strict' }, async ({ req, user }) => {
+r.post('/users/me/deletion/otp', { summary: 'Send a code by SMS to confirm account deletion', auth: 'user', limit: 'strict' }, async ({ req, user }) => {
   const { phone } = await db.one('users', { id: user.id })
   return requestOtp(phone, 'delete_account', req.ip)
 })
 r.post('/users/me/deletion', {
-  summary: 'Request account deletion, confirmed with a WhatsApp code', auth: 'user', limit: 'strict',
+  summary: 'Request account deletion, confirmed with a code sent by SMS', auth: 'user', limit: 'strict',
   body: z.object({ challengeId: id, code: z.string().regex(/^\d{6}$/), reason: text(500, 0).default('') }),
 }, async ({ req, user, body }) => {
   const verified = await verifyOtp(body.challengeId, body.code, 'delete_account')
@@ -347,7 +349,7 @@ p.get('/profiles/:id', { summary: 'View a profile by id or username. Private pro
     ...withoutInternal(profile), ...(await favouritesOf(profile.id)), fan_of: await fanOf(own),
     links: { instagram: own.instagram_url ?? null, youtube: own.youtube_url ?? null }, interests: own.interests,
     // A picture for each club: the star's photo for a star's club, otherwise the cover.
-    clubs: shown.map((c) => ({ id: c.id, name: c.name, is_official: Boolean(c.is_official), photo_url: publicMediaUrl(stars.get(c.celebrity_id)?.photo_media_id ?? c.cover_media_id) })),
+    clubs: shown.map((c) => ({ id: c.id, name: c.name, is_official: Boolean(c.is_official), field: c.field ?? 'movies', photo_url: publicMediaUrl(stars.get(c.celebrity_id)?.photo_media_id ?? c.cover_media_id) })),
     plan: subscription && { name: subscription.name, name_te: subscription.name_te },
   }
 })
@@ -357,7 +359,11 @@ p.get('/profiles/:id/posts', {
   query: pageQuery.extend({ kind: z.enum(['video', 'photo', 'text', 'link']).optional() }),
 }, async ({ user, params, query }) => {
   const profile = await findProfile(user, params.id)
-  return listPosts(user, query, { author_id: profile.id, club_id: null, ...(query.kind && { kind: query.kind }) })
+  // My Videos & Reels also lists YouTube and Instagram links, which are how most members share reels (the client's testing sheet).
+  const kind = query.kind === 'video'
+    ? { $or: [{ kind: 'video' }, { kind: 'link', link_url: /^https?:\/\/([a-z]+\.)?(youtube\.com|youtu\.be|instagram\.com)\//i }] }
+    : query.kind && { kind: query.kind }
+  return listPosts(user, query, { author_id: profile.id, club_id: null, ...kind })
 })
 
 for (const [name, mine, theirs] of [['followers', 'followee_id', 'follower_id'], ['following', 'follower_id', 'followee_id']]) {

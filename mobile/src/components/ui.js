@@ -219,6 +219,32 @@ export function Choices({ label, options, value, onChange, scroll, optional }) {
   );
 }
 
+/**
+ * A small switch between two choices, such as Movies / Cricket or Telugu / Hindi (the client's testing sheet, 19 Dec 2026).
+ * options: [[id, label], [id, label]].
+ */
+export function MiniSwitch({ options, value, onChange, label, style }) {
+  return (
+    <View style={[s.mini, style]} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      {options.map(([id, text]) => {
+        const on = value === id;
+        return (
+          <Pressable
+            key={id}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: on }}
+            onPress={() => onChange(id)}
+            style={[s.miniOption, on && s.miniOn]}
+          >
+            {on && <GoldFill />}
+            <Text style={[bodyFont, s.miniText, { color: on ? colors.onAccent : colors.ink }]}>{text}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 /** Large text tabs with a marigold underline, such as the feed choices. */
 export function TextTabs({ options, value, onChange }) {
   return (
@@ -381,6 +407,9 @@ export function MenuItem({ icon, title, detail, onPress, danger }) {
   );
 }
 
+// Members without a photo get a male or female avatar, as the client asked (testing sheet, 19 Dec 2026).
+const AVATARS = { male: require('../assets/avatars/male.png'), female: require('../assets/avatars/female.png') };
+
 export function Avatar({ person, size = 42 }) {
   const shape = { width: size, height: size, borderRadius: size / 2 };
   if (person?.avatar_url)
@@ -391,6 +420,7 @@ export function Avatar({ person, size = 42 }) {
         accessible={false}
       />
     );
+  if (AVATARS[person?.gender]) return <Image source={AVATARS[person.gender]} style={shape} accessible={false} />;
   const initial = (person?.display_name ?? '?').trim().charAt(0);
   return (
     <View
@@ -723,6 +753,10 @@ export const Section = ({ title, children }) => (
 );
 
 const s = StyleSheet.create({
+  mini: { flexDirection: 'row', alignSelf: 'flex-start', borderWidth: 1, borderColor: colors.border, borderRadius: 999, padding: 3, gap: 2 },
+  miniOption: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  miniOn: { borderColor: colors.accent },
+  miniText: { fontSize: 13, lineHeight: 18, fontWeight: '700' },
   flex: { flex: 1 },
   strong: { fontWeight: '600' },
   shrink: { flexShrink: 1, textAlign: 'center' },

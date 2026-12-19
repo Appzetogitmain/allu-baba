@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { close, connect, db } from './index.js'
+import { moviesAndCricket } from './moviesCricket.js'
 
 // Creates the indexes and reference data. Safe to run on every deploy: nothing is created twice.
 // Unique indexes carry the rules the database itself must guarantee, such as one live booking per slot.
@@ -239,6 +240,7 @@ const REFERENCE = [
     { key: 'profile_completed', description: 'Complete your profile', description_te: 'మీ ప్రొఫైల్ పూర్తి చేయండి', daily_limit: 1 },
     { key: 'post_published', description: 'Publish a post', description_te: 'పోస్ట్ ప్రచురించండి', daily_limit: 3 },
     { key: 'referral_rewarded', description: 'A friend you invited joins', description_te: 'మీరు ఆహ్వానించిన స్నేహితులు చేరి అర్హత సాధిస్తే', daily_limit: 10 },
+    { key: 'referral_joined', description: 'Join with a friend’s referral code', description_te: 'స్నేహితుల రిఫరల్ కోడ్‌తో చేరితే', daily_limit: 1 },
   ].map((r) => ({ points: 0, expiry_days: 365, is_active: false, ...r }))],
   ['app_settings', ['key'], [
     ['subscriptions_enabled', false, 'Allow members to buy Regular and Super plans', true],
@@ -638,6 +640,17 @@ const ONCE = [
       const star = club.celebrity_id && await db.one('celebrities', { id: club.celebrity_id })
       await db.update('fan_clubs', { id: club.id }, { $set: { category_id: byProfession.get(star?.profession) ?? byProfession.get('movie_lovers') ?? null } })
     }
+  }],
+  ['2026-12-19-movies-cricket', moviesAndCricket],
+  ['2026-12-19-coins', async () => {
+    // The client's testing sheet: a 50-coin joining bonus, coins for every post, and coins for joining with a code.
+    // Admins can still change all of these in AB coins, Earning rules.
+    await db.update('points_rules', { key: 'profile_completed' }, { $set: { description: 'Joining bonus', description_te: 'చేరినందుకు బోనస్', points: 50, is_active: true } })
+    await db.update('points_rules', { key: 'post_published', points: 0 }, { $set: { points: 5 } })
+    await db.update('points_rules', { key: 'post_published' }, { $set: { is_active: true } })
+    await db.update('points_rules', { key: 'referral_joined' }, { $set: { points: 50, is_active: true } })
+    await db.update('points_rules', { key: 'referral_rewarded', points: 0 }, { $set: { points: 100 } })
+    await db.update('points_rules', { key: 'referral_rewarded' }, { $set: { is_active: true } })
   }],
 ]
 

@@ -21,6 +21,7 @@ import {
   GoldFill,
   Icon,
   IconButton,
+  MiniSwitch,
   Notice,
   Toggle,
   Txt,
@@ -55,6 +56,8 @@ export function socialUrl(value, site) {
 /** The name part of a saved link, to show in the form. */
 export const handleOf = url =>
   (url ?? '').replace(/^https:\/\/(www\.|m\.)?(instagram|youtube)\.com\/@?/i, '');
+
+const AVATARS = { male: require('../assets/avatars/male.png'), female: require('../assets/avatars/female.png') };
 
 const GENDERS = [
   ['male', 'mars'],
@@ -181,10 +184,10 @@ function ChoiceSheet({ title, options, value, onChange, onClose, onLocked }) {
   );
 }
 
-/** Round photos of the stars with an official fan club. The chosen one glows. */
-function StarStrip({ value, onChange }) {
+/** Round photos of the stars with an official fan club, movie stars or cricketers. The chosen one glows. */
+function StarStrip({ value, onChange, field }) {
   const { pick, t } = useApp();
-  const stars = useGet('/celebrities?fan_club=true&limit=50').data?.items ?? [];
+  const stars = useGet(`/celebrities?fan_club=true&field=${field}&limit=50`).data?.items ?? [];
   const scroller = useRef(null);
   const offset = useRef(0);
   return (
@@ -252,17 +255,13 @@ export function ProfileForm({ mode }) {
   const designations = useGet('/designations').data?.items ?? [];
   const directors = useGet('/celebrities?profession=director&limit=50').data?.items ?? [];
   const plans = useGet('/subscriptions/plans').data;
-  const genres = useGet('/genres').data?.items ?? [];
   const categories = useGet('/jobs/categories').data?.items ?? [];
   const named = (list, field = 'name') => list.map(item => ({ id: item.id, name: pick(item, field) }));
-  /** The first chosen name and how many more, such as "Action +2". */
-  const summary = (options, chosen) => {
-    const names = options.filter(o => chosen.includes(o.id)).map(o => o.name);
-    return names.length > 1 ? t('reg.chosen', { first: names[0], n: names.length - 1 }) : names[0] ?? t('reg.choose');
-  };
   const ids = list => (list ?? []).map(item => item.id);
   const subscribed = Boolean(user.subscription);
   const [sheet, setSheet] = useState(null);
+  // Whose biggest fan: a movie star or a cricketer (the client's testing sheet, 19 Dec 2026).
+  const [field, setField] = useState(user.fan_of?.profession === 'cricketer' ? 'cricket' : 'movies');
   const [photo, setPhoto] = useState(user.avatar_url);
   const [form, setForm] = useState(() => ({
     display_name: register ? '' : user.display_name,
@@ -315,6 +314,13 @@ export function ProfileForm({ mode }) {
       setPhoto(media.url);
     },
   });
+  // Tapping the photo offers the camera or the gallery (the client's testing sheet: no separate buttons).
+  const askPhoto = () =>
+    Alert.alert(t('reg.choosePhoto'), undefined, [
+      { text: t('reg.camera'), onPress: () => choosePhoto(true) },
+      { text: t('reg.gallery'), onPress: () => choosePhoto(false) },
+      { text: t('common.cancel'), style: 'cancel' },
+    ]);
   async function choosePhoto(camera) {
     const options = { mediaType: 'photo', maxWidth: 1024, maxHeight: 1024, quality: 0.85, cameraType: 'front', saveToPhotos: false };
     const result = await (camera ? launchCamera(options) : launchImageLibrary(options));
@@ -427,11 +433,19 @@ export function ProfileForm({ mode }) {
           <Pressy
             accessibilityRole="button"
             accessibilityLabel={t('reg.choosePhoto')}
-            onPress={() => choosePhoto(false)}
+            onPress={askPhoto}
             style={s.photo}
           >
             {photo ? (
               <Image source={{ uri: photo }} style={s.photoImage} />
+            ) : AVATARS[form.gender] ? (
+              // Without a photo, the avatar follows the gender (optional photo, the client's testing sheet).
+              <View>
+                <Image source={AVATARS[form.gender]} style={s.photoImage} />
+                <View style={s.photoBadge}>
+                  <Icon name="camera" size={14} color={colors.onAccent} />
+                </View>
+              </View>
             ) : (
               <View style={s.photoEmpty}>
                 <Icon name="camera" size={30} color={colors.cream} />
@@ -480,20 +494,6 @@ export function ProfileForm({ mode }) {
             </View>
           </View>
         </View>
-        <View style={s.photoButtons}>
-          <Pressy accessibilityRole="button" onPress={() => choosePhoto(true)} style={s.photoButton}>
-            <Icon name="camera" size={16} color={colors.cream} />
-            <Txt kind="small" color={colors.cream} style={s.strong}>
-              {t('reg.camera')}
-            </Txt>
-          </Pressy>
-          <Pressy accessibilityRole="button" onPress={() => choosePhoto(false)} style={s.photoButton}>
-            <Icon name="image" size={16} color={colors.cream} />
-            <Txt kind="small" color={colors.cream} style={s.strong}>
-              {t('reg.gallery')}
-            </Txt>
-          </Pressy>
-        </View>
         <FormRow icon="star" label={t('reg.displayName')}>
           <RowInput
             value={form.username}
@@ -526,25 +526,12 @@ export function ProfileForm({ mode }) {
             accessibilityLabel={t('reg.pincode')}
           />
         </FormRow>
-        <FormRow icon="house" label={t('reg.addressLine')}>
-          <RowInput
-            value={form.address_line}
-            onChangeText={set('address_line')}
-            maxLength={200}
-            autoComplete="street-address"
-            placeholder={t('common.optional')}
-            accessibilityLabel={t('reg.addressLine')}
-          />
-        </FormRow>
-        <FormRow icon="map-pin" label={t('reg.area')}>
-          <RowInput value={form.area} onChangeText={set('area')} maxLength={80} placeholder={t('common.optional')} accessibilityLabel={t('reg.area')} />
-        </FormRow>
-        <FormRow icon="map-pin" label={t('reg.city')}>
-          <RowInput value={form.city} onChangeText={set('city')} maxLength={80} accessibilityLabel={t('reg.city')} />
-        </FormRow>
-        <FormRow icon="map-pin" label={t('reg.state')}>
-          <RowInput value={form.state} onChangeText={set('state')} maxLength={80} accessibilityLabel={t('reg.state')} />
-        </FormRow>
+        {/* Only the pincode: the city and state come from it (the client's testing sheet, 19 Dec 2026). */}
+        {form.city ? (
+          <Txt kind="small" color={colors.cream} style={s.place}>
+            {[form.city, form.state].filter(Boolean).join(', ')}
+          </Txt>
+        ) : null}
         <Txt kind="small" color={colors.muted}>
           {t('reg.addressNote')}
         </Txt>
@@ -595,32 +582,23 @@ export function ProfileForm({ mode }) {
 
         <View style={s.fanTitle}>
           <Icon name="star" size={17} color={colors.accent} />
-          <Txt kind="label" color={colors.cream}>
+          <Txt kind="label" color={colors.cream} style={s.flex}>
             {t('reg.fanOf')}
           </Txt>
+          <MiniSwitch
+            label={t('switch.field')}
+            options={[['movies', t('home.movies')], ['cricket', t('home.cricket')]]}
+            value={field}
+            onChange={setField}
+          />
         </View>
-        <StarStrip value={form.fan_of_celebrity_id} onChange={set('fan_of_celebrity_id')} />
+        <StarStrip field={field} value={form.fan_of_celebrity_id} onChange={set('fan_of_celebrity_id')} />
 
         <FormRow badge={<Instagram />} label={t('reg.instagram')}>
           <RowInput value={form.instagram} onChangeText={set('instagram')} autoCapitalize="none" autoCorrect={false} placeholder="name" accessibilityLabel={t('reg.instagram')} />
         </FormRow>
         <FormRow badge={<YouTube />} label={t('reg.youtube')}>
           <RowInput value={form.youtube} onChangeText={set('youtube')} autoCapitalize="none" autoCorrect={false} placeholder="@channel" accessibilityLabel={t('reg.youtube')} />
-        </FormRow>
-        <FormRow icon="star" label={t('reg.directors')} onPress={() => setSheet('directors')}>
-          <Chosen text={summary(named(directors), form.director_ids)} />
-        </FormRow>
-        <FormRow icon="drama" label={t('reg.genres')} onPress={() => setSheet('genres')}>
-          <Chosen text={summary(named(genres), form.genre_ids)} />
-        </FormRow>
-        <FormRow icon="heart" label={t('reg.interestsShort')}>
-          <RowInput
-            value={form.interests}
-            onChangeText={set('interests')}
-            placeholder={t('reg.interestsHint')}
-            numberOfLines={1}
-            accessibilityLabel={t('reg.interests')}
-          />
         </FormRow>
         <FormRow
           icon="bell"
@@ -753,24 +731,6 @@ export function ProfileForm({ mode }) {
           onClose={() => setSheet(null)}
         />
       )}
-      {sheet === 'directors' && (
-        <ChoiceSheet
-          title={t('reg.directors')}
-          options={named(directors)}
-          value={form.director_ids}
-          onChange={set('director_ids')}
-          onClose={() => setSheet(null)}
-        />
-      )}
-      {sheet === 'genres' && (
-        <ChoiceSheet
-          title={t('reg.genres')}
-          options={named(genres)}
-          value={form.genre_ids}
-          onChange={set('genre_ids')}
-          onClose={() => setSheet(null)}
-        />
-      )}
       {sheet === 'jobs' && (
         <ChoiceSheet
           title={t('reg.jobs')}
@@ -810,6 +770,11 @@ const s = StyleSheet.create({
   photoEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 },
   photoBusy: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.shade },
   photoSide: { flex: 1, gap: 8 },
+  photoBadge: {
+    position: 'absolute', right: 2, bottom: 2, width: 26, height: 26, borderRadius: 13, backgroundColor: colors.accent,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  place: { marginTop: -4, paddingHorizontal: 4 },
   photoButtons: { flexDirection: 'row', gap: 8 },
   photoButton: {
     flex: 1,

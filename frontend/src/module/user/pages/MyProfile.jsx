@@ -4,7 +4,7 @@ import { api } from '../api/client'
 import { BrandIcon, GoldCard, Pill, Verified } from '../components/brand'
 import PagedList from '../components/PagedList'
 import PostCard from '../components/PostCard'
-import { Art, Avatar, Button, Icon, Page, Press, Spinner, Txt } from '../components/ui'
+import { MiniSwitch, Art, Avatar, Button, Icon, Page, Press, Spinner, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
 import { useAction, useFormat, useGet, usePaged } from '../hooks'
 import { compact, handleOf, shareProfile, shrinkPhoto } from '../utils'
@@ -68,8 +68,16 @@ function PlanStatus() {
   )
 }
 
+/** Your AB coins, read live, because the balance loaded at sign-in goes out of date after posting. Matches the app. */
+function useCoins(enabled = true) {
+  const { user, ready } = useApp()
+  const live = useGet('/points', { enabled: ready && enabled }).data?.balance
+  return live ?? user?.points_balance ?? 0
+}
+
 /** The top of a profile: photo, badge, logo, name, stats, fan clubs and social links. */
 export function ProfileHero({ profile, actions }) {
+  const coins = useCoins(Boolean(profile.is_me))
   const { t, pick, user } = useApp()
   const input = useRef(null)
   const mine = profile.is_me
@@ -80,7 +88,10 @@ export function ProfileHero({ profile, actions }) {
   const people = (kind) => (profile.can_view ? `/u/${profile.id}/${kind}` : undefined)
   const instagram = profile.links?.instagram
   const youtube = profile.links?.youtube
-  const clubs = profile.clubs ?? []
+  // My fan clubs switch between movies and cricket (the client's testing sheet, 19 Dec 2026).
+  const [field, setField] = useState('movies')
+  const allClubs = profile.clubs ?? []
+  const clubs = allClubs.filter((c) => (c.field ?? 'movies') === field)
   const badge = profile.designation ? pick(profile.designation, 'name') : t('me.trueFan')
 
   return (
@@ -104,7 +115,8 @@ export function ProfileHero({ profile, actions }) {
         <div className="profile-right">
           <div className="profile-name-row">
             <h1 className="profile-name txt">{profile.display_name}</h1>
-            {profile.verified && <Verified size={18} label={t('post.verified')} />}
+            {/* Green for premium members, yellow for everyone else (the client's testing sheet, 19 Dec 2026). */}
+            <Verified size={18} off={!profile.verified} label={t(profile.verified ? 'post.verified' : 'me.notVerified')} />
           </div>
           <Txt kind="small" color="muted" lines={1}>@{profile.username}</Txt>
           <div className="profile-place-row">
@@ -122,8 +134,8 @@ export function ProfileHero({ profile, actions }) {
         <Stat icon="users-round" value={compact(profile.followers)} label={t('profile.followers')} to={people('followers')} />
         <Stat icon="user-check" value={compact(profile.following)} label={t('profile.following')} to={people('following')} />
         {mine
-          ? <Stat icon="coins" value={compact(user?.points_balance ?? 0)} label={t('me.coins')} to="/points" />
-          : <Stat icon="star" value={clubs.length} label={t('me.clubs')} />}
+          ? <Stat icon="coins" value={compact(coins)} label={t('me.coins')} to="/points" />
+          : <Stat icon="star" value={allClubs.length} label={t('me.clubs')} />}
       </GoldCard>
 
       {mine && <PlanStatus />}
@@ -135,11 +147,12 @@ export function ProfileHero({ profile, actions }) {
         </div>
       )}
 
-      {clubs.length > 0 && (
+      {allClubs.length > 0 && (
         <GoldCard className="profile-clubs">
           <div className="profile-clubs-head">
             <Icon name="users-round" size={18} color="accent" />
             <Txt kind="label" color="cream" className="flex" as="h2">{t(mine ? 'me.myClubs' : 'me.theirClubs')}</Txt>
+            <MiniSwitch label={t('switch.field')} options={[['movies', t('home.movies')], ['cricket', t('home.cricket')]]} value={field} onChange={setField} />
             {mine && <Press to="/clubs" className="view-all"><Txt kind="small" color="accent" className="bold">{t('home.viewAll')}</Txt><Icon name="arrow-right" size={16} color="accent" /></Press>}
           </div>
           <div className="profile-club-list">
@@ -150,6 +163,7 @@ export function ProfileHero({ profile, actions }) {
               </Press>
             ))}
           </div>
+          {clubs.length === 0 && <Txt kind="small" color="muted">{t('me.noClubsHere')}</Txt>}
         </GoldCard>
       )}
       {actions}
@@ -180,6 +194,7 @@ const ABOUT = [
 /** About Me: your membership, then everything about your account, in groups. */
 export function AboutMePage() {
   const { t, user, signOut } = useApp()
+  const coins = useCoins()
   const { date } = useFormat()
   const leave = useAction(() => signOut())
   const plan = user.subscription
@@ -200,7 +215,7 @@ export function AboutMePage() {
               <Icon name={icon} size={30} color="accent" />
               <span className="flex">
                 <Txt kind="label" color="cream">{t(title)}</Txt>
-                <Txt kind="small" color={to === '/points' ? 'accent' : 'muted'} lines={2}>{t(hint, { n: (user.points_balance ?? 0).toLocaleString('en-IN') })}</Txt>
+                <Txt kind="small" color={to === '/points' ? 'accent' : 'muted'} lines={2}>{t(hint, { n: coins.toLocaleString('en-IN') })}</Txt>
               </span>
               <Icon name="chevron-right" size={20} color="cream" />
             </Press>
@@ -224,12 +239,13 @@ export function MyPostsPage() {
 
 export function MyVideosPage() {
   const { t, user } = useApp()
-  return <PagedList result={usePaged(`/profiles/${user.id}/posts`, { kind: 'video' })} gap={false} renderItem={renderPost} empty={t('videos.empty')} />
+  return <PagedList result={usePaged(`/profiles/${user.id}/posts`, { kind: 'video' }, { refetchOnMount: 'always' })} gap={false} renderItem={renderPost} empty={t('videos.empty')} />
 }
 
 /** Badges worked out from what the member has done. */
 export function AchievementsPage() {
   const { t, user } = useApp()
+  const coins = useCoins()
   const profile = useGet(`/profiles/${user.id}`).data
   const bookings = usePaged('/fan-of-the-day/bookings').data?.pages.flatMap((p) => p.items) ?? []
   const list = [
@@ -239,7 +255,7 @@ export function AchievementsPage() {
     ['users-round', 'ach.club', (profile?.clubs?.length ?? 0) > 0],
     ['star', 'ach.followers10', user.followers >= 10],
     ['badge-check', 'ach.verified', Boolean(user.subscription?.verified_badge)],
-    ['coins', 'ach.coins', (user.points_balance ?? 0) >= 500],
+    ['coins', 'ach.coins', coins >= 500],
     ['trophy', 'ach.fotd', bookings.some((b) => ['confirmed', 'completed'].includes(b.status))],
   ]
   const earned = list.filter(([, , on]) => on).length

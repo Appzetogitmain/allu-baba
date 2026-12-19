@@ -1,3 +1,5 @@
+import femaleAvatar from '@app/assets/avatars/female.png'
+import maleAvatar from '@app/assets/avatars/male.png'
 import { posterColor } from '@app/theme'
 import { useId, useRef } from 'react'
 import { Link } from 'react-router-dom'
@@ -115,6 +117,22 @@ export function Choices({ label, options, value, onChange, scroll, optional }) {
 }
 
 /** Text tabs with a marigold underline, such as the feed choices. */
+/**
+ * A small switch between two choices, such as Movies / Cricket or Telugu / Hindi. Matches MiniSwitch in the app.
+ * options: [[id, label], [id, label]].
+ */
+export function MiniSwitch({ options, value, onChange, label, className }) {
+  return (
+    <span className={join('mini-switch', className)} role="radiogroup" aria-label={label}>
+      {options.map(([id, text]) => (
+        <button key={id} type="button" role="radio" aria-checked={value === id} className={join('mini-option', value === id && 'mini-on')} onClick={() => onChange(id)}>
+          {text}
+        </button>
+      ))}
+    </span>
+  )
+}
+
 export function TextTabs({ options, value, onChange }) {
   return (
     <div className="text-tabs" role="tablist">
@@ -164,9 +182,13 @@ export function MenuItem({ icon, title, detail, danger, ...props }) {
   )
 }
 
+// Members without a photo get a male or female avatar, as in the app (the client's testing sheet, 19 Dec 2026).
+const AVATARS = { male: maleAvatar, female: femaleAvatar }
+
 export function Avatar({ person, size = 42 }) {
   const shape = { width: size, height: size, borderRadius: size / 2 }
   if (person?.avatar_url) return <img src={person.avatar_url} alt="" className="avatar" style={shape} />
+  if (AVATARS[person?.gender]) return <img src={AVATARS[person.gender]} alt="" className="avatar" style={shape} />
   const initial = (person?.display_name ?? '?').trim().charAt(0)
   return (
     <span className={join('avatar avatar-empty', displayClass(initial))} style={{ ...shape, fontSize: size * 0.42, lineHeight: `${size * 0.75}px` }} aria-hidden="true">

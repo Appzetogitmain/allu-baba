@@ -1,9 +1,11 @@
+import femaleAvatar from '@app/assets/avatars/female.png'
+import maleAvatar from '@app/assets/avatars/male.png'
 import { Alert } from '@app/lib/alert'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { BrandIcon, Script } from '../components/brand'
-import { Avatar, Button, Icon, IconButton, Notice, Press, Spinner, Toggle, Txt } from '../components/ui'
+import { MiniSwitch, Avatar, Button, Icon, IconButton, Notice, Press, Spinner, Toggle, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
 import { useAction, useErrorText, useFormat, useGet, useGoBack } from '../hooks'
 import { handleOf, shrinkPhoto, socialUrl } from '../utils'
@@ -80,10 +82,13 @@ function ChoiceSheet({ title, options, value, onChange, onClose, onLocked }) {
   )
 }
 
-/** Round photos of the stars with an official fan club. The chosen one glows. */
-function StarStrip({ value, onChange }) {
+/** Round photos of the stars with an official fan club, movie stars or cricketers. The chosen one glows. */
+// Without a photo, the avatar follows the gender (the client's testing sheet, 19 Dec 2026).
+const AVATARS = { male: maleAvatar, female: femaleAvatar }
+
+function StarStrip({ value, onChange, field }) {
   const { t, pick } = useApp()
-  const stars = useGet('/celebrities?fan_club=true&limit=50').data?.items ?? []
+  const stars = useGet(`/celebrities?fan_club=true&field=${field}&limit=50`).data?.items ?? []
   const list = useRef(null)
   return (
     <div className="form-stars">
@@ -131,19 +136,14 @@ export function ProfileForm({ mode }) {
   const designations = useGet('/designations').data?.items ?? []
   const directors = useGet('/celebrities?profession=director&limit=50').data?.items ?? []
   const plans = useGet('/subscriptions/plans').data
-  const genres = useGet('/genres').data?.items ?? []
   const categories = useGet('/jobs/categories').data?.items ?? []
   const named = (list, field = 'name') => list.map((item) => ({ id: item.id, name: pick(item, field) }))
-  /** The first chosen name and how many more, such as "Action +2". */
-  const summary = (options, chosen) => {
-    const names = options.filter((o) => chosen.includes(o.id)).map((o) => o.name)
-    return names.length > 1 ? t('reg.chosen', { first: names[0], n: names.length - 1 }) : names[0] ?? t('reg.choose')
-  }
   const ids = (list) => (list ?? []).map((item) => item.id)
   const subscribed = Boolean(user.subscription)
-  const camera = useRef(null)
   const gallery = useRef(null)
   const [sheet, setSheet] = useState(null)
+  // Whose biggest fan: a movie star or a cricketer (the client's testing sheet, 19 Dec 2026).
+  const [field, setField] = useState(user.fan_of?.profession === 'cricketer' ? 'cricket' : 'movies')
   const [photo, setPhoto] = useState(user.avatar_url)
   const [form, setForm] = useState(() => ({
     display_name: register ? '' : user.display_name, username: register ? '' : user.username, designation_id: user.designation_id ?? '',
@@ -242,7 +242,9 @@ export function ProfileForm({ mode }) {
       <div className="form-content">
         <div className="photo-row">
           <Press label={t('reg.choosePhoto')} onClick={() => gallery.current.click()} className="form-photo">
-            {photo ? <img src={photo} alt="" /> : (
+            {photo ? <img src={photo} alt="" /> : AVATARS[form.gender] ? (
+              <span className="form-photo-avatar"><img src={AVATARS[form.gender]} alt="" /><span className="form-photo-badge"><Icon name="camera" size={14} color="onAccent" /></span></span>
+            ) : (
               <span className="form-photo-empty"><Icon name="camera" size={30} color="cream" /><Txt kind="small" color="cream">{t('reg.choosePhoto')}</Txt></span>
             )}
             {upload.isPending && <span className="form-photo-busy"><Spinner /></span>}
@@ -258,12 +260,7 @@ export function ProfileForm({ mode }) {
               <span className="mini-value"><Txt color="cream" className="flex" lines={1}>{user.phone?.replace(/^\+91/, '')}</Txt><span role="img" aria-label={t('reg.verified')}><Icon name="circle-check" size={18} color="good" /></span></span>
             </div>
           </div>
-          <PhotoInput inputRef={camera} camera onFile={(f) => upload.mutate(f)} />
           <PhotoInput inputRef={gallery} onFile={(f) => upload.mutate(f)} />
-        </div>
-        <div className="photo-pair">
-          <Press onClick={() => camera.current.click()} className="photo-choice"><Icon name="camera" size={16} color="cream" /><Txt kind="small" color="cream" className="bold">{t('reg.camera')}</Txt></Press>
-          <Press onClick={() => gallery.current.click()} className="photo-choice"><Icon name="image" size={16} color="cream" /><Txt kind="small" color="cream" className="bold">{t('reg.gallery')}</Txt></Press>
         </div>
         <FormRow icon="star" label={t('reg.displayName')}>
           <RowInput value={form.username} onChange={(v) => set('username')(v.replace(/\s/g, ''))} maxLength={30} autoCapitalize="none" autoCorrect="off"
@@ -277,18 +274,8 @@ export function ProfileForm({ mode }) {
         <FormRow icon="map-pin" label={t('reg.pincode')} hint={place.error?.status === 404 ? t('reg.pincodeUnknown') : undefined}>
           <RowInput value={form.pincode} onChange={(v) => set('pincode')(v.replace(/\D/g, ''))} inputMode="numeric" maxLength={6} autoComplete="postal-code" placeholder={t('reg.pincodeHint')} aria-label={t('reg.pincode')} />
         </FormRow>
-        <FormRow icon="house" label={t('reg.addressLine')}>
-          <RowInput value={form.address_line} onChange={set('address_line')} maxLength={200} autoComplete="street-address" placeholder={t('common.optional')} aria-label={t('reg.addressLine')} />
-        </FormRow>
-        <FormRow icon="map-pin" label={t('reg.area')}>
-          <RowInput value={form.area} onChange={set('area')} maxLength={80} placeholder={t('common.optional')} aria-label={t('reg.area')} />
-        </FormRow>
-        <FormRow icon="map-pin" label={t('reg.city')}>
-          <RowInput value={form.city} onChange={set('city')} maxLength={80} aria-label={t('reg.city')} />
-        </FormRow>
-        <FormRow icon="map-pin" label={t('reg.state')}>
-          <RowInput value={form.state} onChange={set('state')} maxLength={80} aria-label={t('reg.state')} />
-        </FormRow>
+        {/* Only the pincode: the city and state come from it (the client's testing sheet, 19 Dec 2026). */}
+        {form.city ? <Txt kind="small" color="cream" className="form-place">{[form.city, form.state].filter(Boolean).join(', ')}</Txt> : null}
         <Txt kind="small" color="muted">{t('reg.addressNote')}</Txt>
         {/* Two small switches side by side instead of two tall rows. */}
         <div className="form-switches">
@@ -310,23 +297,16 @@ export function ProfileForm({ mode }) {
           </span>
         </FormRow>
 
-        <div className="fan-title"><Icon name="star" size={17} color="accent" /><Txt kind="label" color="cream">{t('reg.fanOf')}</Txt></div>
-        <StarStrip value={form.fan_of_celebrity_id} onChange={set('fan_of_celebrity_id')} />
+        <div className="fan-title"><Icon name="star" size={17} color="accent" /><Txt kind="label" color="cream" className="flex">{t('reg.fanOf')}</Txt>
+          <MiniSwitch label={t('switch.field')} options={[['movies', t('home.movies')], ['cricket', t('home.cricket')]]} value={field} onChange={setField} />
+        </div>
+        <StarStrip field={field} value={form.fan_of_celebrity_id} onChange={set('fan_of_celebrity_id')} />
 
         <FormRow badge={<Instagram />} label={t('reg.instagram')}>
           <RowInput value={form.instagram} onChange={set('instagram')} autoCapitalize="none" spellCheck={false} placeholder="name" aria-label={t('reg.instagram')} />
         </FormRow>
         <FormRow badge={<YouTube />} label={t('reg.youtube')}>
           <RowInput value={form.youtube} onChange={set('youtube')} autoCapitalize="none" spellCheck={false} placeholder="@channel" aria-label={t('reg.youtube')} />
-        </FormRow>
-        <FormRow icon="star" label={t('reg.directors')} onClick={() => setSheet('directors')}>
-          <Chosen text={summary(named(directors), form.director_ids)} />
-        </FormRow>
-        <FormRow icon="drama" label={t('reg.genres')} onClick={() => setSheet('genres')}>
-          <Chosen text={summary(named(genres), form.genre_ids)} />
-        </FormRow>
-        <FormRow icon="heart" label={t('reg.interestsShort')}>
-          <RowInput value={form.interests} onChange={set('interests')} placeholder={t('reg.interestsHint')} aria-label={t('reg.interests')} />
         </FormRow>
         <FormRow icon="bell" label={t('reg.jobsShort')} onClick={() => (subscribed ? setSheet('jobs') : Alert.alert(t('reg.planOnly'), t('reg.jobsLocked')))}>
           {subscribed
@@ -381,12 +361,6 @@ export function ProfileForm({ mode }) {
       )}
       {sheet === 'language' && (
         <ChoiceSheet title={t('reg.language')} options={languages.map((l) => ({ id: l.code, name: l.native_name }))} value={language} onChange={setLanguage} onClose={() => setSheet(null)} />
-      )}
-      {sheet === 'directors' && (
-        <ChoiceSheet title={t('reg.directors')} options={named(directors)} value={form.director_ids} onChange={set('director_ids')} onClose={() => setSheet(null)} />
-      )}
-      {sheet === 'genres' && (
-        <ChoiceSheet title={t('reg.genres')} options={named(genres)} value={form.genre_ids} onChange={set('genre_ids')} onClose={() => setSheet(null)} />
       )}
       {sheet === 'jobs' && (
         <ChoiceSheet title={t('reg.jobs')} options={named(categories)} value={form.job_category_ids} onChange={set('job_category_ids')} onClose={() => setSheet(null)} />

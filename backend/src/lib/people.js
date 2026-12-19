@@ -14,8 +14,8 @@ export async function blockedIds(viewerId, tx = db) {
 export const VISIBLE_ACCOUNT = { status: { $in: ['active', 'restricted'] }, onboarded_at: { $ne: null } }
 
 /**
- * Member cards for the given ids, in the same order. Each has id, username, display_name, avatar_url, bio,
- * is_private, city (empty when hidden) and the viewer's follow_status.
+ * Member cards for the given ids, in the same order. Each has id, username, display_name, avatar_url, gender (male, female
+ * or null, for the default avatar), bio, is_private, city (empty when hidden) and the viewer's follow_status.
  */
 export async function cards(userIds, viewerId, tx = db) {
   const ids = [...new Set(userIds.filter(Boolean))]
@@ -32,6 +32,8 @@ export async function cards(userIds, viewerId, tx = db) {
 
 export const card = (p, followStatus = null, badges = {}) => ({
   id: p.user_id, username: p.username, display_name: p.display_name, avatar_url: publicMediaUrl(p.avatar_media_id), bio: p.bio,
+  // Members without a photo show a male or female avatar (the client's testing sheet, 19 Dec 2026).
+  gender: ['male', 'female'].includes(p.gender) ? p.gender : null,
   is_private: p.is_private, city: p.show_city ? p.city : '', follow_status: followStatus ?? null,
   designation: badges.designation ?? null, verified: Boolean(badges.verified),
 })

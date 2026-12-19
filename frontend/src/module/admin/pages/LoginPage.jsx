@@ -50,7 +50,7 @@ export default function LoginPage() {
         <h1>Admin sign in</h1>
         {!challenge ? (
           <>
-            <p>We’ll send a code to your WhatsApp.</p>
+            <p>We’ll send you a code by SMS.</p>
             <div className="field">
               <label htmlFor="phone">Mobile number</label>
               <input id="phone" type="tel" autoComplete="tel" autoFocus required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" />

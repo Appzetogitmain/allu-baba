@@ -1,5 +1,5 @@
 import { useNavigation } from '@react-navigation/native';
-import React from 'react';
+import React, { useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { handleOf } from './ProfileForm';
@@ -7,7 +7,7 @@ import { BrandIcon, GoldCard, Pill, Verified } from '../components/brand';
 import { FadeIn, Pressy, Wiggle } from '../components/motion';
 import PagedList from '../components/PagedList';
 import PostCard, { compact } from '../components/PostCard';
-import { Art, Avatar, Button, Icon, Page, Txt } from '../components/ui';
+import { Art, Avatar, Button, Icon, MiniSwitch, Page, Txt } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { useAction, useFormat, useGet, usePaged } from '../hooks';
 import { Alert } from '../lib/alert';
@@ -76,6 +76,16 @@ function SocialLink({ kind, url, onPress }) {
   );
 }
 
+/**
+ * Your AB coins. The balance loaded at sign-in goes out of date after posting or inviting, so this reads the live one,
+ * which refreshes with the coins pages (the client's testing sheet, 19 Dec 2026: "after post AB coins are not adding").
+ */
+export function useCoins(enabled = true) {
+  const { user, ready } = useApp();
+  const live = useGet('/points', { enabled: ready && enabled }).data?.balance;
+  return live ?? user?.points_balance ?? 0;
+}
+
 /** Your plan at a glance, with a link to pay when a payment is due or the plan is about to end. */
 function PlanStatus() {
   const { t, user, pick } = useApp();
@@ -122,6 +132,7 @@ function PlanStatus() {
  * actions are the buttons at the bottom, which differ for your own profile and someone else's.
  */
 export function ProfileHero({ profile, actions }) {
+  const coins = useCoins(Boolean(profile.is_me));
   const { t, pick, user } = useApp();
   const navigation = useNavigation();
   const mine = profile.is_me;
@@ -149,7 +160,10 @@ export function ProfileHero({ profile, actions }) {
   const people = kind => (profile.can_view ? () => navigation.push('People', { id: profile.id, kind }) : undefined);
   const instagram = profile.links?.instagram;
   const youtube = profile.links?.youtube;
-  const clubs = profile.clubs ?? [];
+  // My fan clubs switch between movies and cricket (the client's testing sheet, 19 Dec 2026).
+  const [field, setField] = useState('movies');
+  const allClubs = profile.clubs ?? [];
+  const clubs = allClubs.filter(c => (c.field ?? 'movies') === field);
   const badge = profile.designation ? pick(profile.designation, 'name') : t('me.trueFan');
 
   return (
@@ -173,7 +187,8 @@ export function ProfileHero({ profile, actions }) {
             <Txt style={s.name} color={colors.cream} numberOfLines={1} accessibilityRole="header">
               {profile.display_name}
             </Txt>
-            {profile.verified && <Verified size={18} label={t('post.verified')} />}
+            {/* Green for premium members, yellow for everyone else (the client's testing sheet, 19 Dec 2026). */}
+            <Verified size={18} off={!profile.verified} label={t(profile.verified ? 'post.verified' : 'me.notVerified')} />
           </View>
           <Txt kind="small" color={colors.muted} numberOfLines={1}>
             @{profile.username}
@@ -216,9 +231,9 @@ export function ProfileHero({ profile, actions }) {
         <Stat icon="users-round" value={compact(profile.followers)} label={t('profile.followers')} onPress={people('followers')} />
         <Stat icon="user-check" value={compact(profile.following)} label={t('profile.following')} onPress={people('following')} />
         {mine ? (
-          <Stat icon="coins" value={compact(user?.points_balance ?? 0)} label={t('me.coins')} onPress={() => navigation.navigate('Points')} />
+          <Stat icon="coins" value={compact(coins)} label={t('me.coins')} onPress={() => navigation.navigate('Points')} />
         ) : (
-          <Stat icon="star" value={clubs.length} label={t('me.clubs')} />
+          <Stat icon="star" value={allClubs.length} label={t('me.clubs')} />
         )}
       </GoldCard>
 
@@ -239,13 +254,19 @@ export function ProfileHero({ profile, actions }) {
         </View>
       )}
 
-      {clubs.length > 0 && (
+      {allClubs.length > 0 && (
         <GoldCard style={s.clubs}>
           <View style={s.clubsHead}>
             <Icon name="users-round" size={18} color={colors.accent} />
             <Txt kind="label" color={colors.cream} style={s.flex}>
               {t(mine ? 'me.myClubs' : 'me.theirClubs')}
             </Txt>
+            <MiniSwitch
+              label={t('switch.field')}
+              options={[['movies', t('home.movies')], ['cricket', t('home.cricket')]]}
+              value={field}
+              onChange={setField}
+            />
             {mine && (
               <Pressy accessibilityRole="button" onPress={() => navigation.navigate('Clubs')} style={s.viewAll}>
                 <Txt kind="small" color={colors.accent} style={s.bold}>
@@ -267,6 +288,11 @@ export function ProfileHero({ profile, actions }) {
               </FadeIn>
             ))}
           </ScrollView>
+          {clubs.length === 0 && (
+            <Txt kind="small" color={colors.muted}>
+              {t('me.noClubsHere')}
+            </Txt>
+          )}
         </GoldCard>
       )}
 
@@ -309,6 +335,7 @@ const ABOUT = [
 /** About Me: your membership, then everything about your account, in groups. */
 export function AboutMeScreen() {
   const { t, user, signOut } = useApp();
+  const coins = useCoins();
   const { date } = useFormat();
   const navigation = useNavigation();
   const leave = useAction(() => signOut());
@@ -347,7 +374,7 @@ export function AboutMeScreen() {
                   {t(title)}
                 </Txt>
                 <Txt kind="small" color={screen === 'Points' ? colors.accent : colors.muted} numberOfLines={2}>
-                  {t(hint, { n: (user.points_balance ?? 0).toLocaleString('en-IN') })}
+                  {t(hint, { n: coins.toLocaleString('en-IN') })}
                 </Txt>
               </View>
               <Icon name="chevron-right" size={20} color={colors.cream} />
@@ -374,12 +401,13 @@ export function MyPostsScreen() {
 
 export function MyVideosScreen() {
   const { t, user } = useApp();
-  return <PagedList result={usePaged(`/profiles/${user.id}/posts`, { kind: 'video' })} gap={false} renderItem={renderPost} empty={t('videos.empty')} />;
+  return <PagedList result={usePaged(`/profiles/${user.id}/posts`, { kind: 'video' }, { refetchOnMount: 'always' })} gap={false} renderItem={renderPost} empty={t('videos.empty')} />;
 }
 
 /** Badges worked out from what the member has done. */
 export function AchievementsScreen() {
   const { t, user } = useApp();
+  const coins = useCoins();
   const profile = useGet(`/profiles/${user.id}`).data;
   const bookings = usePaged('/fan-of-the-day/bookings').data?.pages.flatMap(p => p.items) ?? [];
   const list = [
@@ -389,7 +417,7 @@ export function AchievementsScreen() {
     ['users-round', 'ach.club', (profile?.clubs?.length ?? 0) > 0],
     ['star', 'ach.followers10', user.followers >= 10],
     ['badge-check', 'ach.verified', Boolean(user.subscription?.verified_badge)],
-    ['coins', 'ach.coins', (user.points_balance ?? 0) >= 500],
+    ['coins', 'ach.coins', coins >= 500],
     ['trophy', 'ach.fotd', bookings.some(b => ['confirmed', 'completed'].includes(b.status))],
   ];
   const earned = list.filter(([, , on]) => on).length;
@@ -495,9 +523,9 @@ const s = StyleSheet.create({
   clubArt: { width: '100%', height: 56 },
   clubName: { fontSize: 11, lineHeight: 14, fontWeight: '600', textAlign: 'center', minHeight: 28, paddingHorizontal: 4 },
   activeText: { fontSize: 12, lineHeight: 16, fontWeight: '700' },
-  socialRow: { flexDirection: 'row', gap: 8 },
+  // Instagram and YouTube on separate lines, like the registration form.
+  socialRow: { gap: 8 },
   socialLink: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,

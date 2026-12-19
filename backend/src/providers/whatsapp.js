@@ -1,13 +1,15 @@
 import crypto from 'node:crypto'
 import { config } from '../config.js'
 import { callProvider } from '../lib/util.js'
+import { sendSms } from './sms.js'
 
 export const generateOtp = () =>
   config.OTP_PROVIDER === 'mock' ? config.DEV_OTP_CODE : String(crypto.randomInt(0, 1_000_000)).padStart(6, '0')
 
-/** Sends an approved WhatsApp authentication template. There is deliberately no SMS fallback. */
+/** Sends the sign-in code: by SMS through SMSIndiaHub, or as an approved WhatsApp authentication template. */
 export async function sendOtp(phone, code) {
   if (config.OTP_PROVIDER === 'mock') return
+  if (config.OTP_PROVIDER === 'smsindiahub') return sendSms(phone, code)
   await callProvider('WhatsApp', `https://graph.facebook.com/${config.WHATSAPP_API_VERSION}/${config.WHATSAPP_PHONE_NUMBER_ID}/messages`, {
     method: 'POST',
     headers: { authorization: `Bearer ${config.WHATSAPP_ACCESS_TOKEN}`, 'content-type': 'application/json' },

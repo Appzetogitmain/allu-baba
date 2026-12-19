@@ -123,11 +123,13 @@ function Profile({ id, children }) {
       }
     />
   );
-  if (!profile.data.can_view) {
+  // Your own profile shows only the profile, not your posts (the client's testing sheet, 19 Dec 2026).
+  // They are under About Me, My Posts.
+  if (!profile.data.can_view || profile.data.is_me) {
     return (
       <Page result={profile} style={s.noPadding}>
         {header}
-        <Empty text={t('profile.private')} />
+        {profile.data.is_me ? null : <Empty text={t('profile.private')} />}
       </Page>
     );
   }

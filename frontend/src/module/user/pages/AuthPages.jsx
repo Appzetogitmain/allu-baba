@@ -1,6 +1,6 @@
 import { isMobile, phoneDigits } from '@app/lib/phone'
 import { useEffect, useRef, useState } from 'react'
-import { Navigate, useSearchParams } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, verifyOtp } from '../api/client'
 import { GoldCard, Logo } from '../components/brand'
 import { CodeField, LanguageChoice } from '../components/shared'
@@ -40,11 +40,13 @@ function LoginBanners() {
 export function LoginPage() {
   const { t, signedIn, status } = useApp()
   const [params] = useSearchParams()
+  const navigate = useNavigate()
   const errorText = useErrorText()
   const phoneInput = useRef(null)
   const [phone, setPhone] = useState('')
-  // Create Account uses the same code sign-in: a new number gets a new account, then the registration form.
-  const [creating, setCreating] = useState(false)
+  // Create Account opens the Registration page (the client's testing sheet, 19 Dec 2026). It checks the number with a
+  // code, then a new number goes straight on to the registration form.
+  const creating = useLocation().pathname === '/register'
   const [code, setCode] = useState('')
   const [challenge, setChallenge] = useState(null)
   const [wait, setWait] = useCountdown()
@@ -66,7 +68,7 @@ export function LoginPage() {
   if (status === 'signed_in') return <Navigate to={safeNext(params.get('next'))} replace />
   return (
     <div className="login">
-      <LoginBanners />
+      {!creating && <LoginBanners />}
       <div className="login-brand">
         <h1 className="login-name"><Logo size={40} /></h1>
         <span className="login-tag">FANS • CONNECT • CELEBRATE</span>
@@ -107,7 +109,7 @@ export function LoginPage() {
       </GoldCard>
       <Txt kind="small" className="centered">
         {t(creating ? 'login.have' : 'login.new')}{' '}
-        <Press className="inline-link" onClick={() => { setCreating(!creating); setChallenge(null); send.reset(); verify.reset(); setTimeout(() => phoneInput.current?.focus(), 0) }}>
+        <Press className="inline-link" onClick={() => navigate({ pathname: creating ? '/login' : '/register', search: params.toString() }, { replace: true })}>
           <Txt kind="small" color="accent" as="span" className="bold">{t(creating ? 'login.signInInstead' : 'login.create')}</Txt>
         </Press>
       </Txt>

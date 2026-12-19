@@ -287,6 +287,11 @@ export default function Navigation() {
               component={LoginScreen}
               options={{ title: 'ALLU BABA', presentation: 'modal' }}
             />
+            <Stack.Screen
+              name="Register"
+              component={LoginScreen}
+              options={{ title: t('reg.title'), presentation: 'modal' }}
+            />
             {SCREENS.map(([name, component, title]) => (
               <Stack.Screen
                 key={name}

@@ -114,7 +114,8 @@ describe('AC 3: social features', () => {
       await b.get(`/posts?feed=${feed}`, 200)
       await guest.get(`/posts?feed=${feed}`, 200)
     }
-    const types = (await a.get('/notifications', 200)).body.items.map((x) => x.type).sort()
+    // AB coins for posting arrive as alerts too; this test is about the social ones.
+    const types = (await a.get('/notifications', 200)).body.items.map((x) => x.type).filter((x) => x !== 'points').sort()
     assert.deepEqual(types, ['comment', 'like'])
     await b.del(`/posts/${post.id}`, null, 404)
     await a.del(`/posts/${post.id}`, null, 204)

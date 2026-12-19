@@ -64,12 +64,13 @@ export const Script = ({ children, size = 20, style }) => (
 );
 
 /** The gold seal next to the names of verified fans. */
-export function Verified({ size = 16, label }) {
+/** The verified tick: green for members with a premium plan, yellow (off) for a profile that isn't verified yet. */
+export function Verified({ size = 16, label, off }) {
   return (
     <View
       accessible
       accessibilityLabel={label}
-      style={[s.seal, { width: size, height: size, borderRadius: size / 2 }]}
+      style={[s.seal, off && s.sealOff, { width: size, height: size, borderRadius: size / 2 }]}
     >
       <Icon name="check" size={size * 0.68} color={colors.onAccent} />
     </View>
@@ -134,8 +135,9 @@ const s = StyleSheet.create({
   seal: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.accent,
+    backgroundColor: colors.good,
   },
+  sealOff: { backgroundColor: colors.accent },
   pill: {
     minHeight: 30,
     paddingHorizontal: 14,

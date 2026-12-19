@@ -14,7 +14,7 @@ export const PAPER_SECTIONS = ['ap', 'ts', 'hi', 'en']
 /** What a paper asks of its readers on its own e-paper site, in the order papers are listed. */
 export const PAPER_ACCESS = ['free', 'login', 'subscription']
 /** Kinds of stars. Club categories use these to list the top stars of each kind. */
-export const PROFESSIONS = ['actor', 'actress', 'director', 'music_director', 'singer', 'dancer', 'producer', 'comedian', 'villain', 'other']
+export const PROFESSIONS = ['actor', 'actress', 'director', 'music_director', 'singer', 'dancer', 'producer', 'comedian', 'villain', 'cricketer', 'other']
 
 const search = pageQuery.extend({ q: text(80, 0).optional() })
 /** Matches the name or Telugu name, for search boxes. */
@@ -23,7 +23,9 @@ const named = (q, field, teField) => { const m = like(q); return m ? { $or: [{ [
 // ── Catalogue ──
 const c = api('catalogue')
 export const catalogueRouter = c.router
-const toCelebrity = (x, following) => ({ id: x.id, name: x.name, name_te: x.name_te, profession: x.profession, following, photo_url: publicMediaUrl(x.photo_media_id) })
+const toCelebrity = (x, following) => ({
+  id: x.id, name: x.name, name_te: x.name_te, profession: x.profession, industry: x.industry ?? null, role: x.role ?? null, following, photo_url: publicMediaUrl(x.photo_media_id),
+})
 /** A film's poster: the one the team uploaded, or else TMDB's. */
 export const posterOf = (m, size = 'w500') => publicMediaUrl(m.poster_media_id) ?? tmdbImage(m.poster_path, size)
 const toMovie = (m, extra = {}) => ({
@@ -45,10 +47,16 @@ c.get('/genres', { summary: 'Genres' }, async () => ({
 }))
 
 c.get('/celebrities', {
-  summary: 'Search actors, actresses and directors. fan_club=true lists only stars with an official fan club, for signing up.', paginated: true,
-  query: search.extend({ profession: z.enum(PROFESSIONS).optional(), fan_club: z.enum(['true']).optional() }),
+  summary: 'Search stars. fan_club=true lists only stars with an official fan club, for signing up. field=cricket lists cricketers, field=movies everyone else; language=te or hi keeps one film industry.',
+  paginated: true,
+  query: search.extend({
+    profession: z.enum(PROFESSIONS).optional(), fan_club: z.enum(['true']).optional(), field: z.enum(['movies', 'cricket']).optional(), language: z.enum(['te', 'hi']).optional(),
+  }),
 }, async ({ user, query }) => {
   const filter = { is_active: true, ...where({ profession: query.profession }), ...named(query.q, 'name', 'name_te') }
+  if (query.field === 'cricket') filter.profession = 'cricketer'
+  else if (query.field === 'movies' && !query.profession) filter.profession = { $ne: 'cricketer' }
+  if (query.language) filter.industry = query.language
   if (query.fan_club) filter.id = { $in: await db.distinct('fan_clubs', 'celebrity_id', { is_official: true, status: 'approved' }) }
   return paginate('celebrities', filter, query, {
     sort: { name: 1, id: 1 },

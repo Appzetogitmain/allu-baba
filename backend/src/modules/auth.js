@@ -47,7 +47,7 @@ export async function requestOtp(to, purpose, ip) {
     await sendOtp(to, code)
   } catch {
     await db.update('otp_challenges', { id: challenge.id }, { $set: { delivery_status: 'failed' } })
-    throw new ApiError(502, 'OTP_DELIVERY_FAILED', 'We could not send a code on WhatsApp. Check that this number uses WhatsApp, then try again.')
+    throw new ApiError(502, 'OTP_DELIVERY_FAILED', 'We could not send the code by SMS. Check the number and try again.')
   }
   await db.update('otp_challenges', { id: challenge.id }, { $set: { delivery_status: 'sent' } })
   return { challengeId: challenge.id, expiresIn: o.ttlMinutes * 60, resendIn: o.resendSeconds }
@@ -68,7 +68,7 @@ export async function verifyOtp(challengeId, code, purpose) {
   return row.phone
 }
 
-r.post('/auth/otp/request', { summary: 'Send a sign-in code on WhatsApp', limit: 'strict', body: z.object({ phone }) },
+r.post('/auth/otp/request', { summary: 'Send a sign-in code by SMS', limit: 'strict', body: z.object({ phone }) },
   ({ req, body }) => requestOtp(body.phone, 'login', req.ip))
 
 // ── Sessions ──

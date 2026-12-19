@@ -24,7 +24,8 @@ const future = (days) => new Date(Date.now() + days * 86_400_000).toISOString().
 describe('Clubs by category', () => {
   test('each category has its own club, its top stars and popular groups, and counts who is online', async () => {
     const categories = (await guest.get('/club-categories', 200)).body.items
-    assert.deepEqual(categories.map((c) => c.name), ['Hero', 'Heroine', 'Influencer', 'Director', 'Music Director', 'Singer', 'Dancer', 'Producer', 'Comedian', 'Villain', 'YouTuber', 'Movie Lovers'])
+    assert.deepEqual(categories.map((c) => c.name), ['Hero', 'Heroine', 'Influencer', 'Director', 'Music Director', 'Singer', 'Dancer', 'Producer', 'Comedian', 'Villain', 'YouTuber', 'Movies',
+      'Batsmen', 'Bowlers', 'Fielders', 'Captains', 'IPL Teams'])
     assert.ok(categories.every((c) => c.club_id))
     const hero = categories[0]
     // An official club for a hero shows under Top.
@@ -36,12 +37,14 @@ describe('Clubs by category', () => {
     await fan.put(`/fan-clubs/${official.id}/membership`, {}, 200)
     const page = (await fan.get(`/club-categories/${hero.id}`, 200)).body
     assert.equal(page.club.membership.status, 'active')
-    assert.deepEqual(page.top.map((c) => c.star.name), ['Top Hero'])
+    // The ten Telugu and ten Hindi heroes are there from the start (the client's testing sheet, 19 Dec 2026).
+    assert.ok(page.top.some((c) => c.star.name === 'Top Hero') && page.top.some((c) => c.star.name === 'Allu Arjun'))
     assert.equal(page.member_count, 1)
     assert.equal(page.online_count, 1) // the fan was just active
     await fan.post('/posts', { body: 'Hero worship', club_id: hero.club_id }, 201)
     assert.equal((await guest.get(`/club-categories/${hero.id}/posts`, 200)).body.items[0].body, 'Hero worship')
-    assert.equal((await guest.get(`/fan-clubs?category_id=${hero.id}`, 200)).body.items.length, 2)
+    const inHero = (await guest.get(`/fan-clubs?category_id=${hero.id}&limit=50`, 200)).body.items.map((c) => c.id)
+    assert.ok(inHero.includes(hero.club_id) && inHero.includes(official.id))
   })
   test('only members with a plan can ask to create a club', async () => {
     await set('club_creation_requires_subscription', true)

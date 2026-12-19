@@ -18,10 +18,17 @@ const schema = z.object({
   // A public demo for the client: allows the mock sign-in code and test payments while everything else stays in production mode.
   // Anyone can then sign in as any account, so only use it with fictional demo data.
   DEMO_MODE: z.enum(['true', 'false']).default('false'),
-  OTP_PROVIDER: z.enum(['meta', 'mock']),
+  // How sign-in codes are sent: "smsindiahub" (SMS, the client's choice of 19 Dec 2026), "meta" (WhatsApp) or "mock".
+  OTP_PROVIDER: z.enum(['smsindiahub', 'meta', 'mock']),
   DEV_OTP_CODE: z.string().regex(/^\d{6}$/).optional(),
   WHATSAPP_PHONE_NUMBER_ID: optional, WHATSAPP_ACCESS_TOKEN: optional, WHATSAPP_OTP_TEMPLATE: optional,
   WHATSAPP_API_VERSION: z.string().default('v23.0'),
+  // SMSIndiaHub: the API key, the DLT sender ID (6 letters), the DLT template ID and entity ID (PEID), and the approved
+  // template text with {code} where the code goes. It must match the DLT template exactly or operators drop the SMS.
+  SMSINDIAHUB_URL: z.url().default('https://cloud.smsindiahub.in/api/mt/SendSMS'),
+  SMSINDIAHUB_API_KEY: optional, SMSINDIAHUB_SENDER_ID: optional, SMSINDIAHUB_TEMPLATE_ID: optional, SMSINDIAHUB_ENTITY_ID: optional,
+  SMSINDIAHUB_ROUTE: z.string().default('clickhere'),
+  SMSINDIAHUB_OTP_TEXT: z.string().default('Your ALLU BABA verification code is {code}. Do not share it with anyone.'),
   PAYMENT_PROVIDER: z.enum(['razorpay', 'mock', 'none']).default('none'),
   PAYMENT_RETURN_URL: z.url().optional(),
   RAZORPAY_KEY_ID: optional, RAZORPAY_KEY_SECRET: optional, RAZORPAY_WEBHOOK_SECRET: optional,
@@ -53,6 +60,8 @@ if (env === 'production') {
   need(c.PUBLIC_API_URL.startsWith('https://'), 'PUBLIC_API_URL must use https in production')
 }
 if (c.OTP_PROVIDER === 'mock') need(c.DEV_OTP_CODE, 'DEV_OTP_CODE is required with OTP_PROVIDER=mock')
+if (c.OTP_PROVIDER === 'smsindiahub') need(c.SMSINDIAHUB_API_KEY && c.SMSINDIAHUB_SENDER_ID && c.SMSINDIAHUB_TEMPLATE_ID, 'SMSINDIAHUB_API_KEY, SMSINDIAHUB_SENDER_ID and SMSINDIAHUB_TEMPLATE_ID are required with OTP_PROVIDER=smsindiahub')
+if (c.OTP_PROVIDER === 'smsindiahub') need(c.SMSINDIAHUB_OTP_TEXT.includes('{code}'), 'SMSINDIAHUB_OTP_TEXT must contain {code}')
 if (c.OTP_PROVIDER === 'meta') need(c.WHATSAPP_PHONE_NUMBER_ID && c.WHATSAPP_ACCESS_TOKEN && c.WHATSAPP_OTP_TEMPLATE, 'WHATSAPP_* values are required with OTP_PROVIDER=meta')
 if (c.PAYMENT_PROVIDER === 'razorpay') need(c.RAZORPAY_KEY_ID && c.RAZORPAY_KEY_SECRET && c.RAZORPAY_WEBHOOK_SECRET, 'RAZORPAY_* values are required with PAYMENT_PROVIDER=razorpay')
 if (c.STORAGE_PROVIDER === 's3') need(c.S3_BUCKET && c.S3_REGION, 'S3_BUCKET and S3_REGION are required with STORAGE_PROVIDER=s3')

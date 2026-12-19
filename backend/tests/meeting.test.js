@@ -33,7 +33,7 @@ describe('Signing up', () => {
     assert.equal(me.preferred_language, 'en')
     const club = (await api.get(`/fan-clubs/${star.club}`, 200)).body
     assert.equal(club.membership.status, 'active')
-    const choices = (await guest.get('/celebrities?fan_club=true', 200)).body.items.map((c) => c.id)
+    const choices = (await guest.get('/celebrities?fan_club=true&q=Star', 200)).body.items.map((c) => c.id)
     assert.ok(choices.includes(star.id) && !choices.includes(loner.id))
     const profile = (await guest.get(`/profiles/${me.id}`, 200)).body
     assert.equal(profile.links.instagram, 'https://www.instagram.com/newfan')

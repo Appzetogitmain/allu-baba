@@ -48,7 +48,8 @@ function Profile({ id, children }) {
   if (profile.isPending) return <Loading />
   if (profile.error) return <Problem error={profile.error} onRetry={profile.refetch} />
   const header = <ProfileHero profile={profile.data} actions={children ?? (profile.data.is_me ? <MyActions profile={profile.data} /> : <div className="profile-others"><OtherActions profile={profile.data} /></div>)} />
-  if (!profile.data.can_view) return <Page className="page-flush">{header}<Empty text={t('profile.private')} /></Page>
+  // Your own profile shows only the profile, not your posts (the client's testing sheet, 19 Dec 2026). They are under About Me.
+  if (!profile.data.can_view || profile.data.is_me) return <Page className="page-flush">{header}{profile.data.is_me ? null : <Empty text={t('profile.private')} />}</Page>
   return <PagedList result={posts} gap={false} renderItem={renderPost} header={header} empty={t('profile.noPosts')} />
 }
 

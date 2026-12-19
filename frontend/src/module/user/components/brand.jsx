@@ -34,8 +34,9 @@ export const Script = ({ children, size = 20, className = '' }) => (
 )
 
 /** The gold seal next to the names of verified fans. */
-export const Verified = ({ size = 16, label }) => (
-  <span className="seal" role="img" aria-label={label} style={{ width: size, height: size }}>
+/** The verified tick: green for members with a premium plan, yellow (off) for a profile that isn't verified yet. */
+export const Verified = ({ size = 16, label, off }) => (
+  <span className={off ? 'seal seal-off' : 'seal'} role="img" aria-label={label} style={{ width: size, height: size }}>
     <Icon name="check" size={size * 0.68} color="onAccent" />
   </span>
 )
