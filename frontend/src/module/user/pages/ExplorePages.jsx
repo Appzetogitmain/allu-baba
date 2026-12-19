@@ -1,13 +1,12 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api, query } from '../api/client'
 import { GoldCard, Logo, Pill, Script } from '../components/brand'
 import BannerSlider from '../components/BannerSlider'
 import LogoGrid from '../components/LogoGrid'
 import PagedList from '../components/PagedList'
-import PostCard from '../components/PostCard'
 import ChannelGrid from '../components/ChannelGrid'
-import { Art, Avatar, Button, Empty, Icon, Loading, MenuItem, MiniSwitch, Page, Press, Problem, TextTabs, Txt } from '../components/ui'
+import { Art, Avatar, Empty, Icon, Loading, MenuItem, MiniSwitch, Page, Press, Problem, TextTabs, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
 import { useAction, useDelayed, useFormat, useGet, useMemberOnly, usePaged, usePlanOnly } from '../hooks'
 import { compact, groupName, inLanguage } from '../utils'
@@ -219,12 +218,15 @@ export function BookTicketsPage() {
 
 /** The Clubs tab: search, then the categories such as Hero and Movie Lovers. */
 export function ClubCategoriesPage() {
-  const { t, pick } = useApp()
+  const { t, pick, language: appLanguage } = useApp()
   const navigate = useNavigate()
   const planOnly = usePlanOnly('club_creation_requires_subscription')
   const [text, setText] = useState('')
+  // Movies or cricket, and for movies Telugu or Hindi (the client's testing sheet, 19 Dec 2026). Matches the app.
+  const [field, setField] = useState('movies')
+  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te')
   const q = useDelayed(text.trim())
-  const categories = useGet('/club-categories')
+  const categories = useGet(`/club-categories?field=${field}`)
   const found = usePaged('/fan-clubs', { q }, { enabled: q.length >= 2 })
   const header = (
     <div className="clubs-header">
@@ -240,7 +242,12 @@ export function ClubCategoriesPage() {
         <Pill icon="users-round" title={t('club.mine')} to="/clubs/mine" />
         <Pill icon="plus" title={t('club.create')} onClick={() => planOnly(() => navigate('/clubs/new'))} />
       </div>
-      {q.length < 2 && <BannerSlider placement="clubs" className="banner-slider-clubs" />}
+      {q.length < 2 && (
+        <div className="club-switches">
+          <MiniSwitch label={t('switch.field')} options={[['movies', t('home.movies')], ['cricket', t('home.cricket')]]} value={field} onChange={setField} />
+          {field === 'movies' && <MiniSwitch label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]} value={language} onChange={setLanguage} />}
+        </div>
+      )}
     </div>
   )
   if (q.length >= 2) {
@@ -259,7 +266,7 @@ export function ClubCategoriesPage() {
       {header}
       <div className="categories">
         {(categories.data?.items ?? []).map((c) => (
-          <Press key={c.id} to={`/club-categories/${c.id}`} className="category">
+          <Press key={c.id} to={`/club-categories/${c.id}${field === 'movies' ? `?language=${language}` : ''}`} className="category">
             <Art url={c.banner_url} title={pick(c, 'name')} seed={c.key ?? c.id} bare className="category-art" />
             <Txt className="category-name" color="cream" lines={1}>{pick(c, 'name')}</Txt>
             <Txt className="category-members" color="muted" lines={1}>{t(c.member_count === 1 ? 'clubs.member' : 'clubs.members', { n: compact(c.member_count) })}</Txt>
@@ -270,74 +277,43 @@ export function ClubCategoriesPage() {
   )
 }
 
-/** A category page: banner, stats, its own club, then Top stars, Popular Groups or Recent posts. */
+/**
+ * A category page, such as Hero: its sub-groups only, such as Allu Arjun Fans (the client's testing sheet, 19 Dec 2026).
+ * Opening a sub-group shows its posts. Matches ClubCategoryScreen in the app.
+ */
 export function ClubCategoryPage() {
   const { t, pick, ready } = useApp()
   const memberOnly = useMemberOnly()
   const planOnly = usePlanOnly('club_creation_requires_subscription')
   const navigate = useNavigate()
   const { id } = useParams()
-  const [tab, setTab] = useState('top')
-  const result = useGet(`/club-categories/${id}`)
-  const posts = usePaged(`/club-categories/${id}/posts`, {}, { enabled: tab === 'recent' })
+  const language = new URLSearchParams(useLocation().search).get('language')
+  const result = useGet(`/club-categories/${id}${language ? `?language=${language}` : ''}`)
   const join = useAction((clubId) => api.put(`/fan-clubs/${clubId}/membership`), { refresh: [`/club-categories/${id}`, '/fan-clubs'] })
   if (result.isPending) return <Loading />
   if (result.error) return <Problem error={result.error} onRetry={result.refetch} />
   const c = result.data
+  const groups = [...c.top, ...c.groups]
   const joined = ready && c.club?.membership?.status === 'active'
-  const header = (
-    <div>
-      <div className="cat-hero" style={c.banner_url ? { backgroundImage: `url(${c.banner_url})` } : undefined}>
-        <Script size={30}>{t('clubs.categoryClub', { name: pick(c, 'name') })}</Script>
-        {c.tagline ? <Txt kind="small" color="cream" className="bold">{c.tagline}</Txt> : null}
-      </div>
-      <div className="cat-body">
-        <GoldCard className="cat-stats">
-          {[['users-round', compact(c.member_count), 'clubs.membersLabel'], ['square-pen', compact(c.post_count), 'clubs.posts'], ['circle', compact(c.online_count), 'clubs.online']].map(([icon, value, label], i) => (
-            <div key={label} className="stat">
-              <Icon name={icon} size={20} color={i === 2 ? 'good' : 'accent'} />
-              <Txt className="stat-value" color="cream">{value}</Txt>
-              <Txt kind="small" color="muted">{t(label)}</Txt>
-            </div>
-          ))}
-        </GoldCard>
-        {c.club && (
-          joined
-            ? <Button icon="check" title={t('clubs.joined')} to={`/clubs/${c.club.id}`} />
-            : <Button icon="users-round" title={t('clubs.join')} busy={join.isPending} onClick={() => memberOnly(() => join.mutate(c.club.id))} />
-        )}
-        <Pill icon="plus" title={t('clubs.startGroup')} onClick={() => planOnly(() => navigate(`/clubs/new?category=${c.id}`))} className="start-group" />
-        <TextTabs options={['top', 'groups', 'recent'].map((x) => ({ id: x, name: t(`clubs.${x}`) }))} value={tab} onChange={setTab} />
-      </div>
-    </div>
-  )
-  if (tab === 'recent') return <PagedList result={posts} gap={false} header={header} renderItem={(post) => <PostCard post={post} />} empty={t('club.noPosts')} />
-  const list = tab === 'top' ? c.top : c.groups
   return (
-    <Page className="page-flush">
-      {header}
-      {list.length === 0 && <Empty text={t(tab === 'top' ? 'clubs.noTop' : 'clubs.noGroups')} />}
-      {tab === 'top' ? (
-        <div className="star-grid">
-          {list.map((club) => (
-            <Press key={club.id} to={`/clubs/${club.id}`} className="star-tile">
-              <Art url={club.photo_url} title={pick(club.star, 'name')} seed={club.id} bare className="star-art" />
-              <Txt className="star-name" color="cream" lines={1}>{pick(club.star, 'name')}</Txt>
-              <Txt className="star-members" color="muted">{t(club.member_count === 1 ? 'clubs.member' : 'clubs.members', { n: compact(club.member_count) })}</Txt>
-            </Press>
-          ))}
-        </div>
-      ) : (
-        <div>
-          {list.map((club) => (
-            <Press key={club.id} to={`/clubs/${club.id}`} className="group-row">
-              <Art url={club.photo_url} title={club.name} seed={club.id} bare className="group-art" />
-              <span className="flex"><Txt kind="label" color="cream">{club.name}</Txt><Txt kind="small" color="muted">{t(club.member_count === 1 ? 'clubs.member' : 'clubs.members', { n: compact(club.member_count) })}</Txt></span>
-              <Icon name="chevron-right" size={18} color="muted" />
-            </Press>
-          ))}
-        </div>
-      )}
+    <Page>
+      <Txt kind="title" color="cream" as="h1">{pick(c, 'name')}</Txt>
+      {c.tagline ? <Script size={24}>{c.tagline}</Script> : null}
+      <div className="cat-actions">
+        {c.club && <Pill on={joined} icon={joined ? 'check' : 'users-round'} title={t(joined ? 'clubs.joined' : 'clubs.join')} busy={join.isPending}
+          onClick={() => (joined ? navigate(`/clubs/${c.club.id}`) : memberOnly(() => join.mutate(c.club.id)))} />}
+        <Pill icon="plus" title={t('clubs.startGroup')} onClick={() => planOnly(() => navigate(`/clubs/new?category=${c.id}`))} />
+      </div>
+      {groups.length === 0 && <Empty text={t('clubs.noGroups')} />}
+      <div className="star-grid">
+        {groups.map((club) => (
+          <Press key={club.id} to={`/clubs/${club.id}`} className="star-tile">
+            <Art url={club.photo_url} title={club.star ? pick(club.star, 'name') : club.name} seed={club.id} bare className="star-art" />
+            <Txt className="star-name" color="cream" lines={2}>{club.star ? pick(club.star, 'name') : club.name}</Txt>
+            <Txt className="star-members" color="muted">{t(club.member_count === 1 ? 'clubs.member' : 'clubs.members', { n: compact(club.member_count) })}</Txt>
+          </Press>
+        ))}
+      </div>
     </Page>
   )
 }

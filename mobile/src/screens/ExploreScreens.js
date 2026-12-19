@@ -1,14 +1,14 @@
 import { useNavigation, useRoute } from '@react-navigation/native';
 import React, { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GoldCard, Logo, Pill, Script } from '../components/brand';
 import { FadeIn, Pressy } from '../components/motion';
 import BannerSlider from '../components/BannerSlider';
 import LogoGrid from '../components/LogoGrid';
 import PagedList from '../components/PagedList';
-import PostCard, { compact } from '../components/PostCard';
-import { Art, Avatar, Button, Empty, Icon, Loading, MenuItem, MiniSwitch, Page, Problem, TextTabs, Txt } from '../components/ui';
+import { compact } from '../components/PostCard';
+import { Art, Avatar, Empty, Icon, Loading, MenuItem, MiniSwitch, Page, Problem, TextTabs, Txt } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { useAction, useFormat, useGet, useMemberOnly, usePaged, usePlanOnly } from '../hooks';
 import { api } from '../lib/api';
@@ -369,14 +369,19 @@ export function BookTicketsScreen() {
   );
 }
 
-/** The Clubs tab: search, then the categories such as Hero and Movie Lovers. */
+/**
+ * The Clubs tab: search, a Movies / Cricket switch and, for movies, a Telugu / Hindi switch, then the categories such
+ * as Hero or Batsmen (the client's testing sheet, 19 Dec 2026). No sliding pictures, so the groups come first.
+ */
 export function ClubCategoriesScreen() {
-  const { t, pick } = useApp();
+  const { t, pick, language: appLanguage } = useApp();
   const navigation = useNavigation();
   const memberOnly = useMemberOnly();
   const [text, setText] = useState('');
+  const [field, setField] = useState('movies');
+  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te');
   const q = useDelayed(text.trim());
-  const categories = useGet('/club-categories');
+  const categories = useGet(`/club-categories?field=${field}`);
   const insets = useSafeAreaInsets();
   const planOnly = usePlanOnly('club_creation_requires_subscription');
   const found = usePaged('/fan-clubs', { q }, { enabled: q.length >= 2 });
@@ -410,7 +415,14 @@ export function ClubCategoriesScreen() {
         <Pill icon="users-round" title={t('club.mine')} onPress={() => memberOnly(() => navigation.navigate('MyClubs'))} />
         <Pill icon="plus" title={t('club.create')} onPress={() => planOnly(() => navigation.navigate('CreateClub'))} />
       </View>
-      {q.length < 2 && <BannerSlider placement="clubs" ratio={0.36} inset={0} />}
+      {q.length < 2 && (
+        <View style={s.clubSwitches}>
+          <MiniSwitch label={t('switch.field')} options={[['movies', t('home.movies')], ['cricket', t('home.cricket')]]} value={field} onChange={setField} />
+          {field === 'movies' && (
+            <MiniSwitch label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]} value={language} onChange={setLanguage} />
+          )}
+        </View>
+      )}
     </View>
   );
   if (q.length >= 2) {
@@ -442,7 +454,7 @@ export function ClubCategoriesScreen() {
       <View style={s.categories}>
         {(categories.data?.items ?? []).map((c, i) => (
           <FadeIn key={c.id} index={i} style={s.categoryCell}>
-            <Pressy accessibilityRole="button" onPress={() => navigation.navigate('ClubCategory', { id: c.id })} scaleTo={0.96} style={s.category}>
+            <Pressy accessibilityRole="button" onPress={() => navigation.navigate('ClubCategory', { id: c.id, ...(field === 'movies' && { language }) })} scaleTo={0.96} style={s.category}>
               <Art url={c.banner_url} title={pick(c, 'name')} seed={c.key ?? c.id} bare style={s.categoryArt} />
               <Txt style={s.categoryName} color={colors.cream} numberOfLines={1}>
                 {pick(c, 'name')}
@@ -458,108 +470,57 @@ export function ClubCategoriesScreen() {
   );
 }
 
-const renderPost = ({ item }) => <PostCard post={item} />;
-
-/** A category page: banner, stats, its own club, then Top stars, Popular Groups or Recent posts. */
+/**
+ * A category page, such as Hero: its sub-groups, such as Allu Arjun Fans or Chiranjeevi Fans, and nothing else (the
+ * client's testing sheet, 19 Dec 2026). Opening a sub-group shows its posts. Movie categories follow the language chosen.
+ */
 export function ClubCategoryScreen() {
   const { t, pick, ready } = useApp();
   const navigation = useNavigation();
   const memberOnly = useMemberOnly();
-  const { id } = useRoute().params;
-  const [tab, setTab] = useState('top');
+  const { id, language } = useRoute().params;
   const planOnly = usePlanOnly('club_creation_requires_subscription');
-  const result = useGet(`/club-categories/${id}`);
-  const posts = usePaged(`/club-categories/${id}/posts`, {}, { enabled: tab === 'recent' });
+  const result = useGet(`/club-categories/${id}${language ? `?language=${language}` : ''}`);
   const join = useAction(clubId => api.put(`/fan-clubs/${clubId}/membership`), { refresh: [`/club-categories/${id}`, '/fan-clubs'] });
+  useEffect(() => {
+    if (result.data) navigation.setOptions({ title: pick(result.data, 'name') });
+  }, [navigation, result.data, pick]);
   if (result.isPending) return <Loading />;
   if (result.error) return <Problem error={result.error} onRetry={result.refetch} />;
   const c = result.data;
+  const groups = [...c.top, ...c.groups];
   const joined = ready && c.club?.membership?.status === 'active';
-  const header = (
-    <View>
-      <Backdrop uri={c.banner_url} style={s.catHero}>
-        <View style={s.catHeroText}>
-          <Script size={30}>{t('clubs.categoryClub', { name: pick(c, 'name') })}</Script>
-          {c.tagline ? (
-            <Txt kind="small" color={colors.cream} style={s.bold}>
-              {c.tagline}
-            </Txt>
-          ) : null}
-        </View>
-      </Backdrop>
-      <View style={s.catBody}>
-        <GoldCard style={s.catStats}>
-          {[
-            ['users-round', compact(c.member_count), 'clubs.membersLabel'],
-            ['square-pen', compact(c.post_count), 'clubs.posts'],
-            ['circle', compact(c.online_count), 'clubs.online'],
-          ].map(([icon, value, label], i) => (
-            <View key={label} style={[s.catStat, i > 0 && s.statLine]}>
-              <Icon name={icon} size={20} color={i === 2 ? colors.good : colors.accent} />
-              <Txt style={s.catStatValue} color={colors.cream}>
-                {value}
-              </Txt>
-              <Txt kind="small" color={colors.muted}>
-                {t(label)}
-              </Txt>
-            </View>
-          ))}
-        </GoldCard>
+  return (
+    <Page result={result}>
+      {c.tagline ? <Script size={24}>{c.tagline}</Script> : null}
+      <View style={s.catActions}>
         {c.club && (
-          <Button
+          <Pill
+            on={joined}
             icon={joined ? 'check' : 'users-round'}
             title={t(joined ? 'clubs.joined' : 'clubs.join')}
             busy={join.isPending}
             onPress={() => (joined ? navigation.navigate('Club', { id: c.club.id }) : memberOnly(() => join.mutate(c.club.id)))}
           />
         )}
-        <Pill icon="plus" title={t('clubs.startGroup')} onPress={() => planOnly(() => navigation.navigate('CreateClub', { categoryId: c.id }))} style={s.startGroup} />
-        <TextTabs options={['top', 'groups', 'recent'].map(x => ({ id: x, name: t(`clubs.${x}`) }))} value={tab} onChange={setTab} />
+        <Pill icon="plus" title={t('clubs.startGroup')} onPress={() => planOnly(() => navigation.navigate('CreateClub', { categoryId: c.id }))} />
       </View>
-    </View>
-  );
-  if (tab === 'recent') {
-    return <PagedList result={posts} gap={false} header={header} renderItem={renderPost} empty={t('club.noPosts')} />;
-  }
-  const list = tab === 'top' ? c.top : c.groups;
-  return (
-    <Page result={result} style={s.noPadding}>
-      {header}
-      {list.length === 0 && <Empty text={t(tab === 'top' ? 'clubs.noTop' : 'clubs.noGroups')} />}
-      {tab === 'top' ? (
-        <View style={s.stars}>
-          {list.map((club, i) => (
-            <FadeIn key={club.id} index={i} style={s.starCell}>
-              <Pressy accessibilityRole="button" onPress={() => navigation.navigate('Club', { id: club.id })} style={s.starTile}>
-                <Art url={club.photo_url} title={pick(club.star, 'name')} seed={club.id} bare style={s.starArt} />
-                <Txt style={s.starName} color={colors.cream} numberOfLines={1}>
-                  {pick(club.star, 'name')}
-                </Txt>
-                <Txt style={s.starMembers} color={colors.muted}>
-                  {t(club.member_count === 1 ? 'clubs.member' : 'clubs.members', { n: compact(club.member_count) })}
-                </Txt>
-              </Pressy>
-            </FadeIn>
-          ))}
-        </View>
-      ) : (
-        <View style={s.groupList}>
-          {list.map(club => (
-            <Pressable key={club.id} accessibilityRole="button" onPress={() => navigation.navigate('Club', { id: club.id })} style={s.groupRow}>
-              <Art url={club.photo_url} title={club.name} seed={club.id} bare style={s.groupArt} />
-              <View style={s.flex}>
-                <Txt kind="label" color={colors.cream}>
-                  {club.name}
-                </Txt>
-                <Txt kind="small" color={colors.muted}>
-                  {t(club.member_count === 1 ? 'clubs.member' : 'clubs.members', { n: compact(club.member_count) })}
-                </Txt>
-              </View>
-              <Icon name="chevron-right" size={18} color={colors.muted} />
-            </Pressable>
-          ))}
-        </View>
-      )}
+      {groups.length === 0 && <Empty text={t('clubs.noGroups')} />}
+      <View style={s.stars}>
+        {groups.map((club, i) => (
+          <FadeIn key={club.id} index={i} style={s.starCell}>
+            <Pressy accessibilityRole="button" onPress={() => navigation.navigate('Club', { id: club.id })} style={s.starTile}>
+              <Art url={club.photo_url} title={club.star ? pick(club.star, 'name') : club.name} seed={club.id} bare style={s.starArt} />
+              <Txt style={s.starName} color={colors.cream} numberOfLines={2}>
+                {club.star ? pick(club.star, 'name') : club.name}
+              </Txt>
+              <Txt style={s.starMembers} color={colors.muted}>
+                {t(club.member_count === 1 ? 'clubs.member' : 'clubs.members', { n: compact(club.member_count) })}
+              </Txt>
+            </Pressy>
+          </FadeIn>
+        ))}
+      </View>
     </Page>
   );
 }
@@ -645,6 +606,8 @@ const s = StyleSheet.create({
   sectionHead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
   viewAll: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 },
   posters: { gap: 10, paddingHorizontal: 12 },
+  clubSwitches: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 4 },
+  catActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   poster: { borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: colors.border },
   posterArt: { width: 112, height: 168 },
   providers: { gap: 10, paddingHorizontal: 12 },

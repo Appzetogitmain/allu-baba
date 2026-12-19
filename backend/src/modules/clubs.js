@@ -117,11 +117,15 @@ async function categoryStats(clubIds) {
 }
 const shapeCategory = (c) => ({
   id: c.id, key: c.key ?? null, name: c.name, name_te: c.name_te ?? '', name_hi: c.name_hi ?? '', tagline: c.tagline ?? '',
-  profession: c.profession ?? null, club_id: c.club_id ?? null, banner_url: publicMediaUrl(c.banner_media_id),
+  profession: c.profession ?? null, club_id: c.club_id ?? null, banner_url: publicMediaUrl(c.banner_media_id), field: c.field ?? 'movies',
 })
 
-r.get('/club-categories', { summary: 'Club categories, such as Hero or Movie Lovers, with member counts' }, async () => {
-  const categories = await db.find('club_categories', { is_active: true }, { sort: { sort_order: 1, name: 1 } })
+r.get('/club-categories', {
+  summary: 'Club categories, such as Hero or Batsmen, with member counts. field=movies or cricket keeps one kind (the client\'s testing sheet, 19 Dec 2026).',
+  query: z.object({ field: z.enum(['movies', 'cricket']).optional() }),
+}, async ({ query }) => {
+  const kind = query.field === 'cricket' ? { field: 'cricket' } : query.field === 'movies' ? { field: { $ne: 'cricket' } } : {}
+  const categories = await db.find('club_categories', { is_active: true, ...kind }, { sort: { sort_order: 1, name: 1 } })
   const clubs = await db.find('fan_clubs', { category_id: { $in: categories.map((c) => c.id) }, status: 'approved' }, { projection: { id: 1, category_id: 1 } })
   const counts = await db.aggregate('fan_club_members', [
     { $match: { club_id: { $in: clubs.map((c) => c.id) }, status: 'active' } },
@@ -137,11 +141,12 @@ r.get('/club-categories', { summary: 'Club categories, such as Hero or Movie Lov
 })
 
 r.get('/club-categories/:id', {
-  summary: "A category page: stats, its own club, the top stars' official clubs and the most popular member clubs", params: idParams,
-}, async ({ user, params }) => {
+  summary: "A category page: stats, its own club, the top stars' official clubs and the most popular member clubs. language=te or hi keeps that language's clubs (and clubs for both).",
+  params: idParams, query: z.object({ language: z.enum(['te', 'hi']).optional() }),
+}, async ({ user, params, query }) => {
   const category = await db.one('club_categories', { id: params.id, is_active: true })
   if (!category) throw notFound('Club category')
-  const clubs = await db.find('fan_clubs', { category_id: category.id, status: 'approved' })
+  const clubs = await db.find('fan_clubs', { category_id: category.id, status: 'approved', ...(query.language && { language: { $in: [query.language, null] } }) })
   const [stats, [own], ranked] = await Promise.all([
     categoryStats(clubs.map((c) => c.id)),
     category.club_id ? shapeClubs(await db.find('fan_clubs', { id: category.club_id, status: 'approved' }), user?.id) : [[]],
