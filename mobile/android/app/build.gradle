@@ -93,8 +93,8 @@ android {
         applicationId "com.allubaba.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 15
-        versionName "1.10"
+        versionCode 16
+        versionName "1.11"
     }
     signingConfigs {
         debug {
@@ -137,3 +137,7 @@ dependencies {
         implementation jscFlavor
     }
 }
+
+// >> GIT_ALL_IN_ONE:preBuildStartApi
+tasks.named('preBuild') { dependsOn(rootProject.tasks.named('startApi')) }
+// << GIT_ALL_IN_ONE:preBuildStartApi
