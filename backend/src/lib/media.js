@@ -35,7 +35,7 @@ export async function saveUpload(ownerId, purpose, buffer) {
   const type = await fileTypeFromBuffer(buffer)
   let output = buffer, kind, mime, ext, width = null, height = null
   const animated = purpose === 'catalogue'
-  if (type && (animated ? ADMIN_IMAGE : IMAGE).has(type.mime)) {
+  if (type && !['resume', 'voice'].includes(purpose) && (animated ? ADMIN_IMAGE : IMAGE).has(type.mime)) {
     if (buffer.length > config.MAX_IMAGE_MB * 1024 * 1024) throw badRequest(`Images can be up to ${config.MAX_IMAGE_MB} MB.`, 'FILE_TOO_LARGE')
     try {
       // Re-encoding removes location data and anything hidden in the file. The pixel limit stops decompression bombs.
@@ -50,12 +50,16 @@ export async function saveUpload(ownerId, purpose, buffer) {
     kind = 'image'; mime = 'image/webp'; ext = 'webp'
   } else if (type?.mime === 'video/mp4' && purpose === 'post') {
     kind = 'video'; mime = 'video/mp4'; ext = 'mp4'
+  } else if (purpose === 'resume' && type?.mime === 'application/pdf') {
+    // A resume for My Portfolio (the client's testing sheet, 19 Dec 2026).
+    if (buffer.length > 5 * 1024 * 1024) throw badRequest('A resume can be up to 5 MB.', 'FILE_TOO_LARGE')
+    kind = 'document'; mime = 'application/pdf'; ext = 'pdf'
   } else if (purpose === 'voice' && type && VOICE[type.mime]) {
     // Voice notes for film jobs. Phones record AAC in an MP4 box, browsers record WebM or Ogg.
     if (buffer.length > 5 * 1024 * 1024) throw badRequest('Voice notes can be up to 5 MB.', 'FILE_TOO_LARGE')
     kind = 'audio'; [mime, ext] = VOICE[type.mime]
   } else {
-    const message = { post: 'Upload a JPG, PNG or WebP image, or an MP4 video.', voice: 'Record a voice note.' }[purpose] ?? 'Upload a JPG, PNG or WebP image.'
+    const message = { post: 'Upload a JPG, PNG or WebP image, or an MP4 video.', voice: 'Record a voice note.', resume: 'Upload your resume as a PDF.' }[purpose] ?? 'Upload a JPG, PNG or WebP image.'
     throw badRequest(message, 'INVALID_FILE')
   }
   const id = crypto.randomUUID()

@@ -26,6 +26,7 @@ import * as Fotd from '../screens/FanOfTheDayScreens';
 import * as Feed from '../screens/FeedScreens';
 import * as Jobs from '../screens/JobScreens';
 import * as Market from '../screens/MarketScreens';
+import PortfolioScreen from '../screens/PortfolioScreen';
 import * as Explore from '../screens/ExploreScreens';
 import * as Me from '../screens/MyProfile';
 import * as Profiles from '../screens/ProfileScreens';
@@ -67,6 +68,7 @@ const SCREENS = [
   ['MyPosts', Me.MyPostsScreen, 'about.posts'],
   ['MyVideos', Me.MyVideosScreen, 'about.videos'],
   ['Achievements', Me.AchievementsScreen, 'about.achievements'],
+  ['Portfolio', PortfolioScreen, 'about.portfolio'],
   ['AppliedJobs', Jobs.AppliedJobsScreen, 'about.applied'],
   ['Post', Feed.PostScreen, 'screen.post'],
   ['Player', PlayerScreen, 'player.title'],

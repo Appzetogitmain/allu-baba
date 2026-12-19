@@ -195,7 +195,7 @@ r.post('/admin/deletions/:id/complete', {
   await tx.updateMany('jobs', { submitted_by: userId }, { $set: { organisation: 'Removed', agent: 'Removed', description: 'Removed', apply_method: 'email', apply_value: 'removed' } })
   await tx.updateMany('market_listings', { user_id: userId, status: 'open' }, { $set: { status: 'closed' } })
   await tx.updateMany('job_applications', { user_id: userId }, { $set: { name: 'Removed' } })
-  await tx.updateMany('media_assets', { owner_id: userId, purpose: { $in: ['avatar', 'post', 'voice'] } }, { $set: { status: 'removed' } })
+  await tx.updateMany('media_assets', { owner_id: userId, purpose: { $in: ['avatar', 'post', 'voice', 'portfolio', 'resume'] } }, { $set: { status: 'removed' } })
   // Evidence is cleared here. The report, its decision and the moderation history remain.
   await tx.updateMany('reports', { subject_user_id: userId }, { $set: { evidence: {} } })
   await tx.updateMany('reports', { reporter_id: userId }, { $set: { details: '' } })

@@ -21,6 +21,7 @@ import { api } from '../lib/api';
 import { colors } from '../theme';
 import { FriendActions } from './ChatScreens';
 import { PersonRow } from './FeedScreens';
+import { PortfolioStrip } from './PortfolioScreen';
 import { MyActions, ProfileHero, shareProfile } from './MyProfile';
 
 const renderPost = ({ item }) => <PostCard post={item} />;
@@ -109,19 +110,22 @@ function Profile({ id, children }) {
   if (profile.error)
     return <Problem error={profile.error} onRetry={profile.refetch} />;
   const header = (
-    <ProfileHero
-      profile={profile.data}
-      actions={
-        children ??
-        (profile.data.is_me ? (
-          <MyActions profile={profile.data} />
-        ) : (
-          <View style={s.others}>
-            <OtherActions profile={profile.data} />
-          </View>
-        ))
-      }
-    />
+    <View>
+      <ProfileHero
+        profile={profile.data}
+        actions={
+          children ??
+          (profile.data.is_me ? (
+            <MyActions profile={profile.data} />
+          ) : (
+            <View style={s.others}>
+              <OtherActions profile={profile.data} />
+            </View>
+          ))
+        }
+      />
+      {profile.data.can_view && <PortfolioStrip id={profile.data.id} />}
+    </View>
   );
   // Your own profile shows only the profile, not your posts (the client's testing sheet, 19 Dec 2026).
   // They are under About Me, My Posts.

@@ -186,7 +186,7 @@ export function MyActions({ profile }) {
 const ABOUT = [
   [['award', 'about.membership', 'about.membershipHint', '/membership'], ['coins', 'about.coins', 'about.coinsHint', '/points']],
   [['bookmark', 'about.saved', 'about.savedHint', '/saved'], ['send', 'about.posts', 'about.postsHint', '/me/posts'],
-    ['circle-play', 'about.videos', 'about.videosHint', '/me/videos'], ['trophy', 'about.achievements', 'about.achievementsHint', '/me/achievements']],
+    ['circle-play', 'about.videos', 'about.videosHint', '/me/videos'], ['images', 'about.portfolio', 'about.portfolioHint', '/me/portfolio'], ['trophy', 'about.achievements', 'about.achievementsHint', '/me/achievements']],
   [['briefcase-business', 'about.applied', 'about.appliedHint', '/jobs/applied'], ['megaphone', 'about.posted', 'about.postedHint', '/jobs/mine'],
     ['user-plus', 'about.requests', 'about.requestsHint', '/me/requests'], ['settings', 'about.settings', 'about.settingsHint', '/settings']],
 ]

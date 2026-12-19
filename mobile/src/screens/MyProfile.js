@@ -322,6 +322,7 @@ const ABOUT = [
     ['bookmark', 'about.saved', 'about.savedHint', 'Saved'],
     ['send', 'about.posts', 'about.postsHint', 'MyPosts'],
     ['circle-play', 'about.videos', 'about.videosHint', 'MyVideos'],
+    ['images', 'about.portfolio', 'about.portfolioHint', 'Portfolio'],
     ['trophy', 'about.achievements', 'about.achievementsHint', 'Achievements'],
   ],
   [

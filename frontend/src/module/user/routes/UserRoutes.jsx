@@ -16,6 +16,7 @@ import * as Fotd from '../pages/FanOfTheDayPages'
 import * as Feed from '../pages/FeedPages'
 import * as Jobs from '../pages/JobPages'
 import * as Market from '../pages/MarketPages'
+import { PortfolioPage, PublicPortfolioPage } from '../pages/PortfolioPage'
 import { HomePage } from '../pages/HomePage'
 import * as Profiles from '../pages/ProfilePages'
 import { EditProfilePage } from '../pages/ProfileForm'
@@ -60,6 +61,7 @@ const ROUTES = [
   ['/me/posts', <Me.MyPostsPage />, 'about.posts', { ...member, ...feed }],
   ['/me/videos', <Me.MyVideosPage />, 'about.videos', { ...member, ...feed }],
   ['/me/achievements', <Me.AchievementsPage />, 'about.achievements', member],
+  ['/me/portfolio', <PortfolioPage />, 'about.portfolio', member],
   ['/login', <LoginPage />, 'ALLU BABA'],
   ['/register', <LoginPage />, 'reg.title'],
 
@@ -70,6 +72,7 @@ const ROUTES = [
   ['/report/:type/:id', <Feed.ReportPage />, 'report.title', member],
 
   ['/u/:id', <Profiles.ProfilePage />, 'screen.profile', feed],
+  ['/u/:id/portfolio', <PublicPortfolioPage />, 'portfolio.title'],
   ['/u/:id/followers', <Profiles.PeoplePage key="followers" kind="followers" />, 'screen.people', feed],
   ['/u/:id/following', <Profiles.PeoplePage key="following" kind="following" />, 'screen.people', feed],
   ['/me/edit', <EditProfilePage />, 'profile.edit', member],

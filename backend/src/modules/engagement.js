@@ -106,9 +106,9 @@ const uploadSlot = (_req, res, next) => {
 m.post('/media', {
   summary: 'Upload a file, then attach the returned id. Unused uploads are deleted after a day.', auth: 'user', limit: 'strict', status: 201,
   before: [uploadSlot, upload.single('file')],
-  multipart: { type: 'object', required: ['file', 'purpose'], properties: { file: { type: 'string', format: 'binary' }, purpose: { type: 'string', enum: ['avatar', 'post', 'club_cover', 'catalogue', 'voice'] } } },
+  multipart: { type: 'object', required: ['file', 'purpose'], properties: { file: { type: 'string', format: 'binary' }, purpose: { type: 'string', enum: ['avatar', 'post', 'club_cover', 'catalogue', 'voice', 'portfolio', 'resume'] } } },
 }, async ({ req, user }) => {
-  const purpose = z.enum(['avatar', 'post', 'club_cover', 'catalogue', 'voice']).parse(req.body?.purpose)
+  const purpose = z.enum(['avatar', 'post', 'club_cover', 'catalogue', 'voice', 'portfolio', 'resume']).parse(req.body?.purpose)
   if (!req.file) throw badRequest('Choose a file to upload.')
   if (purpose === 'catalogue') {
     if (user.client !== 'admin' || !user.permissions.size) throw forbidden()
@@ -126,7 +126,7 @@ m.get('/media/:id', {
   if (!asset || (!asset.is_public && !signatureValid(asset.id, query.exp, query.sig))) throw notFound('File')
   res.set({
     'Content-Type': asset.mime, 'X-Content-Type-Options': 'nosniff', 'Accept-Ranges': 'bytes', 'Cross-Origin-Resource-Policy': 'cross-origin',
-    'Content-Security-Policy': "default-src 'none'", 'Cache-Control': asset.is_public ? 'public, max-age=86400' : 'private, max-age=3600',
+    'Content-Security-Policy': "default-src 'none'", ...(asset.mime === 'application/pdf' && { 'Content-Disposition': 'inline; filename="resume.pdf"' }), 'Cache-Control': asset.is_public ? 'public, max-age=86400' : 'private, max-age=3600',
   })
   // Android's video player asks for byte ranges.
   let range

@@ -162,6 +162,24 @@ async function me(userId) {
 }
 
 r.get('/users/me', { summary: 'Your account, profile and counts', auth: 'user' }, async ({ user }) => ({ ...(await me(user.id)), permissions: [...user.permissions] }))
+r.put('/users/me/portfolio', {
+  summary: 'Save My Portfolio: up to 12 photos in order, and a PDF resume. Upload them first with purpose portfolio or resume.', auth: 'member',
+  body: z.object({ image_ids: z.array(id).max(12), resume_media_id: id.nullable(), resume_name: text(120, 0).default('') }),
+}, ({ user, body }) => transaction(async (tx) => {
+  const profile = await tx.one('user_profiles', { user_id: user.id })
+  const before = profile.portfolio_image_ids ?? []
+  const images = [...new Set(body.image_ids)]
+  for (const m of images.filter((x) => !before.includes(x))) await attachMedia(tx, user.id, m, 'portfolio')
+  for (const m of before.filter((x) => !images.includes(x))) await releaseMedia(tx, m)
+  let resume = profile.resume_media_id ?? null
+  if (body.resume_media_id !== resume) {
+    if (resume) await releaseMedia(tx, resume)
+    resume = body.resume_media_id ? (await attachMedia(tx, user.id, body.resume_media_id, 'resume')).id : null
+  }
+  const name = resume ? (body.resume_name.trim() || 'Resume.pdf') : ''
+  const row = await tx.change('user_profiles', { user_id: user.id }, { $set: { portfolio_image_ids: images, resume_media_id: resume, resume_name: name } })
+  return portfolioOf(row, tx)
+}))
 r.get('/users/me/achievements', { summary: 'Achievements, with your progress on each. Admins add and change them.', auth: 'member' }, async ({ user }) => {
   const items = await achievementsFor(user.id)
   return { items, earned: items.filter((a) => a.earned).length, total: items.length }
@@ -357,6 +375,21 @@ p.get('/profiles/:id', { summary: 'View a profile by id or username. Private pro
     clubs: shown.map((c) => ({ id: c.id, name: c.name, is_official: Boolean(c.is_official), field: c.field ?? 'movies', photo_url: publicMediaUrl(stars.get(c.celebrity_id)?.photo_media_id ?? c.cover_media_id) })),
     plan: subscription && { name: subscription.name, name_te: subscription.name_te },
   }
+})
+
+/** My Portfolio: photos and a resume that members choose to show (the client's testing sheet, 19 Dec 2026). */
+async function portfolioOf(profile, tx = db) {
+  const ids = profile.portfolio_image_ids ?? []
+  const media = await byId('media_assets', ids, tx)
+  return {
+    images: ids.filter((x) => media.get(x)?.status === 'attached').map((x) => ({ id: x, url: publicMediaUrl(x), width: media.get(x).width, height: media.get(x).height })),
+    resume: profile.resume_media_id ? { media_id: profile.resume_media_id, url: publicMediaUrl(profile.resume_media_id), name: profile.resume_name || 'Resume.pdf' } : null,
+  }
+}
+p.get('/profiles/:id/portfolio', { summary: "A member's portfolio photos and resume, if you may see their profile", params: profileParams }, async ({ user, params }) => {
+  const profile = await findProfile(user, params.id)
+  if (!profile.can_view) return { images: [], resume: null, hidden: true }
+  return portfolioOf(profile._profile)
 })
 
 p.get('/profiles/:id/posts', {
