@@ -118,9 +118,9 @@ describe('Discover, tickets and banners', () => {
   })
   test('booking sites open the member’s city, and banners know where they belong', async () => {
     const providers = (await guest.get('/tickets/providers?city=Hyderabad', 200)).body.items
-    assert.deepEqual(providers.map((p) => p.name), ['BookMyShow', 'District', 'TicketNew', 'PVR INOX'])
+    // The client's testing sheet (19 Dec) keeps only BookMyShow and District.
+    assert.deepEqual(providers.map((p) => p.name), ['BookMyShow', 'District'])
     assert.equal(providers[0].url, 'https://in.bookmyshow.com/explore/movies-hyderabad')
-    assert.equal(providers[2].url, 'https://ticketnew.com/movies/hyderabad')
     await admin.post('/admin/banners', { title: 'Welcome', placement: 'login', is_active: true, sort_order: 1 }, 201)
     await admin.post('/admin/banners', { title: 'New releases', is_active: true, sort_order: 2 }, 201)
     const banners = (await guest.get('/app/bootstrap', 200)).body.banners
