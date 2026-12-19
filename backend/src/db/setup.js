@@ -649,6 +649,38 @@ const ONCE = [
       description: 'YouTube channel ids for cricket highlights in each language (en, hi, te)', is_public: false,
     })
   }],
+  ['2026-12-19-video-tiles', async () => {
+    // ALLU BABA Videos (the client's testing sheet, 19 Dec 2026): these movie tiles and these cricket tiles, in Telugu and Hindi.
+    const search = (q) => `https://www.youtube.com/results?search_query=${encodeURIComponent(q).replace(/%20/g, '+')}`
+    const language = { te: 'Telugu', hi: 'Hindi' }
+    const movies = [['Trailers', 'ట్రైలర్లు', 'ट्रेलर', 'latest {l} movie trailers'], ['Movie reviews', 'సినిమా రివ్యూలు', 'फ़िल्म रिव्यू', '{l} movie reviews'],
+      ['Movie trolls', 'సినిమా ట్రోల్స్', 'फ़िल्म ट्रोल्स', '{l} movie trolls'], ['Behind the scenes', 'బిహైండ్ ది సీన్స్', 'बिहाइंड द सीन्स', '{l} movie making behind the scenes'],
+      ['Comedy clips', 'కామెడీ క్లిప్స్', 'कॉमेडी क्लिप्स', '{l} movie comedy scenes'], ['Star interviews', 'స్టార్ ఇంటర్వ్యూలు', 'स्टार इंटरव्यू', '{l} movie star interviews'],
+      ['Dubbed movies', 'డబ్బింగ్ సినిమాలు', 'डब फ़िल्में', '{l} dubbed full movies'], ['Short films', 'షార్ట్ ఫిల్మ్‌లు', 'शॉर्ट फ़िल्में', 'latest {l} short films']]
+    const cricket = [['Recent match highlights', 'తాజా మ్యాచ్ హైలైట్స్', 'ताज़ा मैच हाइलाइट्स', 'cricket match highlights {l}'],
+      ['Cricket podcast', 'క్రికెట్ పాడ్‌కాస్ట్', 'क्रिकेट पॉडकास्ट', 'cricket podcast {l}'], ['Player interviews', 'ఆటగాళ్ల ఇంటర్వ్యూలు', 'खिलाड़ी इंटरव्यू', 'cricketer interview {l}'],
+      ['Cricket trolls', 'క్రికెట్ ట్రోల్స్', 'क्रिकेट ट्रोल्स', 'cricket trolls {l}'], ['Best catches', 'బెస్ట్ క్యాచ్‌లు', 'बेस्ट कैच', 'best catches in cricket {l}'],
+      ['IPL moments', 'ఐపీఎల్ మూమెంట్స్', 'आईपीएल मोमेंट्स', 'IPL best moments {l}'], ['Recent IPL highlights', 'తాజా ఐపీఎల్ హైలైట్స్', 'ताज़ा आईपीएल हाइलाइट्स', 'IPL highlights {l}']]
+    // Tiles the client didn't list (such as Movie songs, Trailers & teasers) are switched off, not deleted.
+    const wanted = new Set(movies.map(([title]) => title))
+    for (const old of await db.find('youtube_shortcuts', { field: { $ne: 'cricket' } })) {
+      if (!wanted.has(old.title)) await db.update('youtube_shortcuts', { id: old.id }, { $set: { is_active: false } })
+    }
+    for (const [field, list] of [['movies', movies], ['cricket', cricket]]) {
+      for (const [l, name] of Object.entries(language)) {
+        for (const [i, [title, titleTe, titleHi, q]] of list.entries()) {
+          const row = { title, title_te: titleTe, title_hi: titleHi, url: search(q.replace('{l}', name)), language: l, field, is_active: true, sort_order: i + 1 }
+          const existing = await db.one('youtube_shortcuts', { title, language: l })
+          if (existing) await db.update('youtube_shortcuts', { id: existing.id }, { $set: { field, is_active: true, sort_order: i + 1 } })
+          else await db.insert('youtube_shortcuts', row)
+        }
+      }
+    }
+  }],
+  ['2026-12-19-two-booking-sites', async () => {
+    // Book Tickets shows only BookMyShow and District (the client's testing sheet, 19 Dec 2026). The others are switched off.
+    await db.updateMany('ticket_providers', { name: { $in: ['TicketNew', 'PVR INOX'] } }, { $set: { is_active: false } })
+  }],
   ['2026-12-19-coins', async () => {
     // The client's testing sheet: a 50-coin joining bonus, coins for every post, and coins for joining with a code.
     // Admins can still change all of these in AB coins, Earning rules.

@@ -149,8 +149,8 @@ const RESOURCES = {
   },
   'youtube-shortcuts': {
     collection: 'youtube_shortcuts', permission: 'discovery', title: 'title',
-    schema: { title: text(80), title_te: opt(80), title_hi: opt(80), url: httpsUrl, language: z.enum(['te', 'hi']).nullish(), is_active: bool, sort_order: order },
-    defaults: { title_te: '', title_hi: '', language: null, is_active: true, sort_order: 0 },
+    schema: { title: text(80), title_te: opt(80), title_hi: opt(80), url: httpsUrl, language: z.enum(['te', 'hi']).nullish(), field: z.enum(['movies', 'cricket']).optional(), is_active: bool, sort_order: order },
+    defaults: { title_te: '', title_hi: '', language: null, field: 'movies', is_active: true, sort_order: 0 },
     check: (_tx, row) => assertAllowedUrl(row.url, YOUTUBE_DOMAINS, 'The YouTube link'),
   },
   'live-links': {

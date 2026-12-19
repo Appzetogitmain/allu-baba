@@ -19,6 +19,9 @@ export const gradients = {
   cricket: tile('#1971C2', '#0B2E59'),
   papers: tile('#C2410C', '#5F1E06'),
   referral: tile('#D6336C', '#6E0F33'),
+  rooms: tile('#7048E8', '#2B1773'),
+  fotd: tile('#F08C00', '#7A3A00'),
+  market: tile('#0CA678', '#04533A'),
 };
 
 export const colors = {

@@ -1191,3 +1191,11 @@
 .highlight-head { display: flex; flex-direction: row; align-items: center; gap: 8px; }
 .club-switches { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; padding-top: 4px; }
 .cat-actions { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; }
+.tile-top { display: flex; flex-direction: row; align-items: center; justify-content: space-between; width: 100%; }
+.site-section { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; }
+.site-head { display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 0 16px; text-align: left; }
+.poster-title { display: block; width: 112px; font-size: 12px; line-height: 16px; font-weight: 700; margin-top: 4px; }
+.movie-head { display: flex; flex-direction: column; gap: 10px; padding-bottom: 4px; }
+.tile-rooms { background: linear-gradient(135deg, #7048E8, #2B1773); }
+.tile-fotd { background: linear-gradient(135deg, #F08C00, #7A3A00); }
+.tile-market { background: linear-gradient(135deg, #0CA678, #04533A); }

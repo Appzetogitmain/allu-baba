@@ -6,8 +6,7 @@ import PagedList from '../components/PagedList';
 import PostCard from '../components/PostCard';
 import { BrandIcon } from '../components/brand';
 import { Pressy, Wiggle } from '../components/motion';
-import {
-  Art,
+import { Empty, MiniSwitch, Art,
   Avatar,
   Button,
   Choices,
@@ -23,6 +22,7 @@ import {
   Ticket,
   Txt,
 } from '../components/ui';
+import { MatchCard, useCricket } from './CricketScreen';
 import { useApp } from '../context/AppContext';
 import {
   useAction,
@@ -33,7 +33,6 @@ import {
 } from '../hooks';
 import { api } from '../lib/api';
 import { openLink } from '../lib/links';
-import { useOpenLive } from '../lib/live';
 import { youtubeId, youtubeThumb } from '../lib/video';
 import { colors, posterColors } from '../theme';
 import { useDelayed } from './FeedScreens';
@@ -304,49 +303,51 @@ export function TicketsScreen() {
 }
 
 /** The film languages members can filter movies by. */
-const MOVIE_LANGUAGES = ['te', 'hi', 'ta', 'ml', 'kn', 'en'];
 
-export function MoviesScreen() {
+/** Upcoming and scheduled matches, for Movies / Matches switched to cricket. */
+function MatchesList() {
   const { t } = useApp();
-  const [text, setText] = useState('');
-  const [status, setStatus] = useState('');
-  const [movieLanguage, setMovieLanguage] = useState('');
-  const statuses = [
-    'in_cinemas',
-    'upcoming',
-    'announced',
-    'released',
-    'postponed',
-  ];
+  const result = useCricket();
+  const upcoming = (result.data?.matches ?? []).filter(m => !m.started);
   return (
-    <PagedList
-      result={usePaged('/movies', { q: useDelayed(text.trim()), status, language: movieLanguage })}
-      empty={t('movies.empty')}
-      header={
-        <SearchHeader
-          text={text}
-          setText={setText}
-          placeholder={t('movies.search')}
-        >
-          <Choices
-            scroll
-            optional
-            options={MOVIE_LANGUAGES.map(id => ({ id, name: t(`movies.lang.${id}`) }))}
-            value={movieLanguage}
-            onChange={setMovieLanguage}
-          />
-          <Choices
-            scroll
-            optional
-            options={statuses.map(id => ({ id, name: t(`status.${id}`) }))}
-            value={status}
-            onChange={setStatus}
-          />
-        </SearchHeader>
-      }
-      renderItem={({ item }) => <MovieRow movie={item} />}
-    />
+    <View style={s.matches}>
+      {upcoming.length === 0 ? <Empty text={t('cricket.noMatches')} /> : upcoming.map(match => <MatchCard key={match.id} match={match} wide />)}
+    </View>
   );
+}
+
+/**
+ * Movies and Matches (the client's testing sheet, 19 Dec 2026): a Movies / Cricket switch and a Telugu / Hindi switch,
+ * then Coming soon, Released or OTT. No search, and only films that have a picture. Cricket shows the upcoming matches.
+ */
+export function MoviesScreen() {
+  const { t, language: appLanguage } = useApp();
+  const [field, setField] = useState('movies');
+  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te');
+  const [show, setShow] = useState('coming');
+  const switches = (
+    <View style={s.movieHead}>
+      <View style={s.switches}>
+        <MiniSwitch label={t('switch.field')} options={[['movies', t('home.movies')], ['cricket', t('home.cricket')]]} value={field} onChange={setField} />
+        {field === 'movies' && (
+          <MiniSwitch label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]} value={language} onChange={setLanguage} />
+        )}
+      </View>
+      {field === 'movies' && (
+        <Choices options={['coming', 'released', 'ott'].map(id => ({ id, name: t(`movies.show.${id}`) }))} value={show} onChange={setShow} />
+      )}
+    </View>
+  );
+  const result = usePaged('/movies', { language, show, with_poster: 'true' }, { enabled: field === 'movies' });
+  if (field === 'cricket') {
+    return (
+      <ScrollView>
+        {switches}
+        <MatchesList />
+      </ScrollView>
+    );
+  }
+  return <PagedList result={result} empty={t('movies.empty')} header={switches} renderItem={({ item }) => <MovieRow movie={item} />} />;
 }
 
 function FollowButton({ type, item, refresh }) {
@@ -1013,51 +1014,52 @@ export function NewsItemScreen() {
   );
 }
 
-const LIVE = {
-  tv: ['watch.tv', 'tv'],
-  ott: ['watch.ott', 'clapperboard'],
-  fm: ['watch.fm', 'radio'],
-};
+// An icon for each tile, by its topic.
+const TILE_ICONS = [
+  [/trailer/i, 'clapperboard'], [/review/i, 'star'], [/troll|comedy/i, 'laugh'], [/behind/i, 'camera'], [/interview/i, 'mic'],
+  [/dubbed/i, 'languages'], [/short film/i, 'film'], [/podcast/i, 'podcast'], [/catch/i, 'hand'], [/ipl/i, 'trophy'], [/highlight/i, 'tv'],
+];
+const tileIcon = title => TILE_ICONS.find(([re]) => re.test(title))?.[1] ?? 'circle-play';
 
-/** YouTube shortcuts, then the free live TV, OTT and FM links the client supplies. Everything opens outside the app. */
+/**
+ * ALLU BABA Videos (the client's testing sheet, 19 Dec 2026): a Movies / Cricket switch and a Telugu / Hindi switch,
+ * then tiles that open YouTube on each topic. Live TV, free OTT and radio have their own places, so they're not here.
+ */
 export function WatchScreen() {
-  const { t, pick, language } = useApp();
-  const openLive = useOpenLive();
+  const { t, pick, language: appLanguage } = useApp();
   const navigation = useNavigation();
-  const shortcuts = useGet(`/youtube/shortcuts?language=${language}`);
-  const videos = (useGet(`/youtube/videos?limit=10&language=${language === 'hi' ? 'hi' : 'te'}`).data?.items ?? []).filter(v => youtubeId(v.url));
-  const live = useGet('/live-links').data?.items ?? [];
+  const [field, setField] = useState('movies');
+  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te');
+  const shortcuts = useGet(`/youtube/shortcuts?language=${language}&field=${field}`);
+  const videos = (useGet(`/youtube/videos?limit=10&language=${language}`, { enabled: field === 'movies' }).data?.items ?? []).filter(v => youtubeId(v.url));
   return (
     <Page result={shortcuts}>
-      <Txt color={colors.muted}>{t('watch.note')}</Txt>
-      {shortcuts.data?.items.length > 0 && (
-        <Section title={t('watch.youtube')}>
-          <View style={s.shortcuts}>
-            {shortcuts.data.items.map((item, index) => {
-              const [background, text] =
-                posterColors[1 + (index % (posterColors.length - 1))];
-              return (
-                <Pressy
-                  key={item.id}
-                  accessibilityRole="link"
-                  onPress={() => openLink(item.url, t('error.link'))}
-                  style={({ pressed }) => [
-                    s.shortcut,
-                    { backgroundColor: background },
-                    pressed && s.dim,
-                  ]}
-                >
-                  <BrandIcon name="youtube" size={34} />
-                  <Txt kind="heading" color={text}>
-                    {pick(item, 'title')}
-                  </Txt>
-                </Pressy>
-              );
-            })}
-          </View>
-        </Section>
-      )}
-      {videos.length > 0 && (
+      <View style={s.switches}>
+        <MiniSwitch label={t('switch.field')} options={[['movies', t('home.movies')], ['cricket', t('home.cricket')]]} value={field} onChange={setField} />
+        <MiniSwitch label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]} value={language} onChange={setLanguage} />
+      </View>
+      <View style={s.shortcuts}>
+        {(shortcuts.data?.items ?? []).map((item, index) => {
+          const [background, text] = posterColors[1 + (index % (posterColors.length - 1))];
+          return (
+            <Pressy
+              key={item.id}
+              accessibilityRole="link"
+              onPress={() => openLink(item.url, t('error.link'))}
+              style={({ pressed }) => [s.shortcut, { backgroundColor: background }, pressed && s.dim]}
+            >
+              <View style={s.tileTop}>
+                <Icon name={tileIcon(item.title)} size={26} color={text} />
+                <BrandIcon name="youtube" size={22} />
+              </View>
+              <Txt kind="label" color={text} numberOfLines={2}>
+                {pick(item, 'title')}
+              </Txt>
+            </Pressy>
+          );
+        })}
+      </View>
+      {field === 'movies' && videos.length > 0 && (
         <Section title={t('watch.videos')}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.videoRow}>
             {videos.map(video => (
@@ -1080,44 +1082,16 @@ export function WatchScreen() {
           </ScrollView>
         </Section>
       )}
-      {Object.entries(LIVE).map(([kind, [title, icon]]) => {
-        // Only channels with a working link, each with its own logo.
-        const items = live.filter(item => item.kind === kind && (item.url || item.stream_url));
-        if (!items.length) return null;
-        return (
-          <Section key={kind} title={t(title)}>
-            {items.map(item => (
-              <Pressy
-                key={item.id}
-                accessibilityRole="link"
-                onPress={() => openLive(item)}
-                style={({ pressed }) => [s.watch, pressed && s.dim]}
-              >
-                <View style={s.liveIcon}>
-                  {item.logo_url ? <Avatar person={{ display_name: item.name, avatar_url: item.logo_url }} size={40} /> : <Icon name={icon} color={colors.accent} />}
-                </View>
-                <View style={s.flex}>
-                  <Txt kind="label">{item.name}</Txt>
-                  {item.description ? (
-                    <Txt kind="small" color={colors.muted}>
-                      {item.description}
-                    </Txt>
-                  ) : null}
-                </View>
-                <Icon name="external-link" size={18} color={colors.muted} />
-              </Pressy>
-            ))}
-          </Section>
-        );
-      })}
-      {!shortcuts.data?.items.length && !live.length && (
-        <Txt color={colors.muted}>{t('watch.empty')}</Txt>
-      )}
+      {shortcuts.data?.items.length === 0 && <Txt color={colors.muted}>{t('watch.empty')}</Txt>}
     </Page>
   );
 }
 
 const s = StyleSheet.create({
+  movieHead: { padding: 16, paddingBottom: 4, gap: 10 },
+  matches: { padding: 16, gap: 12 },
+  switches: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tileTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   ottGrid: { gap: 10, paddingHorizontal: 16 },
   flex: { flex: 1 },
   dim: { opacity: 0.6 },

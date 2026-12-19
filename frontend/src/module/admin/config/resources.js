@@ -97,10 +97,11 @@ export const RESOURCES = {
       { name: 'permission_note', label: 'Permission to use the feed', type: 'textarea', max: 500, hint: 'Needed before you can import headlines.' }, { ...active, label: 'Approved for use' }],
   },
   'youtube-shortcuts': {
-    title: 'YouTube shortcuts', one: 'shortcut', description: 'The Movie Videos tiles, such as “Trailers & teasers”. Each opens YouTube. Members see the tiles for their language: Telugu tiles for Telugu and English, Hindi tiles for Hindi.',
+    title: 'YouTube shortcuts', one: 'shortcut', description: 'The ALLU BABA Videos tiles, such as “Trailers” or “Best catches”. Each opens YouTube. Members see the tiles for their language: Telugu tiles for Telugu and English, Hindi tiles for Hindi.',
     columns: [c('title', 'Title'), c('language', 'Language', 'label'), c('url', 'Link'), c('sort_order', 'Position', 'number'), live],
     fields: [{ ...title, max: 80 }, { ...titleTe, max: 80 }, { name: 'title_hi', label: 'Title in Hindi', max: 80 },
       { name: 'language', label: 'Shown to', type: 'select', nullable: true, options: [{ id: 'te', name: 'Telugu and English readers' }, { id: 'hi', name: 'Hindi readers' }], hint: 'Leave empty to show it to everyone.' },
+      { name: 'field', label: 'Movies or cricket', type: 'select', initial: 'movies', options: [{ id: 'movies', name: 'Movies' }, { id: 'cricket', name: 'Cricket' }], hint: 'Which side of ALLU BABA Videos it shows on.' },
       link('url', 'YouTube link', { hint: 'A youtube.com or youtu.be link, such as a playlist or search.' }), order, active],
   },
   'live-links': {

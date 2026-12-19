@@ -8,7 +8,7 @@ import BannerSlider from '../components/BannerSlider';
 import LogoGrid from '../components/LogoGrid';
 import PagedList from '../components/PagedList';
 import { compact } from '../components/PostCard';
-import { Art, Avatar, Empty, Icon, Loading, MenuItem, MiniSwitch, Page, Problem, TextTabs, Txt } from '../components/ui';
+import { Art, Avatar, Empty, Icon, Loading, MiniSwitch, Page, Problem, TextTabs, Txt } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { useAction, useFormat, useGet, useMemberOnly, usePaged, usePlanOnly } from '../hooks';
 import { api } from '../lib/api';
@@ -78,6 +78,9 @@ export function DiscoverScreen() {
     ['ott', 'tv-minimal-play', 'OttPlatforms', go('Ott')],
     ['jobs', 'briefcase-business', 'Jobs', go('Jobs')],
     ['cricket', 'trophy', 'Cricket', go('Cricket'), true],
+    // Meeting rooms and Fan of the Day have their own tiles (the client's testing sheet, 19 Dec 2026).
+    ...(settings.rooms_enabled ? [['rooms', 'mic', 'Rooms', go('Rooms')]] : []),
+    ['fotd', 'star', 'FanOfTheDay', go('FanOfTheDay')],
     ['membership', 'crown', 'Membership', go('Membership')],
     ['referral', 'gift', 'Referral', go('Points')],
   ];
@@ -112,15 +115,6 @@ export function DiscoverScreen() {
             onPress={onPress}
           />
         ))}
-      </View>
-      <View style={s.more}>
-        <Txt kind="heading" style={s.moreTitle}>
-          {t('discover.more')}
-        </Txt>
-        <MenuItem icon="map-pin" title={t('nearby.title')} detail={t('nearby.hint')} onPress={go('Nearby')} />
-        {settings.rooms_enabled ? <MenuItem icon="mic" title={t('room.title')} detail={t('room.hint')} onPress={go('Rooms')} /> : null}
-        <MenuItem icon="trophy" title={t('discover.FanOfTheDay')} detail={t('discover.FanOfTheDayHint')} onPress={go('FanOfTheDay')} />
-        <MenuItem icon="newspaper" title={t('discover.News')} detail={t('discover.NewsHint')} onPress={go('News')} />
       </View>
     </Page>
   );
@@ -271,17 +265,10 @@ export function NewspaperScreen() {
   );
 }
 
-// The client wants a poster tap to go straight to booking: the link for the chosen city first, BookMyShow before
-// other sites, and the movie page only when there is no link at all.
-const bookingLink = (movie, city) => {
-  const score = (l) => (city && l.city === city ? 2 : l.city ? -1 : 0) + (/bookmyshow/i.test(l.provider) ? 1 : 0);
-  return [...(movie.ticket_links ?? [])].sort((a, b) => score(b) - score(a))[0]?.url;
-};
 
-/** Book Tickets: popular movies, then the booking apps for your city. Booking happens on their own sites. */
+/** Book Tickets: BookMyShow and District, each with the films the team added for it. Booking happens on their own sites. */
 export function BookTicketsScreen() {
   const { t, pick, user, ready } = useApp();
-  const navigation = useNavigation();
   const [city, setCity] = useState(ready && user.city ? user.city : '');
   const cities = useGet('/tickets/cities').data?.items ?? [];
   const movies = useGet(`/tickets?limit=20${city ? `&city=${encodeURIComponent(city)}` : ''}`);
@@ -304,42 +291,16 @@ export function BookTicketsScreen() {
           ))}
         </ScrollView>
       )}
-      <View style={s.sectionHead}>
-        <Txt kind="heading" style={s.flex}>
-          {t('tickets.popular')}
-        </Txt>
-        <Pressy accessibilityRole="button" onPress={() => navigation.navigate('Movies')} style={s.viewAll}>
-          <Txt kind="small" color={colors.accent} style={s.bold}>
-            {t('home.viewAll')}
-          </Txt>
-          <Icon name="arrow-right" size={16} color={colors.accent} />
-        </Pressy>
-      </View>
-      {movies.isPending ? (
-        <Loading />
-      ) : (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.posters}>
-          {(movies.data?.items ?? []).map((movie, i) => (
-            <FadeIn key={movie.id} index={i}>
-              <Pressy accessibilityRole="button" onPress={() => {
-                const url = bookingLink(movie, city);
-                if (url) openLink(url, t('error.link'));
-                else navigation.navigate('Movie', { id: movie.id });
-              }} style={s.poster}>
-                <Art url={movie.poster_url} title={pick(movie, 'title')} seed={movie.id} style={s.posterArt} />
-              </Pressy>
-            </FadeIn>
-          ))}
-          {movies.data?.items?.length === 0 && <Txt color={colors.muted}>{t('tickets.empty')}</Txt>}
-        </ScrollView>
-      )}
-      <View style={s.sectionHead}>
-        <Txt kind="heading">{t('tickets.sites')}</Txt>
-      </View>
-      <View style={s.providers}>
-        {providers.map((p, i) => (
-          <FadeIn key={p.id} index={i}>
-            <Pressy accessibilityRole="link" disabled={!p.url} onPress={() => openLink(p.url, t('error.link'))} scaleTo={0.98} style={s.provider}>
+      {/* One section for each booking site, with its logo, and the films the team added for it (the client's testing
+          sheet, 19 Dec 2026). Tapping a film opens it on that site. */}
+      {movies.isPending && <Loading />}
+      {providers.map(p => {
+        const films = (movies.data?.items ?? [])
+          .map(movie => ({ movie, link: (movie.ticket_links ?? []).find(l => l.provider === p.name && (!city || !l.city || l.city.toLowerCase() === city.toLowerCase())) }))
+          .filter(x => x.link);
+        return (
+          <View key={p.id} style={s.siteSection}>
+            <Pressy accessibilityRole="link" disabled={!p.url} onPress={() => openLink(p.url, t('error.link'))} style={s.siteHead}>
               <View style={s.providerLogo}>
                 {p.logo_url ? (
                   <Image source={{ uri: p.logo_url }} style={s.providerImage} />
@@ -349,19 +310,32 @@ export function BookTicketsScreen() {
                   </Txt>
                 )}
               </View>
-              <View style={s.flex}>
-                <Txt kind="label" color={colors.cream}>
-                  {p.name}
-                </Txt>
-                <Txt kind="small" color={colors.muted} numberOfLines={2}>
-                  {p.description}
-                </Txt>
-              </View>
+              <Txt kind="heading" style={s.flex}>
+                {p.name}
+              </Txt>
               <Icon name="external-link" size={18} color={colors.accent} />
             </Pressy>
-          </FadeIn>
-        ))}
-      </View>
+            {films.length ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.posters}>
+                {films.map(({ movie, link }, i) => (
+                  <FadeIn key={movie.id} index={i}>
+                    <Pressy accessibilityRole="link" accessibilityLabel={`${pick(movie, 'title')}, ${p.name}`} onPress={() => openLink(link.url, t('error.link'))} style={s.poster}>
+                      <Art url={movie.poster_url} title={pick(movie, 'title')} seed={movie.id} style={s.posterArt} />
+                    </Pressy>
+                    <Txt style={s.posterTitle} color={colors.cream} numberOfLines={2}>
+                      {pick(movie, 'title')}
+                    </Txt>
+                  </FadeIn>
+                ))}
+              </ScrollView>
+            ) : (
+              <Txt kind="small" color={colors.muted} style={s.padded}>
+                {t('tickets.noFilms', { name: p.name })}
+              </Txt>
+            )}
+          </View>
+        );
+      })}
       <Txt kind="small" color={colors.muted} style={s.note}>
         {t('tickets.note')}
       </Txt>
@@ -606,6 +580,10 @@ const s = StyleSheet.create({
   sectionHead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
   viewAll: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 },
   posters: { gap: 10, paddingHorizontal: 12 },
+  siteSection: { gap: 8, paddingTop: 12 },
+  siteHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 },
+  posterTitle: { width: 112, fontSize: 12, lineHeight: 16, fontWeight: '700', marginTop: 4 },
+  padded: { paddingHorizontal: 16 },
   clubSwitches: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 4 },
   catActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   poster: { borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: colors.border },

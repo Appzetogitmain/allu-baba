@@ -89,9 +89,19 @@ const newestFirst = (match) => [
 
 c.get('/movies', {
   summary: 'Search movies', paginated: true,
-  query: search.extend({ language: text(5, 0).optional(), status: z.enum(['announced', 'upcoming', 'in_cinemas', 'released', 'postponed']).optional() }),
+  query: search.extend({
+    language: text(5, 0).optional(), status: z.enum(['announced', 'upcoming', 'in_cinemas', 'released', 'postponed']).optional(),
+    // The client's testing sheet (19 Dec 2026): Coming soon, Released or on OTT, and only films with a picture.
+    show: z.enum(['coming', 'released', 'ott']).optional(), with_poster: z.enum(['true']).optional(),
+  }),
 }, async ({ user, query }) => {
   const match = { is_active: true, ...where({ language: query.language, release_status: query.status }), ...named(query.q, 'title', 'title_te') }
+  const and = []
+  if (query.show === 'coming') and.push({ release_status: { $in: ['announced', 'upcoming', 'postponed'] } })
+  if (query.show === 'released') and.push({ release_status: { $in: ['released', 'in_cinemas'] } })
+  if (query.show === 'ott') and.push({ id: { $in: await db.distinct('ott_releases', 'movie_id', { is_active: true, status: 'released', movie_id: { $ne: null } }) } })
+  if (query.with_poster) and.push({ $or: [{ poster_media_id: { $ne: null } }, { poster_path: { $nin: [null, ''] } }] })
+  if (and.length) match.$and = and
   return paginatePipeline('movies', newestFirst(match), query, {
     map: async (rows) => { const f = await followed(user?.id, 'movie', rows.map((m) => m.id)); return rows.map((m) => toMovie(m, { following: f.has(m.id) })) },
   })
@@ -249,13 +259,15 @@ y.get('/youtube/videos', { summary: 'Official YouTube videos that are still avai
 
 y.get('/youtube/shortcuts', {
   summary: 'Tiles that open YouTube on a topic, such as the latest trailers. With language, the tiles for that language (Telugu for English), plus tiles for every language.',
-  query: z.object({ language: z.enum(['en', 'te', 'hi']).optional() }),
+  query: z.object({ language: z.enum(['en', 'te', 'hi']).optional(), field: z.enum(['movies', 'cricket']).optional() }),
 }, async ({ query }) => {
-  const rows = (await db.find('youtube_shortcuts', { is_active: true }, { sort: { sort_order: 1, title: 1 } })).filter((s) => urlAllowed(s.url, YOUTUBE_DOMAINS))
+  // Movies or cricket tiles (ALLU BABA Videos, the client's testing sheet of 19 Dec 2026). Tiles from before are movies.
+  const kind = query.field === 'cricket' ? { field: 'cricket' } : { field: { $ne: 'cricket' } }
+  const rows = (await db.find('youtube_shortcuts', { is_active: true, ...kind }, { sort: { sort_order: 1, title: 1 } })).filter((s) => urlAllowed(s.url, YOUTUBE_DOMAINS))
   // The client's notes: YouTube links follow the member's language. English readers get the Telugu tiles.
   const wanted = query.language === 'hi' ? 'hi' : query.language ? 'te' : null
   const mine = wanted ? rows.filter((s) => !s.language || s.language === wanted) : rows
-  return { items: (mine.length ? mine : rows).map((s) => ({ id: s.id, title: s.title, title_te: s.title_te, title_hi: s.title_hi ?? '', url: s.url, language: s.language ?? null })) }
+  return { items: (mine.length ? mine : rows).map((s) => ({ id: s.id, title: s.title, title_te: s.title_te, title_hi: s.title_hi ?? '', url: s.url, language: s.language ?? null, field: s.field ?? 'movies' })) }
 })
 
 const live = api('live')

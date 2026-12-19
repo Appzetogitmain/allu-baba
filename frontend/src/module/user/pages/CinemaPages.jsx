@@ -9,8 +9,8 @@ import PagedList from '../components/PagedList'
 import PostCard from '../components/PostCard'
 import { BrandIcon } from '../components/brand'
 import { LinkButton } from '../components/shared'
-import { liveTarget } from '../utils'
-import { Avatar, Art, Button, Choices, Field, Icon, MenuItem, Notice, Page, Poster, Press, Row, Section, Status, Ticket, Txt } from '../components/ui'
+import { Empty, MiniSwitch, Avatar, Art, Button, Choices, Field, Icon, MenuItem, Notice, Page, Poster, Press, Row, Section, Status, Ticket, Txt } from '../components/ui'
+import { MatchCard } from './CricketPage'
 import { useApp } from '../context/appContext'
 import { useAction, useDelayed, useFormat, useGet, useLanguages, useMemberOnly, usePaged } from '../hooks'
 
@@ -139,24 +139,36 @@ export function TicketsPage() {
   )
 }
 
-/** The film languages members can filter movies by. */
-const MOVIE_LANGUAGES = ['te', 'hi', 'ta', 'ml', 'kn', 'en']
-
+/**
+ * Movies and Matches (the client's testing sheet, 19 Dec 2026): a Movies / Cricket switch and a Telugu / Hindi switch,
+ * then Coming soon, Released or OTT. No search, and only films that have a picture. Cricket shows the upcoming matches.
+ */
 export function MoviesPage() {
-  const { t } = useApp()
-  const [text, setText] = useState('')
-  const [status, setStatus] = useState('')
-  const [movieLanguage, setMovieLanguage] = useState('')
-  const statuses = ['in_cinemas', 'upcoming', 'announced', 'released', 'postponed']
-  return (
-    <PagedList grid result={usePaged('/movies', { q: useDelayed(text.trim()), status, language: movieLanguage })} empty={t('movies.empty')} renderItem={(movie) => <MovieRow movie={movie} />}
-      header={
-        <SearchHeader text={text} setText={setText} placeholder={t('movies.search')}>
-          <Choices scroll optional options={MOVIE_LANGUAGES.map((id) => ({ id, name: t(`movies.lang.${id}`) }))} value={movieLanguage} onChange={setMovieLanguage} />
-          <Choices scroll optional options={statuses.map((id) => ({ id, name: t(`status.${id}`) }))} value={status} onChange={setStatus} />
-        </SearchHeader>
-      } />
+  const { t, language: appLanguage } = useApp()
+  const [field, setField] = useState('movies')
+  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te')
+  const [show, setShow] = useState('coming')
+  const result = usePaged('/movies', { language, show, with_poster: 'true' }, { enabled: field === 'movies' })
+  const cricket = useGet('/cricket', { enabled: field === 'cricket' })
+  const switches = (
+    <div className="movie-head">
+      <div className="club-switches">
+        <MiniSwitch label={t('switch.field')} options={[['movies', t('home.movies')], ['cricket', t('home.cricket')]]} value={field} onChange={setField} />
+        {field === 'movies' && <MiniSwitch label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]} value={language} onChange={setLanguage} />}
+      </div>
+      {field === 'movies' && <Choices options={['coming', 'released', 'ott'].map((id) => ({ id, name: t(`movies.show.${id}`) }))} value={show} onChange={setShow} />}
+    </div>
   )
+  if (field === 'cricket') {
+    const upcoming = (cricket.data?.matches ?? []).filter((m) => !m.started)
+    return (
+      <Page>
+        {switches}
+        {upcoming.length === 0 ? <Empty text={t('cricket.noMatches')} /> : upcoming.map((match) => <MatchCard key={match.id} match={match} wide />)}
+      </Page>
+    )
+  }
+  return <PagedList grid result={result} empty={t('movies.empty')} renderItem={(movie) => <MovieRow movie={movie} />} header={switches} />
 }
 
 function FollowButton({ type, item, refresh }) {
@@ -494,34 +506,42 @@ export function NewsItemPage() {
   )
 }
 
-const LIVE = { tv: ['watch.tv', 'tv'], ott: ['watch.ott', 'clapperboard'], fm: ['watch.fm', 'radio'] }
+// An icon for each tile, by its topic.
+const TILE_ICONS = [
+  [/trailer/i, 'clapperboard'], [/review/i, 'star'], [/troll|comedy/i, 'laugh'], [/behind/i, 'camera'], [/interview/i, 'mic'],
+  [/dubbed/i, 'languages'], [/short film/i, 'film'], [/podcast/i, 'podcast'], [/catch/i, 'hand'], [/ipl/i, 'trophy'], [/highlight/i, 'tv'],
+]
+const tileIcon = (title) => TILE_ICONS.find(([re]) => re.test(title))?.[1] ?? 'circle-play'
 
-/** YouTube shortcuts, then the free live TV, OTT and FM links the client supplies. Everything opens outside ALLU BABA. */
+/**
+ * ALLU BABA Videos (the client's testing sheet, 19 Dec 2026): a Movies / Cricket switch and a Telugu / Hindi switch,
+ * then tiles that open YouTube on each topic. Matches WatchScreen in the app.
+ */
 export function WatchPage() {
-  const { t, pick, language } = useApp()
+  const { t, pick, language: appLanguage } = useApp()
   const navigate = useNavigate()
-  const shortcuts = useGet(`/youtube/shortcuts?language=${language}`)
-  const videos = (useGet(`/youtube/videos?limit=10&language=${language === 'hi' ? 'hi' : 'te'}`).data?.items ?? []).filter((v) => youtubeId(v.url))
-  const live = useGet('/live-links').data?.items ?? []
+  const [field, setField] = useState('movies')
+  const [language, setLanguage] = useState(appLanguage === 'hi' ? 'hi' : 'te')
+  const shortcuts = useGet(`/youtube/shortcuts?language=${language}&field=${field}`)
+  const videos = (useGet(`/youtube/videos?limit=10&language=${language}`, { enabled: field === 'movies' }).data?.items ?? []).filter((v) => youtubeId(v.url))
   return (
     <Page result={shortcuts}>
-      <Txt color="muted">{t('watch.note')}</Txt>
-      {shortcuts.data?.items.length > 0 && (
-        <Section title={t('watch.youtube')}>
-          <div className="shortcuts">
-            {shortcuts.data.items.map((item, index) => {
-              const [background, text] = posterColors[1 + (index % (posterColors.length - 1))]
-              return (
-                <Press key={item.id} href={item.url} className="shortcut" style={{ background, color: text }}>
-                  <BrandIcon name="youtube" size={34} />
-                  <Txt kind="heading" style={{ color: text }}>{pick(item, 'title')}</Txt>
-                </Press>
-              )
-            })}
-          </div>
-        </Section>
-      )}
-      {videos.length > 0 && (
+      <div className="club-switches">
+        <MiniSwitch label={t('switch.field')} options={[['movies', t('home.movies')], ['cricket', t('home.cricket')]]} value={field} onChange={setField} />
+        <MiniSwitch label={t('switch.language')} options={[['te', t('switch.telugu')], ['hi', t('switch.hindi')]]} value={language} onChange={setLanguage} />
+      </div>
+      <div className="shortcuts">
+        {(shortcuts.data?.items ?? []).map((item, index) => {
+          const [background, text] = posterColors[1 + (index % (posterColors.length - 1))]
+          return (
+            <Press key={item.id} href={item.url} className="shortcut" style={{ background, color: text }}>
+              <span className="tile-top"><Icon name={tileIcon(item.title)} size={26} /><BrandIcon name="youtube" size={22} /></span>
+              <Txt kind="label" lines={2} style={{ color: text }}>{pick(item, 'title')}</Txt>
+            </Press>
+          )
+        })}
+      </div>
+      {field === 'movies' && videos.length > 0 && (
         <Section title={t('watch.videos')}>
           <div className="video-strip">
             {videos.map((video) => (
@@ -533,28 +553,7 @@ export function WatchPage() {
           </div>
         </Section>
       )}
-      {Object.entries(LIVE).map(([kind, [title, icon]]) => {
-        // Only channels with a working link, each with its own logo.
-        const items = live.filter((item) => item.kind === kind && (item.url || item.stream_url))
-        if (!items.length) return null
-        return (
-          <Section key={kind} title={t(title)}>
-            <div className="live-list">
-              {items.map((item) => (
-                <Press key={item.id} {...liveTarget(item)} className="watch">
-                  {item.logo_url ? <Avatar person={{ display_name: item.name, avatar_url: item.logo_url }} size={40} /> : <span className="live-icon"><Icon name={icon} color="accent" /></span>}
-                  <span className="flex">
-                    <Txt kind="label">{item.name}</Txt>
-                    {item.description ? <Txt kind="small" color="muted">{item.description}</Txt> : null}
-                  </span>
-                  <Icon name="external-link" size={18} color="muted" />
-                </Press>
-              ))}
-            </div>
-          </Section>
-        )
-      })}
-      {!shortcuts.data?.items.length && !live.length && <Txt color="muted">{t('watch.empty')}</Txt>}
+      {shortcuts.data?.items.length === 0 && <Txt color="muted">{t('watch.empty')}</Txt>}
     </Page>
   )
 }

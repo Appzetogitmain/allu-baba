@@ -6,7 +6,7 @@ import BannerSlider from '../components/BannerSlider'
 import LogoGrid from '../components/LogoGrid'
 import PagedList from '../components/PagedList'
 import ChannelGrid from '../components/ChannelGrid'
-import { Art, Avatar, Empty, Icon, Loading, MenuItem, MiniSwitch, Page, Press, Problem, TextTabs, Txt } from '../components/ui'
+import { Art, Avatar, Empty, Icon, Loading, MiniSwitch, Page, Press, Problem, TextTabs, Txt } from '../components/ui'
 import { useApp } from '../context/appContext'
 import { useAction, useDelayed, useFormat, useGet, useMemberOnly, usePaged, usePlanOnly } from '../hooks'
 import { compact, groupName, inLanguage } from '../utils'
@@ -35,6 +35,8 @@ export function DiscoverPage() {
     ['tv', 'tv', 'LiveTv', '/live/tv', true], ['radio', 'radio', 'LiveRadio', '/live/fm', true], ['news', 'newspaper', 'LiveNews', '/live/news'],
     ['movienews', 'file-text', 'MovieNews', '/movie-news'], ['papers', 'newspaper', 'Papers', '/papers'], ['videos', 'clapperboard', 'MovieVideos', '/watch'], ['movies', 'film', 'Movies', '/movies'],
     ['ott', 'tv-minimal-play', 'OttPlatforms', '/ott'], ['jobs', 'briefcase-business', 'Jobs', '/jobs'], ['cricket', 'trophy', 'Cricket', '/cricket', true],
+    // Meeting rooms and Fan of the Day have their own tiles (the client's testing sheet, 19 Dec 2026).
+    ...(settings.rooms_enabled ? [['rooms', 'mic', 'Rooms', '/rooms']] : []), ['fotd', 'star', 'FanOfTheDay', '/fan-of-the-day'],
     ['membership', 'crown', 'Membership', '/membership'], ['referral', 'gift', 'Referral', '/points'],
   ]
   return (
@@ -51,13 +53,6 @@ export function DiscoverPage() {
         {tiles.map(([tone, icon, key, to, live]) => (
           <Tile key={key} tone={tone} icon={icon} live={live} to={to} title={t(`discover.${key}`)} hint={t(`discover.${key}Hint`)} />
         ))}
-      </div>
-      <div className="discover-more">
-        <Txt kind="heading" as="h2" className="padded-x">{t('discover.more')}</Txt>
-        <MenuItem icon="map-pin" title={t('nearby.title')} detail={t('nearby.hint')} to="/nearby" />
-        {settings.rooms_enabled ? <MenuItem icon="mic" title={t('room.title')} detail={t('room.hint')} to="/rooms" /> : null}
-        <MenuItem icon="trophy" title={t('discover.FanOfTheDay')} detail={t('discover.FanOfTheDayHint')} to="/fan-of-the-day" />
-        <MenuItem icon="newspaper" title={t('discover.News')} detail={t('discover.NewsHint')} to="/news" />
       </div>
     </Page>
   )
@@ -162,11 +157,6 @@ export function NewspaperPage() {
 }
 
 // The client wants a poster tap to go straight to booking: the link for the chosen city first, BookMyShow before
-// other sites, and the movie page only when there is no link at all.
-const bookingLink = (movie, city) => {
-  const score = (l) => (city && l.city === city ? 2 : l.city ? -1 : 0) + (/bookmyshow/i.test(l.provider) ? 1 : 0)
-  return [...(movie.ticket_links ?? [])].sort((a, b) => score(b) - score(a))[0]?.url
-}
 
 /** Book Tickets: popular movies, then the booking apps for your city. Booking happens on their own sites. */
 export function BookTicketsPage() {
@@ -189,28 +179,33 @@ export function BookTicketsPage() {
           {allCities.map((c) => <Pill key={c} on={c === city} icon="map-pin" title={c} onClick={() => setCity(c)} />)}
         </div>
       )}
-      <div className="section-head">
-        <Txt kind="heading" as="h2" className="flex">{t('tickets.popular')}</Txt>
-        <Press to="/movies" className="view-all"><Txt kind="small" color="accent" className="bold">{t('home.viewAll')}</Txt><Icon name="arrow-right" size={16} color="accent" /></Press>
-      </div>
-      {movies.isPending ? <Loading /> : (
-        <div className="poster-row">
-          {(movies.data?.items ?? []).map((movie) => (
-            <Press key={movie.id} {...(bookingLink(movie, city) ? { href: bookingLink(movie, city) } : { to: `/movies/${movie.id}` })} className="poster-card"><Art url={movie.poster_url} title={pick(movie, 'title')} seed={movie.id} className="poster-art" /></Press>
-          ))}
-          {movies.data?.items?.length === 0 && <Txt color="muted">{t('tickets.empty')}</Txt>}
-        </div>
-      )}
-      <div className="section-head"><Txt kind="heading" as="h2">{t('tickets.sites')}</Txt></div>
-      <div className="providers">
-        {providers.map((p) => (
-          <Press key={p.id} href={p.url ?? undefined} disabled={!p.url} className="provider">
-            <span className="provider-logo">{p.logo_url ? <img src={p.logo_url} alt="" /> : <Txt className="provider-initial" color="onAccent">{p.name.charAt(0)}</Txt>}</span>
-            <span className="flex"><Txt kind="label" color="cream">{p.name}</Txt><Txt kind="small" color="muted" lines={2}>{p.description}</Txt></span>
-            <Icon name="external-link" size={18} color="accent" />
-          </Press>
-        ))}
-      </div>
+      {/* One section for each booking site, with its logo, and the films the team added for it (the client's testing
+          sheet, 19 Dec 2026). Tapping a film opens it on that site. Matches BookTicketsScreen in the app. */}
+      {movies.isPending && <Loading />}
+      {providers.map((p) => {
+        const films = (movies.data?.items ?? [])
+          .map((movie) => ({ movie, link: (movie.ticket_links ?? []).find((l) => l.provider === p.name && (!city || !l.city || l.city.toLowerCase() === city.toLowerCase())) }))
+          .filter((x) => x.link)
+        return (
+          <section key={p.id} className="site-section">
+            <Press href={p.url ?? undefined} disabled={!p.url} className="site-head">
+              <span className="provider-logo">{p.logo_url ? <img src={p.logo_url} alt="" /> : <Txt className="provider-initial" color="onAccent">{p.name.charAt(0)}</Txt>}</span>
+              <Txt kind="heading" as="h2" className="flex">{p.name}</Txt>
+              <Icon name="external-link" size={18} color="accent" />
+            </Press>
+            {films.length ? (
+              <div className="poster-row">
+                {films.map(({ movie, link }) => (
+                  <Press key={movie.id} href={link.url} label={`${pick(movie, 'title')}, ${p.name}`} className="poster-card">
+                    <Art url={movie.poster_url} title={pick(movie, 'title')} seed={movie.id} className="poster-art" />
+                    <Txt className="poster-title" color="cream" lines={2}>{pick(movie, 'title')}</Txt>
+                  </Press>
+                ))}
+              </div>
+            ) : <Txt kind="small" color="muted" className="padded-x">{t('tickets.noFilms', { name: p.name })}</Txt>}
+          </section>
+        )
+      })}
       <Txt kind="small" color="muted" className="padded">{t('tickets.note')}</Txt>
     </Page>
   )
