@@ -40,6 +40,7 @@ export const SECTIONS = [
   { title: 'OTT Hub', icon: TvMinimalPlay, items: [
     { path: 'ott-releases', label: 'Releases', permission: 'ott', resource: true },
     { path: 'ott-platforms', label: 'Platforms', permission: 'ott', resource: true },
+    { path: 'market', label: 'Sale/Purchase', permission: 'content' },
   ] },
   { title: 'Film jobs', icon: Briefcase, items: [
     { path: 'jobs', label: 'Jobs', permission: 'jobs' },

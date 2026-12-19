@@ -164,3 +164,33 @@ describe('Discover, tickets and banners', () => {
     assert.ok(ott.some((p) => p.name === 'Apple TV+') && ott.find((p) => p.name === 'Aha').tagline === 'Telugu Entertainment')
   })
 })
+
+describe('Sale/Purchase', () => {
+  test('members list OTT seats and social accounts with the disclaimer, close them, and admins can take them down', async () => {
+    const [seller, buyer] = [await member('Seat Seller'), await member('Seat Buyer')]
+    const platform = (await guest.get('/ott-platforms', 200)).body.items[0]
+    const day = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10)
+    const seat = { kind: 'ott_seat', side: 'sell', platform: platform.id, title: 'One day seat', price: 49, day, accept_terms: true }
+    await seller.post('/market', { ...seat, accept_terms: false }, 400)
+    await seller.post('/market', { ...seat, day: null }, 400)
+    await seller.post('/market', { ...seat, platform: 'netflix-free' }, 400)
+    const { id } = (await seller.post('/market', seat, 201)).body
+    const account = { kind: 'social', side: 'buy', platform: 'instagram', title: 'Wanted: Telugu movie page', price: 20000, followers: 50000, accept_terms: true }
+    await buyer.post('/market', { ...account, platform: 'twitter' }, 400)
+    const wanted = (await buyer.post('/market', account, 201)).body
+    const seats = (await guest.get('/market?kind=ott_seat', 200)).body.items
+    assert.deepEqual(seats.filter((x) => x.id === id).map((x) => [x.platform_name, x.price, x.day, x.user.display_name]), [[platform.name, 49, day, 'Seat Seller']])
+    assert.equal((await guest.get('/market?kind=social&side=buy', 200)).body.items[0].id, wanted.id)
+    assert.equal((await buyer.get(`/market/${id}`, 200)).body.is_mine, false)
+    await buyer.post(`/market/${id}/close`, {}, 409)
+    await buyer.post('/reports', { target_type: 'listing', target_id: id, category: 'spam' }, 201)
+    await admin.post(`/admin/market/${wanted.id}/decision`, { status: 'removed', reason: 'Not allowed' }, 200)
+    await guest.get(`/market/${wanted.id}`, 404)
+    await seller.post(`/market/${id}/close`, {}, 200)
+    assert.equal((await guest.get('/market?kind=ott_seat', 200)).body.items.some((x) => x.id === id), false)
+    assert.equal((await seller.get('/market/mine', 200)).body.items[0].status, 'closed')
+    await set('market_enabled', false)
+    assert.equal((await guest.get('/market', 403)).body.error.code, 'MARKET_OFF')
+    await set('market_enabled', true)
+  })
+})

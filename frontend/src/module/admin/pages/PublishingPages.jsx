@@ -34,6 +34,25 @@ export function JobsPage() {
   )
 }
 
+/** Sale/Purchase listings that members post (the client's testing sheet, 19 Dec 2026). Admins can take them down. */
+export function MarketPage() {
+  const decide = (item, status, text, danger) => ({
+    label: text, danger, dialog: { title: `${text}: ${item.title}`, fields: [reason], success: 'Listing updated', onSubmit: (body) => api.post(`/admin/market/${item.id}/decision`, { ...body, status }) },
+  })
+  return (
+    <ListPage title="Sale/Purchase" description="One-day OTT seats and social accounts that members list. ALLU BABA only shows them; switch the whole section off in Settings with market_enabled."
+      path="/admin/market" search="Search by title"
+      filters={[{ name: 'status', label: 'Status', options: ['open', 'closed', 'removed'] }, { name: 'kind', label: 'Type', options: ['ott_seat', 'social'] }]}
+      columns={[
+        { key: 'title', label: 'Listing', render: (x) => <><strong>{x.title}</strong><br /><small>{x.platform_name}</small></> },
+        { key: 'side', label: 'Side', render: (x) => (x.side === 'sell' ? 'For sale' : 'Wanted') }, { key: 'price', label: 'Price (₹)', type: 'number' },
+        { key: 'seller', label: 'Member' }, { key: 'created_at', label: 'Posted', type: 'date' }, { key: 'status', label: 'Status', type: 'status' },
+      ]}
+      details={(x) => [['Type', label(x.kind)], ['Day', x.day && date(x.day)], ['Followers', x.followers], ['Link', x.link], ['Details', x.description], ['Removed because', x.removed_reason]]}
+      actions={(x) => (x.status === 'removed' ? [decide(x, 'open', 'Put back')] : [decide(x, 'removed', 'Take down', true)])} />
+  )
+}
+
 function History({ id }) {
   const [open, setOpen] = useState(false)
   const { data, error } = useGet(`/admin/news/${id}/history`, { enabled: open })

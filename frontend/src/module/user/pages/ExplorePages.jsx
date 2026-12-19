@@ -34,7 +34,8 @@ export function DiscoverPage() {
   const tiles = [
     ['tv', 'tv', 'LiveTv', '/live/tv', true], ['radio', 'radio', 'LiveRadio', '/live/fm', true], ['news', 'newspaper', 'LiveNews', '/live/news'],
     ['movienews', 'file-text', 'MovieNews', '/movie-news'], ['papers', 'newspaper', 'Papers', '/papers'], ['videos', 'clapperboard', 'MovieVideos', '/watch'], ['movies', 'film', 'Movies', '/movies'],
-    ['ott', 'tv-minimal-play', 'OttPlatforms', '/ott'], ['jobs', 'briefcase-business', 'Jobs', '/jobs'], ['cricket', 'trophy', 'Cricket', '/cricket', true],
+    ['ott', 'tv-minimal-play', 'OttPlatforms', '/ott'], ['jobs', 'briefcase-business', 'Jobs', '/jobs'],
+    ...(settings.market_enabled !== false ? [['market', 'handshake', 'Market', '/market']] : []), ['cricket', 'trophy', 'Cricket', '/cricket', true],
     // Meeting rooms and Fan of the Day have their own tiles (the client's testing sheet, 19 Dec 2026).
     ...(settings.rooms_enabled ? [['rooms', 'mic', 'Rooms', '/rooms']] : []), ['fotd', 'star', 'FanOfTheDay', '/fan-of-the-day'],
     ['membership', 'crown', 'Membership', '/membership'], ['referral', 'gift', 'Referral', '/points'],

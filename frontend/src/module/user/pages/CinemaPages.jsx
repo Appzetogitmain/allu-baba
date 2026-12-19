@@ -11,8 +11,9 @@ import { BrandIcon } from '../components/brand'
 import { LinkButton } from '../components/shared'
 import { Empty, MiniSwitch, Avatar, Art, Button, Choices, Field, Icon, MenuItem, Notice, Page, Poster, Press, Row, Section, Status, Ticket, Txt } from '../components/ui'
 import { MatchCard } from './CricketPage'
+import { ListingRow, MarketTools } from './MarketPages'
 import { useApp } from '../context/appContext'
-import { useAction, useDelayed, useFormat, useGet, useLanguages, useMemberOnly, usePaged } from '../hooks'
+import { useAction, useDelayed, useFormat, useGet, useMarketSides, useMemberOnly, usePaged } from '../hooks'
 
 // Matches mobile/src/screens/CinemaScreens.js, so change both together.
 
@@ -390,35 +391,31 @@ function OttPlatforms({ platforms }) {
   )
 }
 
+/**
+ * OTT platforms in India, then one-day OTT seats that members sell or want (the client's testing sheet, 19 Dec 2026).
+ * The release search and its filters were removed at the client's request.
+ */
 export function OttPage() {
-  const { t } = useApp()
-  const languages = useLanguages()
+  const { t, settings } = useApp()
+  const sides = useMarketSides()
   const platforms = useGet('/ott-platforms').data?.items ?? []
-  const [text, setText] = useState('')
-  const [showFilters, setShowFilters] = useState(false)
-  const [f, setF] = useState({ platform_id: '', language: '', content_type: '', status: '' })
-  const set = (key) => (value) => setF((current) => ({ ...current, [key]: value }))
-  const active = Object.values(f).filter(Boolean).length
-  const statuses = ['upcoming', 'released', 'delayed', 'unconfirmed', 'removed']
+  const [side, setSide] = useState('')
+  const market = settings.market_enabled !== false
+  const listings = usePaged('/market', { kind: 'ott_seat', side }, { enabled: market })
   return (
-    <PagedList grid result={usePaged('/ott-releases', { q: useDelayed(text.trim()), ...f })} empty={t('ott.empty')} renderItem={(release) => <OttRow release={release} />}
+    <PagedList grid result={market ? listings : { ...listings, isPending: false, error: null }} empty={market ? t('market.empty') : null}
+      renderItem={(item) => <ListingRow item={item} />}
       header={
-        <SearchHeader text={text} setText={setText} placeholder={t('ott.search')}>
+        <div className="market-header">
           <OttPlatforms platforms={platforms} />
-          <Choices scroll options={[{ id: '', name: t('ott.allLanguages') }, { id: 'te', name: t('ott.telugu') }, { id: 'hi', name: t('ott.hindi') }]}
-            value={f.language} onChange={set('language')} />
-          <Choices scroll optional options={platforms} value={f.platform_id} onChange={set('platform_id')} />
-          <div className="search-box">
-            <Button kind="secondary" title={active ? t('ott.filtersOn', { n: active }) : t('ott.filters')} aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)} />
-            {showFilters && (
-              <>
-                <Choices optional label={t('ott.status')} options={statuses.map((id) => ({ id, name: t(`status.${id}`) }))} value={f.status} onChange={set('status')} />
-                <Choices optional label={t('ott.type')} options={['movie', 'series'].map((id) => ({ id, name: t(`ott.${id}`) }))} value={f.content_type} onChange={set('content_type')} />
-                <Choices optional label={t('profile.language')} options={languages} value={f.language} onChange={set('language')} />
-              </>
-            )}
-          </div>
-        </SearchHeader>
+          {market && (
+            <>
+              <Txt kind="heading" as="h2">{t('market.ottTitle')}</Txt>
+              <MarketTools kind="ott_seat" />
+              <Choices scroll options={sides} value={side} onChange={setSide} />
+            </>
+          )}
+        </div>
       } />
   )
 }

@@ -7,7 +7,7 @@ import LoginPage from '../pages/LoginPage'
 import { AppealsPage, AuditLogPage, ContentPage, GrievancesPage, ModerationHistoryPage, ReportsPage } from '../pages/ModerationPages'
 import { BookingsPage, PaymentEventsPage, PaymentsPage, PointsLedgerPage, PointsRulesPage, RedemptionsPage, ReferralsPage, RefundsPage, SubscriptionsPage } from '../pages/MoneyPages'
 import { ClubAdminRequestsPage, ClubMembersPage, ClubRoomsPage, ClubsPage, DeletionsPage, UsersPage } from '../pages/PeoplePages'
-import { JobsPage, NewsPage } from '../pages/PublishingPages'
+import { JobsPage, MarketPage, NewsPage } from '../pages/PublishingPages'
 import ResourcePage from '../pages/ResourcePage'
 import { AnnouncementsPage, SettingsPage } from '../pages/SettingsPages'
 
@@ -15,7 +15,7 @@ const PAGES = {
   '': DashboardPage,
   reports: ReportsPage, content: ContentPage, appeals: AppealsPage, 'moderation-history': ModerationHistoryPage, grievances: GrievancesPage,
   users: UsersPage, deletions: DeletionsPage, clubs: ClubsPage, 'club-admin-requests': ClubAdminRequestsPage, 'club-rooms': ClubRoomsPage,
-  'fotd-bookings': BookingsPage, jobs: JobsPage, news: NewsPage,
+  'fotd-bookings': BookingsPage, jobs: JobsPage, market: MarketPage, news: NewsPage,
   payments: PaymentsPage, refunds: RefundsPage, subscriptions: SubscriptionsPage, 'payment-events': PaymentEventsPage,
   'points-ledger': PointsLedgerPage, referrals: ReferralsPage, redemptions: RedemptionsPage, 'points-rules': PointsRulesPage,
   announcements: AnnouncementsPage, settings: SettingsPage, 'audit-log': AuditLogPage,

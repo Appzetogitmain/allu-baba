@@ -19,6 +19,7 @@ import moderation, { moderationAdminRouter } from './modules/moderation.js'
 import payments, { fotdRouter, paymentsAdminRouter, subscriptionsRouter, webhookRouter } from './modules/payments.js'
 import friends, { chatsRouter } from './modules/friends.js'
 import { jobsRouter, newsRouter, publishingAdminRouter } from './modules/publishing.js'
+import { marketAdminRouter, marketRouter } from './modules/market.js'
 import resources from './modules/resources.js'
 import rooms, { roomsAdminRouter } from './modules/rooms.js'
 import posts, { commentsRouter, followsRouter, reactionsRouter } from './modules/social.js'
@@ -63,8 +64,8 @@ app.use('/api/v1', (req, res, next) => {
 
 for (const router of [
   auth, users, profilesRouter, posts, commentsRouter, reactionsRouter, followsRouter, friends, chatsRouter, clubs, rooms, catalogueRouter, ticketsRouter, ottRouter, youtubeRouter, tvRouter, liveRouter, cricketRouter,
-  jobsRouter, newsRouter, subscriptionsRouter, fotdRouter, payments, pointsRouter, referralsRouter, notificationsRouter, mediaRouter, appRouter, moderation,
-  admin, clubsAdminRouter, roomsAdminRouter, publishingAdminRouter, moderationAdminRouter, paymentsAdminRouter, resources,
+  jobsRouter, marketRouter, newsRouter, subscriptionsRouter, fotdRouter, payments, pointsRouter, referralsRouter, notificationsRouter, mediaRouter, appRouter, moderation,
+  admin, clubsAdminRouter, roomsAdminRouter, publishingAdminRouter, marketAdminRouter, moderationAdminRouter, paymentsAdminRouter, resources,
 ]) app.use('/api/v1', router)
 
 const spec = openapi()

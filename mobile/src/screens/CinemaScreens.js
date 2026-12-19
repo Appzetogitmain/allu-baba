@@ -36,6 +36,7 @@ import { openLink } from '../lib/links';
 import { youtubeId, youtubeThumb } from '../lib/video';
 import { colors, posterColors } from '../theme';
 import { useDelayed } from './FeedScreens';
+import { ListingRow, MarketTools, useSides } from './MarketScreens';
 
 /** One coloured block in the Discover mosaic. Matches .tile-block on the website. */
 function Block({ name, icon, colour, tall, wide }) {
@@ -179,12 +180,6 @@ export function LinkButton({ url, title, kind = 'secondary' }) {
       title={title}
       onPress={() => openLink(url, t('error.link'))}
     />
-  );
-}
-
-function useLanguages() {
-  return (useGet('/languages', { staleTime: 600000 }).data?.items ?? []).map(
-    l => ({ id: l.code, name: l.native_name }),
   );
 }
 
@@ -743,97 +738,33 @@ function OttPlatforms({ platforms }) {
   );
 }
 
+/**
+ * OTT platforms in India, then one-day OTT seats that members sell or want (the client's testing sheet, 19 Dec 2026).
+ * The release search and its filters were removed at the client's request.
+ */
 export function OttScreen() {
-  const { t } = useApp();
-  const languages = useLanguages();
+  const { t, settings } = useApp();
+  const sides = useSides();
   const platforms = useGet('/ott-platforms').data?.items ?? [];
-  const [text, setText] = useState('');
-  const [showFilters, setShowFilters] = useState(false);
-  const [f, setF] = useState({
-    platform_id: '',
-    language: '',
-    content_type: '',
-    status: '',
-  });
-  const set = key => value => setF(current => ({ ...current, [key]: value }));
-  const active = Object.values(f).filter(Boolean).length;
-  const statuses = [
-    'upcoming',
-    'released',
-    'delayed',
-    'unconfirmed',
-    'removed',
-  ];
+  const [side, setSide] = useState('');
+  const market = settings.market_enabled !== false;
+  const listings = usePaged('/market', { kind: 'ott_seat', side }, { enabled: market });
   return (
     <PagedList
-      result={usePaged('/ott-releases', { q: useDelayed(text.trim()), ...f })}
-      empty={t('ott.empty')}
-      renderItem={({ item }) => <OttRow release={item} />}
+      result={market ? listings : { ...listings, isPending: false, error: null }}
+      empty={market ? t('market.empty') : null}
+      renderItem={({ item }) => <ListingRow item={item} />}
       header={
-        <SearchHeader
-          text={text}
-          setText={setText}
-          placeholder={t('ott.search')}
-        >
+        <View style={s.search}>
           <OttPlatforms platforms={platforms} />
-          <Choices
-            scroll
-            options={[
-              { id: '', name: t('ott.allLanguages') },
-              { id: 'te', name: t('ott.telugu') },
-              { id: 'hi', name: t('ott.hindi') },
-            ]}
-            value={f.language}
-            onChange={set('language')}
-          />
-          <Choices
-            scroll
-            optional
-            options={platforms}
-            value={f.platform_id}
-            onChange={set('platform_id')}
-          />
-          <View style={s.search}>
-            <Button
-              kind="secondary"
-              title={
-                active ? t('ott.filtersOn', { n: active }) : t('ott.filters')
-              }
-              onPress={() => setShowFilters(!showFilters)}
-            />
-            {showFilters && (
-              <>
-                <Choices
-                  optional
-                  label={t('ott.status')}
-                  options={statuses.map(id => ({
-                    id,
-                    name: t(`status.${id}`),
-                  }))}
-                  value={f.status}
-                  onChange={set('status')}
-                />
-                <Choices
-                  optional
-                  label={t('ott.type')}
-                  options={['movie', 'series'].map(id => ({
-                    id,
-                    name: t(`ott.${id}`),
-                  }))}
-                  value={f.content_type}
-                  onChange={set('content_type')}
-                />
-                <Choices
-                  optional
-                  label={t('profile.language')}
-                  options={languages}
-                  value={f.language}
-                  onChange={set('language')}
-                />
-              </>
-            )}
-          </View>
-        </SearchHeader>
+          {market && (
+            <>
+              <Txt kind="heading">{t('market.ottTitle')}</Txt>
+              <MarketTools kind="ott_seat" />
+              <Choices scroll options={sides} value={side} onChange={setSide} />
+            </>
+          )}
+        </View>
       }
     />
   );

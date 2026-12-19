@@ -15,6 +15,7 @@ import * as Clubs from '../pages/ClubPages'
 import * as Fotd from '../pages/FanOfTheDayPages'
 import * as Feed from '../pages/FeedPages'
 import * as Jobs from '../pages/JobPages'
+import * as Market from '../pages/MarketPages'
 import { HomePage } from '../pages/HomePage'
 import * as Profiles from '../pages/ProfilePages'
 import { EditProfilePage } from '../pages/ProfileForm'
@@ -88,7 +89,7 @@ const ROUTES = [
   ['/movies/:id', <Cinema.MoviePage />, 'screen.movie', split],
   ['/stars', <Cinema.CelebritiesPage />, 'discover.Celebrities', grid],
   ['/stars/:id', <Cinema.CelebrityPage />, 'screen.celebrity', split],
-  ['/ott', <Cinema.OttPage />, 'discover.Ott', grid],
+  ['/ott', <Cinema.OttPage />, 'discover.OttPlatforms', grid],
   ['/ott/:id', <Cinema.OttReleasePage />, 'discover.Ott'],
   ['/news', <Cinema.NewsPage />, 'discover.News', grid],
   ['/news/:id', <Cinema.NewsItemPage />, 'discover.News'],
@@ -101,6 +102,11 @@ const ROUTES = [
   ['/jobs/applied', <Jobs.AppliedJobsPage />, 'about.applied', { ...member, ...feed }],
   ['/jobs/:id', <Jobs.JobPage />, 'screen.job'],
   ['/jobs/:id/edit', <Jobs.EditJobPage />, 'jobs.submit', member],
+  ['/market', <Market.MarketPage />, 'market.title', grid],
+  ['/market/new', <Market.NewListingPage />, 'market.post', member],
+  ['/market/mine', <Market.MyListingsPage />, 'market.mine', { ...member, ...feed }],
+  ['/market/:id', <Market.ListingPage />, 'market.title'],
+  ['/market/:id/edit', <Market.EditListingPage />, 'market.post', member],
 
   ['/fan-of-the-day', <Fotd.FanOfTheDayPage />, 'discover.FanOfTheDay'],
   ['/fan-of-the-day/bookings', <Fotd.BookingsPage />, 'fotd.mine', { ...member, ...feed }],

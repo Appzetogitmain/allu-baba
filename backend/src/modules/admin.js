@@ -193,6 +193,7 @@ r.post('/admin/deletions/:id/complete', {
   await tx.updateMany('subscriptions', { user_id: userId, status: { $in: ['pending', 'active'] } }, { $set: { status: 'cancelled' } })
   await tx.updateMany('jobs', { submitted_by: userId, status: { $in: ['pending', 'approved', 'correction_requested'] } }, { $set: { status: 'closed' } })
   await tx.updateMany('jobs', { submitted_by: userId }, { $set: { organisation: 'Removed', agent: 'Removed', description: 'Removed', apply_method: 'email', apply_value: 'removed' } })
+  await tx.updateMany('market_listings', { user_id: userId, status: 'open' }, { $set: { status: 'closed' } })
   await tx.updateMany('job_applications', { user_id: userId }, { $set: { name: 'Removed' } })
   await tx.updateMany('media_assets', { owner_id: userId, purpose: { $in: ['avatar', 'post', 'voice'] } }, { $set: { status: 'removed' } })
   // Evidence is cleared here. The report, its decision and the moderation history remain.
@@ -336,7 +337,7 @@ r.post('/admin/referrals/:id/decision', { summary: 'Approve or reject a flagged 
 const SETTINGS = {
   subscriptions_enabled: z.boolean(), fotd_enabled: z.boolean(), fotd_rules: z.object({ en: text(5000), te: text(5000) }),
   fotd_cancel_cutoff_hours: z.number().int().min(0).max(720), fotd_min_account_age_days: z.number().int().min(0).max(365),
-  post_moderation_mode: z.enum(['auto', 'flagged', 'queue']), blocked_words: z.array(text(60)).max(500), job_submissions_enabled: z.boolean(),
+  post_moderation_mode: z.enum(['auto', 'flagged', 'queue']), blocked_words: z.array(text(60)).max(500), job_submissions_enabled: z.boolean(), market_enabled: z.boolean(),
   referral_qualifying_event: z.enum(['onboarding', 'first_post']), referral_daily_review_threshold: z.number().int().min(1).max(1000),
   appeals_enabled: z.boolean(), terms_version: text(40), support_contact: text(200, 0),
   club_posting_requires_subscription: z.boolean(), super_hide_daily_limit: z.number().int().min(0).max(500),

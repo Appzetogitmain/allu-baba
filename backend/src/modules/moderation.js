@@ -47,13 +47,17 @@ async function resolveTarget(user, type, targetId) {
     const j = await db.one('jobs', { id: targetId, status: 'approved' })
     return j && { subject: j.submitted_by, evidence: { name: j.title, text: j.description, contact: j.apply_value } }
   }
+  if (type === 'listing') {
+    const l = await db.one('market_listings', { id: targetId, status: 'open' })
+    return l && { subject: l.user_id, evidence: { name: l.title, text: l.description, contact: l.link ?? undefined } }
+  }
   const c = await db.one('fan_clubs', { id: targetId, status: 'approved' })
   return c && { subject: c.created_by, evidence: { name: c.name, text: c.description } }
 }
 
 r.post('/reports', {
-  summary: 'Report a post, comment, chat message, profile, job or club', auth: 'member', limit: 'strict', status: 201,
-  body: z.object({ target_type: z.enum(['post', 'comment', 'message', 'profile', 'job', 'club']), target_id: id, category: z.enum(Object.keys(PRIORITY)), details: text(1000, 0).default('') }),
+  summary: 'Report a post, comment, chat message, profile, job, club or Sale/Purchase listing', auth: 'member', limit: 'strict', status: 201,
+  body: z.object({ target_type: z.enum(['post', 'comment', 'message', 'profile', 'job', 'club', 'listing']), target_id: id, category: z.enum(Object.keys(PRIORITY)), details: text(1000, 0).default('') }),
 }, async ({ user, body }) => {
   const target = await resolveTarget(user, body.target_type, body.target_id)
   if (!target) throw notFound('Item')
@@ -129,6 +133,11 @@ async function act(tx, req, { action, type, targetId, subject, reason, days, rep
       if (type === 'post' && action === 'restore' && before.status === 'pending') await afterPublish(tx, before)
     } else if (type === 'job' && action !== 'restore') {
       if (!(await tx.change('jobs', { id: targetId, status: 'approved' }, { $set: { status: 'rejected', review_reason: reason } }))) throw conflict('This job is not live.')
+    } else if (type === 'listing') {
+      const row = action === 'restore'
+        ? await tx.change('market_listings', { id: targetId, status: 'removed' }, { $set: { status: 'open', removed_reason: null } })
+        : await tx.change('market_listings', { id: targetId, status: { $in: ['open', 'closed'] } }, { $set: { status: 'removed', removed_reason: reason } })
+      if (!row) throw conflict('The listing cannot be changed that way.')
     } else if (type === 'club') {
       const row = action === 'restore'
         ? await tx.change('fan_clubs', { id: targetId, status: 'suspended' }, { $set: { status: 'approved', review_reason: reason } })

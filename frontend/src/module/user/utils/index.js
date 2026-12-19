@@ -153,3 +153,11 @@ export function clock(seconds) {
   const s = Math.max(0, Math.round(seconds || 0))
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
+
+/** Social networks in Sale/Purchase, with the icons the app uses for them. */
+export const SOCIAL = [
+  { id: 'youtube', name: 'YouTube', icon: 'circle-play' },
+  { id: 'instagram', name: 'Instagram', icon: 'camera' },
+  { id: 'facebook', name: 'Facebook', icon: 'users-round' },
+]
+

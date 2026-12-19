@@ -77,6 +77,7 @@ export function DiscoverScreen() {
     ['movies', 'film', 'Movies', go('Movies')],
     ['ott', 'tv-minimal-play', 'OttPlatforms', go('Ott')],
     ['jobs', 'briefcase-business', 'Jobs', go('Jobs')],
+    ...(settings.market_enabled !== false ? [['market', 'handshake', 'Market', go('Market')]] : []),
     ['cricket', 'trophy', 'Cricket', go('Cricket'), true],
     // Meeting rooms and Fan of the Day have their own tiles (the client's testing sheet, 19 Dec 2026).
     ...(settings.rooms_enabled ? [['rooms', 'mic', 'Rooms', go('Rooms')]] : []),

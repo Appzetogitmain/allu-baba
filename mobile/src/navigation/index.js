@@ -25,6 +25,7 @@ import * as Clubs from '../screens/ClubScreens';
 import * as Fotd from '../screens/FanOfTheDayScreens';
 import * as Feed from '../screens/FeedScreens';
 import * as Jobs from '../screens/JobScreens';
+import * as Market from '../screens/MarketScreens';
 import * as Explore from '../screens/ExploreScreens';
 import * as Me from '../screens/MyProfile';
 import * as Profiles from '../screens/ProfileScreens';
@@ -89,7 +90,7 @@ const SCREENS = [
   ['Movie', Cinema.MovieScreen, 'screen.movie'],
   ['Celebrities', Cinema.CelebritiesScreen, 'discover.Celebrities'],
   ['Celebrity', Cinema.CelebrityScreen, 'screen.celebrity'],
-  ['Ott', Cinema.OttScreen, 'discover.Ott'],
+  ['Ott', Cinema.OttScreen, 'discover.OttPlatforms'],
   ['OttRelease', Cinema.OttReleaseScreen, 'discover.Ott'],
   ['News', Cinema.NewsScreen, 'discover.News'],
   ['NewsItem', Cinema.NewsItemScreen, 'discover.News'],
@@ -98,6 +99,10 @@ const SCREENS = [
   ['Job', Jobs.JobScreen, 'screen.job'],
   ['MyJobs', Jobs.MyJobsScreen, 'jobs.mine'],
   ['JobForm', Jobs.JobFormScreen, 'jobs.submit'],
+  ['Market', Market.MarketScreen, 'market.title'],
+  ['MarketListing', Market.ListingScreen, 'market.title'],
+  ['MarketForm', Market.ListingFormScreen, 'market.post'],
+  ['MyListings', Market.MyListingsScreen, 'market.mine'],
   ['FanOfTheDay', Fotd.FanOfTheDayScreen, 'discover.FanOfTheDay'],
   ['BookSlot', Fotd.BookSlotScreen, 'fotd.book'],
   ['Bookings', Fotd.BookingsScreen, 'fotd.mine'],

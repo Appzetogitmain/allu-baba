@@ -197,3 +197,9 @@ export function useJobCategories() {
   const { pick } = useApp()
   return (useGet('/jobs/categories').data?.items ?? []).map(named(pick, 'name'))
 }
+
+/** All, For sale and Wanted, for Sale/Purchase lists. */
+export function useMarketSides() {
+  const { t } = useApp()
+  return [{ id: '', name: t('market.all') }, { id: 'sell', name: t('market.sell') }, { id: 'buy', name: t('market.buy') }]
+}
